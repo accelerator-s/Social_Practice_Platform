@@ -118,7 +118,7 @@ export default class Marker {
       depthWrite: false,
     });
     const sprite = new THREE.Sprite(mat);
-    this._labelBaseScale = new THREE.Vector3(1.3, 0.49, 1);
+    this._labelBaseScale = new THREE.Vector3(1.38, 0.53, 1);
     sprite.scale.copy(this._labelBaseScale);
     sprite.position.y = PIN_HEIGHT + LABEL_GAP;
     sprite.renderOrder = 11;

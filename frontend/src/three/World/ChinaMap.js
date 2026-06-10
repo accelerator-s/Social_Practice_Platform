@@ -147,7 +147,8 @@ export default class ChinaMap {
     // 浅色粒子层。
     this.particles = new Particles({
       count: opts.particleCount != null ? opts.particleCount : 600,
-      color: this.theme.particle || "#cdbfa6",
+      color: this.theme.particle || "#438f67",
+      accentColor: this.theme.accent || this.theme.particle || "#217a4d",
     });
     this.container.add(this.particles.container);
 
@@ -191,6 +192,7 @@ export default class ChinaMap {
     this.onHover({
       location: marker.location,
       activity,
+      activities,
       activityCount: activities.length,
       hasMoreActivities: activities.length > 1,
       marker,
@@ -327,11 +329,25 @@ export default class ChinaMap {
     if (this.particles && colors.particle) {
       this.particles.setColor(colors.particle);
     }
+    if (this.particles && (colors.accent || colors.particle)) {
+      this.particles.setAccentColor(colors.accent || colors.particle);
+    }
   }
 
   /** 注入拖动冲量给粒子（来自 OrbitControls）。 */
   applyDrag(dx, dz, strength) {
     if (this.particles) this.particles.applyDrag(dx, dz, strength);
+  }
+
+  /** 桌面鼠标在世界坐标下的地图平面位置，转成本地图层坐标给粒子。 */
+  setPointerWorld(worldPoint) {
+    if (!this.particles || !worldPoint) return;
+    const local = this.container.worldToLocal(worldPoint.clone());
+    this.particles.setPointer(local, true);
+  }
+
+  clearPointer() {
+    if (this.particles) this.particles.clearPointer();
   }
 
   /** 逐帧更新。elapsed 毫秒。 */

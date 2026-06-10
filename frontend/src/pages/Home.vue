@@ -4,6 +4,7 @@
     :class="{ leaving: leaving, unlocked: unlocked, 'map-only': mapOnly }"
     ref="home"
   >
+    <div class="home-veil" ref="veil" aria-hidden="true"></div>
     <div class="hero" ref="hero">
       <p class="eyebrow">{{ $t("ui.home.eyebrow") }}</p>
       <h1 class="title" :aria-label="homeTitle">
@@ -71,15 +72,16 @@ export default {
   methods: {
     showMapOnly() {
       const home = this.$refs.home;
+      const veil = this.$refs.veil;
       const hero = this.$refs.hero;
       const hint = this.$refs.hint;
       if (home) {
         gsap.set(home, {
           "--home-blur": "0px",
           "--veil-opacity": 0,
-          "--veil-shell-opacity": 0,
         });
       }
+      if (veil) gsap.set(veil, { opacity: 0 });
       if (hero) {
         gsap.set(hero, {
           opacity: 0,
@@ -92,50 +94,57 @@ export default {
     },
     playIntro() {
       const home = this.$refs.home;
+      const veil = this.$refs.veil;
       const hero = this.$refs.hero;
       const hint = this.$refs.hint;
-      if (!home || !hero) return;
+      if (!home || !hero || !veil) return;
 
       gsap.set(home, {
-        "--home-blur": "10px",
-        "--veil-opacity": 0.38,
-        "--veil-shell-opacity": 1,
+        "--home-blur": "7px",
+        "--veil-opacity": 0.24,
       });
+      gsap.set(veil, { opacity: 0.001, force3D: true });
       gsap.set(hero, { opacity: 0, y: 34, scale: 0.94 });
       if (hint) gsap.set(hint, { opacity: 0, y: 10 });
 
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.to(home, {
-        "--home-blur": "7px",
-        "--veil-opacity": 0.24,
-        "--veil-shell-opacity": 1,
-        duration: 1.35,
-      })
-        .to(
-          hero,
-          {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const tl = gsap.timeline({
+            defaults: { ease: "power3.out" },
+            onComplete: () => this.$emit("home-intro-ready"),
+          });
+          tl.to(veil, {
             opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 1.05,
-          },
-          0.16
-        )
-        .to(
-          hint,
-          {
-            opacity: 0.34,
-            y: 0,
-            duration: 0.55,
-          },
-          0.84
-        );
+            duration: 1.35,
+          })
+            .to(
+              hero,
+              {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                duration: 1.05,
+              },
+              0.16
+            )
+            .to(
+              hint,
+              {
+                opacity: 0.34,
+                y: 0,
+                duration: 0.55,
+              },
+              0.84
+            );
+        });
+      });
     },
     enterMap() {
       if (this.navigating) return;
       this.navigating = true;
       this.leaving = true;
       const home = this.$refs.home;
+      const veil = this.$refs.veil;
       const hero = this.$refs.hero;
       const hint = this.$refs.hint;
       const tl = gsap.timeline({
@@ -153,11 +162,18 @@ export default {
         duration: 0.56,
       })
         .to(
+          veil,
+          {
+            opacity: 0,
+            duration: 0.5,
+          },
+          0.08
+        )
+        .to(
           home,
           {
             "--home-blur": "0px",
             "--veil-opacity": 0,
-            "--veil-shell-opacity": 0,
             duration: 0.5,
           },
           0.08
@@ -180,7 +196,6 @@ export default {
 .home {
   --home-blur: 10px;
   --veil-opacity: 0.38;
-  --veil-shell-opacity: 1;
   --atlas-line-opacity: 0.22;
   --atlas-route-opacity: 0.18;
   position: relative;
@@ -188,14 +203,15 @@ export default {
   height: 100%;
   pointer-events: auto;
 }
-.home::before {
-  content: "";
+.home-veil {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: auto;
-  opacity: var(--veil-shell-opacity);
-  will-change: transform, opacity, backdrop-filter;
+  opacity: 0;
+  will-change: opacity, transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
   backdrop-filter: blur(var(--home-blur));
   -webkit-backdrop-filter: blur(var(--home-blur));
   background:
@@ -218,9 +234,9 @@ export default {
   box-shadow:
     0 1.4rem 3rem rgba(0, 123, 35, 0.1),
     inset 0 -1px 0 rgba(0, 123, 35, 0.24);
-  transition: background 0.2s, opacity 0.32s;
+  transition: background 0.2s;
 }
-:root[data-theme="dark"] .home::before {
+:root[data-theme="dark"] .home-veil {
   background:
     radial-gradient(circle at 18% 22%, rgba(126, 189, 106, 0.16), transparent 24%),
     radial-gradient(circle at 76% 68%, rgba(76, 151, 85, 0.12), transparent 28%),
@@ -326,7 +342,7 @@ export default {
 .home.unlocked {
   pointer-events: none;
 }
-.home.unlocked::before {
+.home.unlocked .home-veil {
   pointer-events: none;
   opacity: 0;
 }

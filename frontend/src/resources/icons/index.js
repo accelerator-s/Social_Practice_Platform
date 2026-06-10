@@ -42,6 +42,31 @@ export const ICONS = {
       { d: "M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" },
     ],
   },
+  // 日历 / 排期
+  calendar: {
+    type: "stroke",
+    paths: [
+      { d: "M7 3v4M17 3v4M4 9h16" },
+      { d: "M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" },
+      { d: "M8 13h2M14 13h2M8 17h2M14 17h2" },
+    ],
+  },
+  // 表单 / 报名
+  clipboard: {
+    type: "stroke",
+    paths: [
+      { d: "M9 4h6l1 2h3v15H5V6h3l1-2Z" },
+      { d: "M9 4h6v4H9zM8 12h8M8 16h5" },
+    ],
+  },
+  // 人数 / 名额
+  users: {
+    type: "stroke",
+    paths: [
+      { d: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 20a5.5 5.5 0 0 1 11 0" },
+      { d: "M16 11.5a2.5 2.5 0 1 0 0-5M15.5 15c2.7.2 5 2.1 5 5" },
+    ],
+  },
   // 分类：红色教育（旗帜）
   flag: {
     type: "stroke",

@@ -82,6 +82,24 @@ class Experience {
     };
   }
 
+  async _ensureMapLabelFont() {
+    if (
+      typeof document === "undefined" ||
+      !document.fonts ||
+      !document.fonts.load
+    ) {
+      return;
+    }
+    try {
+      await Promise.race([
+        document.fonts.load("400 46px 'DunHuangFeiTianXingKai'"),
+        new Promise((resolve) => setTimeout(resolve, 900)),
+      ]);
+    } catch (e) {
+      /* font fallback is acceptable */
+    }
+  }
+
   async mount(canvas) {
     if (this.mounted) {
       // 已挂载：把画布换到当前（路由复用）。
@@ -126,11 +144,31 @@ class Experience {
     this.controls.maxDistance = initialView.maxDistance;
     this._angledPolarAngle = this.controls.getPolarAngle();
     this._overviewPolarAngle = 0.001;
-    this._currentPolarAngle = this._angledPolarAngle;
-    this._targetPolarAngle = this._angledPolarAngle;
+    const initialDistance = this.camera.position.distanceTo(this.controls.target);
+    const initialTiltProgress = THREE.MathUtils.clamp(
+      (initialDistance - this.controls.minDistance) /
+        (this.controls.maxDistance - this.controls.minDistance),
+      0,
+      1
+    );
+    const initialPolarAngle = THREE.MathUtils.lerp(
+      this._angledPolarAngle,
+      this._overviewPolarAngle,
+      initialTiltProgress
+    );
+    const initialSpherical = new THREE.Spherical(
+      initialDistance,
+      initialPolarAngle,
+      this.controls.getAzimuthalAngle()
+    );
+    this.camera.position.copy(
+      new THREE.Vector3().setFromSpherical(initialSpherical).add(this.controls.target)
+    );
+    this._currentPolarAngle = initialPolarAngle;
+    this._targetPolarAngle = initialPolarAngle;
     this._lastTiltSync = 0;
-    this.controls.minPolarAngle = this._angledPolarAngle;
-    this.controls.maxPolarAngle = this._angledPolarAngle;
+    this.controls.minPolarAngle = initialPolarAngle;
+    this.controls.maxPolarAngle = initialPolarAngle;
     this.controls.mouseButtons = {
       LEFT: THREE.MOUSE.PAN,
       MIDDLE: THREE.MOUSE.DOLLY,
@@ -140,6 +178,7 @@ class Experience {
     this.canvas.addEventListener("contextmenu", this._preventContextMenu);
     this._wireControlsDrag();
     this._wireCameraYawDrag();
+    this._wireParticlePointer();
 
     this.resources = new Resources();
 
@@ -159,6 +198,8 @@ class Experience {
       return;
     }
 
+    await this._ensureMapLabelFont();
+
     this.map = new ChinaMap({
       geo: this.resources.items.geo,
       locations,
@@ -169,7 +210,7 @@ class Experience {
       onSelect: this._onSelect || (() => {}),
       onHover: (payload) => this._handleMapHover(payload),
       theme: this._theme || {},
-      particleCount: this.sizes.width < 768 ? 280 : 600,
+      particleCount: this.sizes.width < 768 ? 220 : 460,
     });
     this.scene.add(this.map.container);
     // 应用挂载前已设置的主题（App 可能在 ready 前调 setTheme）。
@@ -210,6 +251,49 @@ class Experience {
     };
   }
 
+  _markerLabelScreenBox(marker) {
+    if (!marker || !marker.label || !this.canvas || !this.camera) return null;
+    const center = new THREE.Vector3();
+    marker.label.getWorldPosition(center);
+    const screen = this._worldToScreen(center);
+    if (!screen || !screen.visible) return null;
+
+    const rect = this.canvas.getBoundingClientRect();
+    const distance = Math.max(0.001, this.camera.position.distanceTo(center));
+    const fov = THREE.MathUtils.degToRad(this.camera.fov);
+    const pixelsPerWorld =
+      rect.height / (2 * Math.tan(fov / 2) * distance);
+    const nameLength = Array.from(
+      String((marker.location && marker.location.name) || "")
+    ).length || 2;
+    const textRatio = THREE.MathUtils.clamp(
+      (nameLength * 48 + 22) / 256,
+      0.38,
+      0.9
+    );
+    const width = THREE.MathUtils.clamp(
+      marker.label.scale.x * textRatio * pixelsPerWorld,
+      72,
+      220
+    );
+    const height = THREE.MathUtils.clamp(
+      marker.label.scale.y * 0.72 * pixelsPerWorld,
+      42,
+      82
+    );
+
+    return {
+      x: screen.x,
+      y: screen.y,
+      width,
+      height,
+      left: screen.x - width / 2,
+      top: screen.y - height / 2,
+      right: screen.x + width / 2,
+      bottom: screen.y + height / 2,
+    };
+  }
+
   _emitHoverPreview(force = false) {
     if (!this._onHover || !this._hoverPayload) return;
     const marker = this._hoverPayload.marker;
@@ -225,7 +309,11 @@ class Experience {
     }
     this._lastHoverScreen = screen;
     const { marker: _marker, ...payload } = this._hoverPayload;
-    this._onHover({ ...payload, screen });
+    this._onHover({
+      ...payload,
+      screen,
+      focusLabelBox: this._markerLabelScreenBox(marker),
+    });
   }
 
   _clearHoverPreview() {
@@ -286,6 +374,49 @@ class Experience {
     this.canvas.addEventListener("pointerdown", this._onPointerDownYaw);
     window.addEventListener("pointermove", this._onPointerMoveYaw);
     window.addEventListener("pointerup", this._onPointerUpYaw);
+  }
+
+  _wireParticlePointer() {
+    const supportsFinePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!supportsFinePointer || !this.canvas) return;
+
+    this._particlePointerNdc = new THREE.Vector2();
+    this._particlePointerRaycaster = new THREE.Raycaster();
+    this._particlePointerPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this._particlePointerHit = new THREE.Vector3();
+
+    this._onParticlePointerMove = (event) => {
+      if (!this.map || !this.camera || !this.canvas) return;
+      if (event.pointerType && !["mouse", "pen"].includes(event.pointerType)) {
+        this.map.clearPointer();
+        return;
+      }
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      this._particlePointerNdc.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      this._particlePointerRaycaster.setFromCamera(
+        this._particlePointerNdc,
+        this.camera
+      );
+      const hit = this._particlePointerRaycaster.ray.intersectPlane(
+        this._particlePointerPlane,
+        this._particlePointerHit
+      );
+      if (hit) this.map.setPointerWorld(this._particlePointerHit);
+    };
+
+    this._onParticlePointerLeave = () => {
+      if (this.map) this.map.clearPointer();
+    };
+
+    this.canvas.addEventListener("pointermove", this._onParticlePointerMove);
+    this.canvas.addEventListener("pointerleave", this._onParticlePointerLeave);
   }
 
   _yawCameraView(delta) {
@@ -461,6 +592,7 @@ class Experience {
     this._visible = visible;
     if (this.canvas) this.canvas.style.opacity = visible ? "1" : "0";
     if (!visible && this.canvas) this.canvas.style.filter = "";
+    if (!visible && this.map) this.map.clearPointer();
     if (!visible) this._clearHoverPreview();
   }
 
@@ -468,6 +600,7 @@ class Experience {
   setFaded(faded) {
     this._faded = faded;
     if (faded) this._clearHoverPreview();
+    if (faded && this.map) this.map.clearPointer();
     if (this.canvas) {
       gsap.to(this.canvas.style, {
         // 用 CSS 透明度近似原 fadedScene。
@@ -583,6 +716,12 @@ class Experience {
     }
     if (this._onPointerUpYaw) {
       window.removeEventListener("pointerup", this._onPointerUpYaw);
+    }
+    if (this._onParticlePointerMove && this.canvas) {
+      this.canvas.removeEventListener("pointermove", this._onParticlePointerMove);
+    }
+    if (this._onParticlePointerLeave && this.canvas) {
+      this.canvas.removeEventListener("pointerleave", this._onParticlePointerLeave);
     }
     if (this.time) this.time.destroy();
     if (this.sizes) this.sizes.destroy();

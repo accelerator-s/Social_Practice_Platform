@@ -6,7 +6,9 @@ export function makeLabelCanvasTexture(text, opts = {}) {
   const ink = opts.ink || "#2b2b2b"; // 文字主色
   const paper = opts.paper || "#f3ede2"; // 描边色（与底色对比）
   const shadow = opts.shadow || "rgba(0,0,0,0.28)"; // 立体阴影
-  const font = opts.font || "600 40px 'Songti SC', 'SimSun', serif";
+  const font =
+    opts.font ||
+    "400 46px 'DunHuangFeiTianXingKai', 'Songti SC', 'SimSun', serif";
 
   const dpr = 2;
   const w = 256;

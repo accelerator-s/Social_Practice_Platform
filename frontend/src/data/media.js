@@ -1,4 +1,6 @@
-export const DEFAULT_ACTIVITY_IMAGE = "/img/activity-placeholder.svg";
+export const LIGHT_ACTIVITY_PLACEHOLDER = "/img/activity-placeholder-light.svg";
+export const DARK_ACTIVITY_PLACEHOLDER = "/img/activity-placeholder-dark.svg";
+export const DEFAULT_ACTIVITY_IMAGE = LIGHT_ACTIVITY_PLACEHOLDER;
 
 const ACTIVITY_IMAGE_FIELDS = [
   "image",
@@ -39,6 +41,25 @@ function isImageResource(src) {
   );
 }
 
+function currentTheme() {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+export function activityPlaceholderImage(theme = currentTheme()) {
+  return theme === "dark"
+    ? DARK_ACTIVITY_PLACEHOLDER
+    : LIGHT_ACTIVITY_PLACEHOLDER;
+}
+
+export function isActivityPlaceholder(src) {
+  const clean = String(src || "").split("?")[0].split("#")[0];
+  return (
+    clean === LIGHT_ACTIVITY_PLACEHOLDER ||
+    clean === DARK_ACTIVITY_PLACEHOLDER
+  );
+}
+
 export function collectImageCandidates(value, out = [], depth = 0) {
   if (!value || depth > 4) return out;
   if (typeof value === "string") {
@@ -57,22 +78,22 @@ export function collectImageCandidates(value, out = [], depth = 0) {
   return out;
 }
 
-export function projectImageCandidates(location = {}) {
+export function projectImageCandidates(location = {}, theme) {
   const source = location || {};
   const candidates = [];
   ACTIVITY_IMAGE_FIELDS.forEach((field) => {
     collectImageCandidates(source[field], candidates);
   });
-  candidates.push(DEFAULT_ACTIVITY_IMAGE);
+  candidates.push(activityPlaceholderImage(theme));
   return [...new Set(candidates)];
 }
 
-export function activityImageCandidates(activity = {}) {
-  return projectImageCandidates(activity);
+export function activityImageCandidates(activity = {}, theme) {
+  return projectImageCandidates(activity, theme);
 }
 
-export function hoverImageCandidates(activity = {}) {
-  return activityImageCandidates(activity);
+export function hoverImageCandidates(activity = {}, theme) {
+  return activityImageCandidates(activity, theme);
 }
 
 function activityDateValue(activity) {

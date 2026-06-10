@@ -35,6 +35,12 @@
   font-weight: normal;
   font-display: swap;
 }
+@font-face {
+  font-family: "DunHuangFeiTianXingKai";
+  src: url("/fonts/DunHuangFeiTian-XingKaiTi-2.ttf") format("truetype");
+  font-weight: normal;
+  font-display: swap;
+}
 
 /* 主题变量 —— 亮色（默认）。软化色板，避免大红大蓝。
    --paper 同时是 3D 场景背景（canvas alpha:true，body 背景透出）。 */
@@ -52,7 +58,7 @@
   /* 地图主题色（被 App.vue 读出传给 Three） */
   --map-fill: #dfead3; /* 无活动省份的中性淡底面 */
   --map-border: #007b23; /* 省界线 */
-  --map-particle: #b9dba6; /* 浅色粒子 */
+  --map-particle: #438f67; /* 半透明粒子：灰青绿，亮色下更清晰 */
   --map-activity-low: #addf95; /* 有活动省份：低热度填充 */
   --map-activity-mid: #3f9d57; /* 有活动省份：中热度填充 */
   --map-activity-high: #075b34; /* 有活动省份：高热度填充 */

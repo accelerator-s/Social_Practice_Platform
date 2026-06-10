@@ -24,9 +24,11 @@
 <script>
 // 项目库卡片。点击进入项目详情。
 import {
-  DEFAULT_ACTIVITY_IMAGE,
+  activityPlaceholderImage,
   activityImageCandidates,
+  isActivityPlaceholder,
 } from "../data/media.js";
+import { getTheme, onThemeChange } from "../theme.js";
 
 const CATEGORY_LABELS = ["红色教育", "乡村支教", "生态环保"];
 
@@ -37,18 +39,30 @@ export default {
     activity: { type: Object, default: null },
   },
   data() {
-    return { coverFailed: false };
+    return {
+      coverFailed: false,
+      theme: getTheme(),
+    };
+  },
+  mounted() {
+    this._offTheme = onThemeChange((theme) => {
+      this.theme = theme;
+    });
+  },
+  beforeDestroy() {
+    if (this._offTheme) this._offTheme();
   },
   computed: {
     categoryLabel() {
       return CATEGORY_LABELS[this.location.category] || "实践项目";
     },
     coverImage() {
-      if (this.coverFailed) return DEFAULT_ACTIVITY_IMAGE;
-      return activityImageCandidates(this.activity)[0] || DEFAULT_ACTIVITY_IMAGE;
+      const fallback = activityPlaceholderImage(this.theme);
+      if (this.coverFailed) return fallback;
+      return activityImageCandidates(this.activity, this.theme)[0] || fallback;
     },
     isDefaultCover() {
-      return this.coverImage === DEFAULT_ACTIVITY_IMAGE;
+      return isActivityPlaceholder(this.coverImage);
     },
     coverStyle() {
       const s = {};
@@ -67,7 +81,7 @@ export default {
   },
   methods: {
     onCoverError() {
-      if (this.coverImage !== DEFAULT_ACTIVITY_IMAGE) {
+      if (!isActivityPlaceholder(this.coverImage)) {
         this.coverFailed = true;
       }
     },
