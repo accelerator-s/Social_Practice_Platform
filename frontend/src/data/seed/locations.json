@@ -1,0 +1,162 @@
+[
+  {
+    "id": "yan-an",
+    "name": "延安",
+    "province": "陕西省",
+    "adcode": 610000,
+    "centroid": [109.49, 36.59],
+    "category": 0,
+    "pencilColor": "#007b23",
+    "hasResults": true,
+    "hasRegistration": true,
+    "summary": "走进革命圣地延安，在窑洞与宝塔山间开展红色教育实践，重温峥嵘岁月。",
+    "cover": "/assets/projects/yan-an/cover.jpg",
+    "content": [
+      {
+        "type": "block-column",
+        "heading": "<h3>红色记忆</h3>",
+        "text": "<p>延安是中国革命的圣地。本项目带领同学走进枣园、杨家岭、宝塔山，在旧址现场聆听革命故事，把课堂搬到历史发生的地方。我们希望参与者不只是参观者，而是在调研、访谈与志愿服务中成为红色文化的传播者。</p>"
+      },
+      {
+        "type": "block-paragraph",
+        "text": "<h3>实践内容</h3><p>项目周期内将完成革命旧址走访、老党员口述史采集、面向当地小学的红色故事宣讲，以及一份延安精神调研报告。每位同学都会被编入小组，承担采访、记录或宣讲中的具体角色。</p>"
+      },
+      {
+        "type": "block-highlight",
+        "text": "几回回梦里回延安，双手搂定宝塔山。"
+      },
+      {
+        "type": "block-image",
+        "url": "/assets/projects/yan-an/baota.jpg"
+      }
+    ]
+  },
+  {
+    "id": "xiang-xi",
+    "name": "湘西",
+    "province": "湖南省",
+    "adcode": 430000,
+    "centroid": [109.74, 28.31],
+    "category": 1,
+    "pencilColor": "#4c9755",
+    "hasResults": true,
+    "hasRegistration": true,
+    "summary": "在湘西土家苗寨开展乡村支教，用知识与陪伴点亮山区孩子的求学路。",
+    "cover": "/assets/projects/xiang-xi/cover.jpg",
+    "content": [
+      {
+        "type": "block-column",
+        "heading": "<h3>大山里的课堂</h3>",
+        "text": "<p>湘西山高路远，许多孩子渴望走出大山看看外面的世界。本项目组织同学深入土家族、苗族村寨,开展为期数周的支教，覆盖语文、数学、英语与美术、音乐等素养课程。</p>"
+      },
+      {
+        "type": "block-paragraph",
+        "text": "<h3>支教安排</h3><p>志愿者将分科备课、轮流授课，并设立兴趣小组与家访环节。除日常教学外，还会建立爱心书屋、整理学情档案，为后续接力支教留下可延续的资料。</p>"
+      },
+      {
+        "type": "block-highlight",
+        "text": "教育是一棵树摇动另一棵树，一朵云推动另一朵云。"
+      },
+      {
+        "type": "block-image",
+        "url": "/assets/projects/xiang-xi/classroom.jpg"
+      }
+    ]
+  },
+  {
+    "id": "er-hai",
+    "name": "洱海",
+    "province": "云南省",
+    "adcode": 530000,
+    "centroid": [100.23, 25.79],
+    "category": 2,
+    "pencilColor": "#73b85c",
+    "hasResults": true,
+    "hasRegistration": true,
+    "summary": "守护高原明珠洱海，参与水质监测与生态科普，践行绿水青山理念。",
+    "cover": "/assets/projects/er-hai/cover.jpg",
+    "content": [
+      {
+        "type": "block-column",
+        "heading": "<h3>守护一湖清水</h3>",
+        "text": "<p>洱海是大理的母亲湖，也是高原生态的晴雨表。本项目联合当地环保组织，开展沿岸垃圾清理、水质采样监测与面向游客和居民的生态科普宣传。</p>"
+      },
+      {
+        "type": "block-paragraph",
+        "text": "<h3>生态行动</h3><p>同学将学习基础水质检测方法,在多个监测点采集数据并形成对比分析；同时设计科普展板与短视频，向公众传播洱海保护知识，记录生态治理成效。</p>"
+      },
+      {
+        "type": "block-highlight",
+        "text": "绿水青山就是金山银山。"
+      },
+      {
+        "type": "block-image",
+        "url": "/assets/projects/er-hai/lake.jpg"
+      }
+    ]
+  },
+  {
+    "id": "jing-gang-shan",
+    "name": "井冈山",
+    "province": "江西省",
+    "adcode": 360000,
+    "centroid": [114.16, 26.57],
+    "category": 0,
+    "pencilColor": "#007b23",
+    "hasResults": true,
+    "hasRegistration": true,
+    "summary": "登临井冈山革命摇篮，体悟井冈山精神，开展沉浸式红色研学。",
+    "cover": "/assets/projects/jing-gang-shan/cover.jpg",
+    "content": [
+      {
+        "type": "block-column",
+        "heading": "<h3>革命摇篮</h3>",
+        "text": "<p>井冈山是中国革命的摇篮。本研学项目重走挑粮小道、参观黄洋界与革命博物馆，在体验式教学中理解“坚定信念、艰苦奋斗”的井冈山精神。</p>"
+      },
+      {
+        "type": "block-paragraph",
+        "text": "<h3>研学内容</h3><p>项目以专题讲座、现场教学与情景体验相结合,安排重走红军路、瞻仰烈士陵园、聆听革命后代讲述等环节,并要求每位同学完成一篇研学心得。</p>"
+      },
+      {
+        "type": "block-highlight",
+        "text": "星星之火，可以燎原。"
+      },
+      {
+        "type": "block-image",
+        "url": "/assets/projects/jing-gang-shan/huangyangjie.jpg"
+      }
+    ]
+  },
+  {
+    "id": "lin-zhi",
+    "name": "林芝",
+    "province": "西藏自治区",
+    "adcode": 540000,
+    "centroid": [94.36, 29.65],
+    "category": 2,
+    "pencilColor": "#73b85c",
+    "hasResults": false,
+    "hasRegistration": true,
+    "summary": "走进雪域江南林芝，开展高原生态保护与民族文化交流实践。",
+    "cover": "/assets/projects/lin-zhi/cover.jpg",
+    "content": [
+      {
+        "type": "block-column",
+        "heading": "<h3>雪域江南</h3>",
+        "text": "<p>林芝有“西藏江南”之称，雪山、森林与桃花交织。本项目在保护高原脆弱生态的前提下,开展植被调查、生态步道维护与民族文化交流活动。</p>"
+      },
+      {
+        "type": "block-paragraph",
+        "text": "<h3>实践方向</h3><p>同学将参与高原植物样方调查、协助景区生态步道清理与标识维护,并与当地学校开展文化联谊,记录藏族非遗与生态智慧。</p>"
+      },
+      {
+        "type": "block-highlight",
+        "text": "敬畏自然，守护雪域净土。"
+      },
+      {
+        "type": "block-image",
+        "url": "/assets/projects/lin-zhi/peach.jpg"
+      }
+    ]
+  }
+]

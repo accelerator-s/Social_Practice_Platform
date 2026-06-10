@@ -1,0 +1,27 @@
+{
+  "name": "social-practice-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "交我实践，知行山海——交互式社会实践平台",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "howler": "2.2.0",
+    "three": "0.128.0",
+    "vue": "2.6.11",
+    "vue-i18n": "8.27.2",
+    "vue-meta": "2.4.0",
+    "vue-router": "3.5.4"
+  },
+  "devDependencies": {
+    "vite": "^4.5.14",
+    "vite-plugin-glsl": "1.2.1",
+    "vite-plugin-vue2": "2.0.3",
+    "vue-template-compiler": "2.6.11"
+  }
+}

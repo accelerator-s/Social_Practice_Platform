@@ -1,0 +1,65 @@
+[
+  {
+    "id": "yan-an-r1",
+    "locationId": "yan-an",
+    "type": "image",
+    "title": "宝塔山下的合影",
+    "thumbnail": "/assets/projects/yan-an/results/group-thumb.jpg",
+    "url": "/assets/projects/yan-an/results/group.jpg",
+    "date": "2025-07-19"
+  },
+  {
+    "id": "yan-an-r2",
+    "locationId": "yan-an",
+    "type": "article",
+    "title": "延安精神调研报告（节选）",
+    "thumbnail": "/assets/projects/yan-an/results/report-thumb.jpg",
+    "url": "/assets/projects/yan-an/results/report.pdf",
+    "date": "2025-08-02"
+  },
+  {
+    "id": "xiang-xi-r1",
+    "locationId": "xiang-xi",
+    "type": "image",
+    "title": "苗寨小学的第一堂课",
+    "thumbnail": "/assets/projects/xiang-xi/results/firstclass-thumb.jpg",
+    "url": "/assets/projects/xiang-xi/results/firstclass.jpg",
+    "date": "2025-07-20"
+  },
+  {
+    "id": "xiang-xi-r2",
+    "locationId": "xiang-xi",
+    "type": "video",
+    "title": "支教纪实短片",
+    "thumbnail": "/assets/projects/xiang-xi/results/doc-thumb.jpg",
+    "url": "/assets/projects/xiang-xi/results/doc.mp4",
+    "date": "2025-08-16"
+  },
+  {
+    "id": "er-hai-r1",
+    "locationId": "er-hai",
+    "type": "image",
+    "title": "洱海水质采样现场",
+    "thumbnail": "/assets/projects/er-hai/results/sampling-thumb.jpg",
+    "url": "/assets/projects/er-hai/results/sampling.jpg",
+    "date": "2025-08-08"
+  },
+  {
+    "id": "jing-gang-shan-r1",
+    "locationId": "jing-gang-shan",
+    "type": "image",
+    "title": "重走挑粮小道",
+    "thumbnail": "/assets/projects/jing-gang-shan/results/road-thumb.jpg",
+    "url": "/assets/projects/jing-gang-shan/results/road.jpg",
+    "date": "2025-07-12"
+  },
+  {
+    "id": "jing-gang-shan-r2",
+    "locationId": "jing-gang-shan",
+    "type": "article",
+    "title": "井冈山研学心得汇编",
+    "thumbnail": "/assets/projects/jing-gang-shan/results/essays-thumb.jpg",
+    "url": "/assets/projects/jing-gang-shan/results/essays.pdf",
+    "date": "2025-07-15"
+  }
+]
