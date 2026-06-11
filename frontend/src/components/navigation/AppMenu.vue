@@ -54,8 +54,8 @@
 
 <script>
 // 持久顶部菜单：桌面内联链接；移动端汉堡抽屉。含亮/暗主题切换按钮。
-import BaseIcon from "./BaseIcon.vue";
-import { getTheme, toggleTheme, onThemeChange } from "../theme.js";
+import BaseIcon from "../ui/BaseIcon.vue";
+import { getTheme, toggleTheme, onThemeChange } from "../../theme.js";
 
 export default {
   name: "AppMenu",

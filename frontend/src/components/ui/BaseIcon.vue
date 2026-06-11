@@ -25,7 +25,7 @@
 <script>
 // 单组件图标 —— 按 name 从 resources/icons 渲染 SVG path，currentColor 随主题变色。
 // 用法：<BaseIcon name="sun" :size="22" />
-import { ICONS } from "../resources/icons/index.js";
+import { ICONS } from "../../resources/icons/index.js";
 
 export default {
   name: "BaseIcon",

@@ -13,4 +13,6 @@ Thumbs.db
 .vscode/
 .idea/
 .cache/
-.claude/
+.claude/*
+!.claude/
+!.claude/CLAUDE.md

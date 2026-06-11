@@ -37,11 +37,11 @@
 </template>
 
 <script>
-import { fetchLocation } from "../data/api.js";
-import BlockParagraph from "../components/BlockParagraph.vue";
-import BlockColumn from "../components/BlockColumn.vue";
-import BlockImage from "../components/BlockImage.vue";
-import BlockHighlight from "../components/BlockHighlight.vue";
+import { fetchLocation } from "../../data/api.js";
+import BlockParagraph from "../../components/content-blocks/BlockParagraph.vue";
+import BlockColumn from "../../components/content-blocks/BlockColumn.vue";
+import BlockImage from "../../components/content-blocks/BlockImage.vue";
+import BlockHighlight from "../../components/content-blocks/BlockHighlight.vue";
 
 export default {
   name: "ProjectDetail",

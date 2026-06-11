@@ -27,8 +27,8 @@ import {
   activityPlaceholderImage,
   activityImageCandidates,
   isActivityPlaceholder,
-} from "../data/media.js";
-import { getTheme, onThemeChange } from "../theme.js";
+} from "../../data/media.js";
+import { getTheme, onThemeChange } from "../../theme.js";
 
 const CATEGORY_LABELS = ["红色教育", "乡村支教", "生态环保"];
 

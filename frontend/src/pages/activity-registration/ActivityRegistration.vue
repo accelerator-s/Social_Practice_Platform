@@ -54,9 +54,9 @@
 </template>
 
 <script>
-import { fetchLocation, fetchActivities } from "../data/api.js";
-import HeadingSeparator from "../components/HeadingSeparator.vue";
-import ActivityForm from "../components/ActivityForm.vue";
+import { fetchLocation, fetchActivities } from "../../data/api.js";
+import HeadingSeparator from "../../components/content-blocks/HeadingSeparator.vue";
+import ActivityForm from "../../components/activities/ActivityForm.vue";
 
 export default {
   name: "ActivityRegistration",

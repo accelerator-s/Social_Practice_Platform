@@ -21,10 +21,10 @@
 </template>
 
 <script>
-import HeadingSeparator from "../components/HeadingSeparator.vue";
-import ProjectCard from "../components/ProjectCard.vue";
-import { fetchAllActivities, fetchLocations } from "../data/api.js";
-import { selectPreviewActivity } from "../data/media.js";
+import HeadingSeparator from "../../components/content-blocks/HeadingSeparator.vue";
+import ProjectCard from "../../components/projects/ProjectCard.vue";
+import { fetchAllActivities, fetchLocations } from "../../data/api.js";
+import { selectPreviewActivity } from "../../data/media.js";
 
 export default {
   name: "ProjectLibrary",

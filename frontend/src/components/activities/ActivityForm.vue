@@ -31,7 +31,7 @@
 
 <script>
 // 按 activity.registerFields 动态渲染表单，提交走数据层 submitRegistration。
-import { submitRegistration } from "../data/api.js";
+import { submitRegistration } from "../../data/api.js";
 
 export default {
   name: "ActivityForm",

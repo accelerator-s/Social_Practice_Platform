@@ -22,9 +22,9 @@
 </template>
 
 <script>
-import { fetchLocation, fetchResults } from "../data/api.js";
-import HeadingSeparator from "../components/HeadingSeparator.vue";
-import ResultCard from "../components/ResultCard.vue";
+import { fetchLocation, fetchResults } from "../../data/api.js";
+import HeadingSeparator from "../../components/content-blocks/HeadingSeparator.vue";
+import ResultCard from "../../components/results/ResultCard.vue";
 
 export default {
   name: "ResultsGallery",
