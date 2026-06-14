@@ -1,0 +1,138 @@
+{
+  "projectReviews": [
+    {
+      "id": "pr-7001",
+      "name": "黔东南苗寨非遗调研",
+      "province": "贵州",
+      "category": 1,
+      "owner": "林知行",
+      "school": "示范大学 · 人文学院",
+      "submittedAt": "2026-06-12",
+      "status": "pending",
+      "intro": "走访黔东南苗寨，记录苗绣、银饰等非遗工艺，形成影像与文字资料，助力非遗传播。",
+      "members": [
+        { "name": "林知行", "role": "负责人" },
+        { "name": "陈未央", "role": "队员" },
+        { "name": "周自牧", "role": "队员" }
+      ],
+      "outcomesPlan": [
+        "苗绣工艺纪录短片 1 部",
+        "非遗传承人访谈实录 1 篇",
+        "调研报告 1 份"
+      ],
+      "schedule": [
+        { "phase": "立项与准备", "date": "2026-06-15" },
+        { "phase": "实地调研", "date": "2026-07-10" },
+        { "phase": "成果整理", "date": "2026-08-05" }
+      ]
+    },
+    {
+      "id": "pr-7002",
+      "name": "洱海流域水质保护",
+      "province": "云南",
+      "category": 2,
+      "owner": "叶向晚",
+      "school": "示范大学 · 环境学院",
+      "submittedAt": "2026-06-11",
+      "status": "pending",
+      "intro": "围绕洱海水质采样与生态科普，开展环保实践，向沿岸社区普及水源保护知识。",
+      "members": [
+        { "name": "叶向晚", "role": "负责人" },
+        { "name": "顾长亭", "role": "队员" }
+      ],
+      "outcomesPlan": [
+        "水质监测数据集 1 套",
+        "环保科普推文 3 篇"
+      ],
+      "schedule": [
+        { "phase": "采样培训", "date": "2026-06-20" },
+        { "phase": "实地采样", "date": "2026-07-05" }
+      ]
+    },
+    {
+      "id": "pr-7003",
+      "name": "井冈山红色教育实践",
+      "province": "江西",
+      "category": 0,
+      "owner": "许问山",
+      "school": "示范大学 · 马克思主义学院",
+      "submittedAt": "2026-05-28",
+      "status": "approved",
+      "intro": "重走挑粮小道，开展红色研学，形成研学心得与影像成果。",
+      "members": [
+        { "name": "许问山", "role": "负责人" },
+        { "name": "林知行", "role": "队员" }
+      ],
+      "outcomesPlan": ["研学心得汇编 1 份", "实践影像集 1 套"],
+      "schedule": [
+        { "phase": "行前培训", "date": "2026-05-01" },
+        { "phase": "实地研学", "date": "2026-05-20" }
+      ]
+    }
+  ],
+  "outcomeReviews": [
+    {
+      "id": "or-8001",
+      "title": "苗绣工艺影像记录",
+      "type": "video",
+      "project": "黔东南苗寨非遗调研",
+      "submittedBy": "陈未央",
+      "submittedAt": "2026-06-12",
+      "status": "pending",
+      "cover": "/img/results/result-1.jpg",
+      "description": "记录苗绣从配色、剪样到刺绣成型的完整工艺流程，时长 8 分钟。",
+      "sourceUrl": "/img/results/result-1.jpg"
+    },
+    {
+      "id": "or-8002",
+      "title": "非遗传承人访谈实录",
+      "type": "article",
+      "project": "黔东南苗寨非遗调研",
+      "submittedBy": "周自牧",
+      "submittedAt": "2026-06-12",
+      "status": "pending",
+      "cover": "/img/results/result-2.jpg",
+      "description": "整理三位非遗传承人的口述史，约 6000 字，含工艺传承谱系梳理。",
+      "sourceUrl": "/img/results/result-2.jpg"
+    },
+    {
+      "id": "or-8003",
+      "title": "重走挑粮小道",
+      "type": "image",
+      "project": "井冈山红色教育实践",
+      "submittedBy": "林知行",
+      "submittedAt": "2026-05-22",
+      "status": "approved",
+      "cover": "/img/results/result-3.jpg",
+      "description": "实践队重走挑粮小道沿途纪实组图，共 24 张。",
+      "sourceUrl": "/img/results/result-3.jpg"
+    },
+    {
+      "id": "or-8004",
+      "title": "洱海采样花絮",
+      "type": "image",
+      "project": "洱海流域水质保护",
+      "submittedBy": "顾长亭",
+      "submittedAt": "2026-06-10",
+      "status": "rejected",
+      "cover": "/img/results/result-4.jpg",
+      "description": "采样过程花絮组图，部分图片清晰度不足。",
+      "sourceUrl": "/img/results/result-4.jpg",
+      "reviewNote": "图片清晰度不足，请补充高分辨率原图后重新提交。"
+    }
+  ],
+  "records": [
+    { "id": "rec-01", "kind": "project", "target": "井冈山红色教育实践", "action": "approved", "reviewer": "审核员A", "at": "2026-05-29", "note": "材料完整，准予立项。" },
+    { "id": "rec-02", "kind": "outcome", "target": "重走挑粮小道", "action": "approved", "reviewer": "审核员A", "at": "2026-05-23", "note": "内容真实，准予公开。" },
+    { "id": "rec-03", "kind": "outcome", "target": "洱海采样花絮", "action": "rejected", "reviewer": "审核员B", "at": "2026-06-10", "note": "清晰度不足，驳回。" }
+  ],
+  "governance": {
+    "flaggedUsers": [
+      { "id": "u-01", "name": "匿名用户#3271", "reason": "成果区重复刷屏", "status": "active" },
+      { "id": "u-02", "name": "匿名用户#5530", "reason": "举报：冒用他人成果", "status": "active" }
+    ],
+    "flaggedContent": [
+      { "id": "c-01", "title": "某成果疑似搬运", "project": "（已隐藏）", "reason": "用户举报抄袭", "status": "active" }
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+// 多应用共享 Vite 配置工厂。
+// 四个应用（portal / workspace / review-console / showcase）各自调用 createConfig，
+// 复用同一套插件、别名与分包策略，只在 root / outDir / 端口上各异。
+//
+// 关键约定：
+//  - publicDir 统一指向 frontend/public（字体、geojson、img 等绝对路径 /fonts /geo 对四应用都可用）。
+//  - @shared → frontend/shared；@app → 各应用自己的 src（迁移后页面引用共享资源用 @shared）。
+//  - three → 源码入口、vue → runtime-only，与原单应用构建一致（模板编译在构建期完成）。
+//  - 生产关闭 source map（计划安全边界第 10 节）。
+import { createVuePlugin as vue } from "vite-plugin-vue2";
+import glsl from "vite-plugin-glsl";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const frontendRoot = path.resolve(here, "..");
+const sharedDir = path.resolve(frontendRoot, "shared");
+const publicDir = path.resolve(frontendRoot, "public");
+
+/**
+ * @param {Object} opts
+ * @param {string} opts.appName    应用名（portal/workspace/review-console/showcase）
+ * @param {number} opts.port       dev 端口
+ * @param {number} opts.previewPort  preview 端口
+ * @param {boolean} [opts.emitBuild=true]  是否产出正式构建（showcase 传 false 时不写 dist）
+ */
+export function createConfig({ appName, port, previewPort, emitBuild = true }) {
+  const appRoot = path.resolve(frontendRoot, "apps", appName);
+  const appSrc = path.resolve(appRoot, "src");
+
+  return {
+    root: appRoot,
+    publicDir,
+    // .env 位于 frontend/ 根，而各 app root 在 apps/<app>/，需显式指回，否则
+    // VITE_USE_API / VITE_API_BASE 读不到（api.js 依赖它们决定 seed/后端模式）。
+    envDir: frontendRoot,
+    plugins: [vue(), glsl({ compress: false })],
+    resolve: {
+      alias: [
+        { find: "@shared", replacement: sharedDir },
+        { find: "@app", replacement: appSrc },
+        {
+          find: /^three$/,
+          replacement: path.resolve(
+            frontendRoot,
+            "node_modules/three/src/Three.js"
+          ),
+        },
+        { find: /^vue$/, replacement: "vue/dist/vue.runtime.esm.js" },
+      ],
+    },
+    build: {
+      outDir: path.resolve(frontendRoot, "dist", appName),
+      emptyOutDir: true,
+      sourcemap: false,
+      write: emitBuild,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes("node_modules")) return undefined;
+            if (id.includes("/three/examples/")) return "vendor-three-extras";
+            if (id.includes("/three/")) return "vendor-three";
+            if (id.includes("/gsap/")) return "vendor-animation";
+            if (
+              id.includes("/vue/") ||
+              id.includes("/vue-router/") ||
+              id.includes("/vue-i18n/") ||
+              id.includes("/vue-meta/")
+            ) {
+              return "vendor-vue";
+            }
+            return "vendor";
+          },
+        },
+      },
+    },
+    server: { port, host: true },
+    preview: { port: previewPort, host: true },
+  };
+}

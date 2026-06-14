@@ -1,0 +1,71 @@
+{
+  "projects": [
+    {
+      "id": "wp-3001",
+      "name": "黔东南苗寨非遗调研",
+      "province": "贵州",
+      "category": 1,
+      "status": "ongoing",
+      "viewerRole": "owner",
+      "summary": "走访黔东南苗寨，记录苗绣、银饰等非遗工艺，形成影像与文字资料。",
+      "schedule": [
+        { "phase": "立项与准备", "date": "2026-06-15", "done": true },
+        { "phase": "实地调研", "date": "2026-07-10", "done": false },
+        { "phase": "成果整理", "date": "2026-08-05", "done": false }
+      ],
+      "members": [
+        { "id": "m-01", "name": "林知行", "role": "负责人", "studentId": "5190379001", "status": "active" },
+        { "id": "m-02", "name": "陈未央", "role": "队员", "studentId": "5190379042", "status": "active" },
+        { "id": "m-03", "name": "周自牧", "role": "队员", "studentId": "5190379077", "status": "active" }
+      ],
+      "applications": [
+        { "id": "a-01", "name": "赵今朝", "studentId": "5190379120", "note": "擅长摄影与剪辑", "status": "pending" },
+        { "id": "a-02", "name": "孙长青", "studentId": "5190379133", "note": "有苗语基础", "status": "pending" }
+      ],
+      "outcomes": [
+        { "id": "o-01", "title": "苗绣工艺影像记录", "type": "video", "status": "approved" },
+        { "id": "o-02", "title": "非遗传承人访谈实录", "type": "article", "status": "pending" }
+      ]
+    },
+    {
+      "id": "wp-3002",
+      "name": "井冈山红色教育实践",
+      "province": "江西",
+      "category": 0,
+      "status": "completed",
+      "viewerRole": "member",
+      "summary": "重走挑粮小道，开展红色研学，形成研学心得与影像成果。",
+      "schedule": [
+        { "phase": "行前培训", "date": "2026-05-01", "done": true },
+        { "phase": "实地研学", "date": "2026-05-20", "done": true },
+        { "phase": "结项总结", "date": "2026-06-10", "done": true }
+      ],
+      "members": [
+        { "id": "m-11", "name": "许问山", "role": "负责人", "studentId": "5190379201", "status": "active" },
+        { "id": "m-12", "name": "林知行", "role": "队员", "studentId": "5190379001", "status": "active" }
+      ],
+      "applications": [],
+      "outcomes": [
+        { "id": "o-11", "title": "重走挑粮小道", "type": "image", "status": "approved" },
+        { "id": "o-12", "title": "井冈山研学心得汇编", "type": "article", "status": "approved" }
+      ]
+    },
+    {
+      "id": "wp-3003",
+      "name": "洱海流域水质保护",
+      "province": "云南",
+      "category": 2,
+      "status": "recruiting",
+      "viewerRole": "viewer",
+      "summary": "围绕洱海水质采样与生态科普，开展环保实践（你尚未加入，仅可浏览）。",
+      "schedule": [
+        { "phase": "招募中", "date": "2026-06-20", "done": false }
+      ],
+      "members": [
+        { "id": "m-21", "name": "叶向晚", "role": "负责人", "studentId": "5190379301", "status": "active" }
+      ],
+      "applications": [],
+      "outcomes": []
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+<!-- 空状态 —— 统一现有 3 处 `<p class="empty">` 写法（居中、淡化）。
+     用法：<BaseEmpty text="暂无项目" />；可选 icon（BaseIcon name）。
+     视觉基线来自 ProjectLibrary.vue:77-80。文案由调用方传入。 -->
+<template>
+  <div class="base-empty">
+    <BaseIcon v-if="icon" :name="icon" :size="32" class="base-empty__icon" />
+    <p class="base-empty__text">{{ text }}</p>
+    <slot />
+  </div>
+</template>
+
+<script>
+import BaseIcon from "./BaseIcon.vue";
+
+export default {
+  name: "BaseEmpty",
+  components: { BaseIcon },
+  props: {
+    text: { type: String, required: true },
+    icon: { type: String, default: "" },
+  },
+};
+</script>
+
+<style scoped>
+.base-empty {
+  text-align: center;
+  opacity: 0.6;
+  margin-top: 3rem;
+}
+.base-empty__icon {
+  opacity: 0.7;
+  margin-bottom: 0.6rem;
+}
+.base-empty__text {
+  font-size: 0.95rem;
+}
+</style>
