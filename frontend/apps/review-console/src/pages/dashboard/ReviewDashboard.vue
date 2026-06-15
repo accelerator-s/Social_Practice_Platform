@@ -175,8 +175,13 @@ export default {
   margin-top: 1.8rem;
 }
 .rv-dash__stat-num {
-  font-family: "ShipleyRegular", serif;
-  font-size: 1.8rem;
+  font-family: "SabonLTStd", Georgia, serif;
+  font-size: 2rem;
+  font-weight: bold;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+  line-height: 1;
+  letter-spacing: 0;
   color: var(--pencil);
 }
 .rv-dash__stat-label {
