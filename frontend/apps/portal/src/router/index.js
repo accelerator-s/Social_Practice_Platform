@@ -81,13 +81,13 @@ const routes = [
     path: `/${LOCALE}/dashboard`,
     name: "StudentDashboard",
     component: () => import("../pages/student-dashboard/StudentDashboard.vue"),
-    meta: { gl: false },
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
   },
   {
     path: `/${LOCALE}/results`,
     name: "PublicResults",
     component: () => import("../pages/public-results/PublicResults.vue"),
-    meta: { gl: false },
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
   },
   {
     path: `/${LOCALE}/result/:id`,

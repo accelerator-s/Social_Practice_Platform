@@ -2,7 +2,6 @@
      统计/用户读 mock 账户服务；推荐项目读项目 seed；通知读 mock seed。非真实登录态。 -->
 <template>
   <div class="dash">
-    <PaperBackdrop />
     <main class="dash__main">
       <HeadingSeparator caption="DASHBOARD · 学生面板" />
       <h1 class="dash__title">{{ greeting }}</h1>
@@ -62,7 +61,6 @@
 <script>
 import { fetchCurrentUser, fetchAccountStats, fetchNotifications } from "@shared/data/account.js";
 import { fetchLocations } from "@shared/data/api.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -74,7 +72,6 @@ import ProjectCard from "../../components/projects/ProjectCard.vue";
 export default {
   name: "StudentDashboard",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseCard,
     BaseGrid,
@@ -154,8 +151,13 @@ export default {
   margin-top: 2rem;
 }
 .dash__stat-num {
-  font-family: "ShipleyRegular", serif;
-  font-size: 1.8rem;
+  font-family: "SabonLTStd", Georgia, serif;
+  font-size: 2rem;
+  font-weight: bold;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+  line-height: 1;
+  letter-spacing: 0;
   color: var(--pencil);
 }
 .dash__stat-label {

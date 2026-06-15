@@ -14,21 +14,18 @@ export default {
 
 <style scoped>
 .block-column {
-  margin: 2rem 0;
+  margin: 1.6rem 0;
 }
 .title >>> h3 {
   font-family: "ShipleyRegular", serif;
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   color: var(--pencil);
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.6rem;
 }
 .column {
-  column-gap: 2.4rem;
-  line-height: 1.85;
+  line-height: 1.8;
 }
-@media (min-width: 900px) {
-  .column {
-    column-count: 2;
-  }
+.column >>> p {
+  margin-bottom: 0.8rem;
 }
 </style>

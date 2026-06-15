@@ -2,7 +2,6 @@
      成果读本地 seed JSON（demo 数据），非真实后端。 -->
 <template>
   <div class="pub-results">
-    <PaperBackdrop />
     <main class="pub-results__main">
       <HeadingSeparator caption="RESULTS · 成果库" />
       <h1 class="pub-results__title">公开成果库</h1>
@@ -42,7 +41,6 @@
 
 <script>
 import { fetchAllResults } from "@shared/data/api.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -60,7 +58,6 @@ const FILTERS = [
 export default {
   name: "PublicResults",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseGrid,
     BaseEmpty,
@@ -123,6 +120,7 @@ export default {
 }
 .pub-results__filters {
   margin-top: 1.8rem;
+  margin-bottom: 1.5rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
@@ -150,6 +148,11 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .pub-results__filter {
     transition: none;
+  }
+}
+@media (max-width: 640px) {
+  .pub-results__filters {
+    margin-bottom: 1.1rem;
   }
 }
 </style>
