@@ -1,12 +1,9 @@
-<!-- 项目管理（模拟）—— 行程 / 招募 / 成员 / 成果 多标签。写操作仅改内存，刷新还原。
-     viewerRole（owner/member/viewer）是模拟字段，canManage 由它决定，不是真实权限。 -->
 <template>
   <div class="manage">
     <PaperBackdrop />
-    <WorkspaceHeader />
     <main class="manage__main">
-      <router-link class="manage__back" :to="{ name: 'WorkspaceDashboard' }">
-        返回工作台
+      <router-link class="manage__back" :to="{ name: 'MyProjects' }">
+        返回我的项目
       </router-link>
 
       <BaseLoading v-if="loading" text="加载中…" />
@@ -18,7 +15,7 @@
           <HeadingSeparator :caption="project.province" />
           <div class="manage__title-row">
             <h1 class="manage__title">{{ project.name }}</h1>
-            <StatusTag :status="project.viewerRole" />
+            <StatusTag :status="project.memberRole" />
             <StatusTag :status="project.status" />
           </div>
           <p class="manage__summary">{{ project.summary }}</p>
@@ -27,11 +24,11 @@
               v-if="canManage"
               variant="outline"
               size="sm"
-              @click="$router.push({ name: 'ProjectEdit', params: { id: project.id } })"
+              @click="$router.push({ name: 'MyProjectEdit', params: { id: project.id } })"
             >
               编辑项目
             </BaseButton>
-            <span v-else class="manage__readonly">访客视图：仅可浏览，不能编辑（模拟权限）。</span>
+            <span v-else class="manage__readonly">招募与成员管理仅负责人可操作。</span>
           </div>
         </div>
 
@@ -75,18 +72,17 @@
 </template>
 
 <script>
-import { fetchWorkspaceProject } from "@shared/data/workspace.js";
+import { fetchMyProject } from "@shared/data/my-projects.js";
 import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
-import WorkspaceHeader from "../../components/shell/WorkspaceHeader.vue";
-import StatusTag from "../../components/shell/StatusTag.vue";
-import SchedulePanel from "../../components/manage/SchedulePanel.vue";
-import RecruitmentPanel from "../../components/manage/RecruitmentPanel.vue";
-import MembersPanel from "../../components/manage/MembersPanel.vue";
-import OutcomesPanel from "../../components/manage/OutcomesPanel.vue";
+import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
+import SchedulePanel from "../../components/my-projects/manage/SchedulePanel.vue";
+import RecruitmentPanel from "../../components/my-projects/manage/RecruitmentPanel.vue";
+import MembersPanel from "../../components/my-projects/manage/MembersPanel.vue";
+import OutcomesPanel from "../../components/my-projects/manage/OutcomesPanel.vue";
 
 const TABS = [
   { label: "行程", value: "schedule" },
@@ -96,14 +92,13 @@ const TABS = [
 ];
 
 export default {
-  name: "ProjectManage",
+  name: "MyProjectManage",
   components: {
     PaperBackdrop,
     HeadingSeparator,
     BaseButton,
     BaseEmpty,
     BaseLoading,
-    WorkspaceHeader,
     StatusTag,
     SchedulePanel,
     RecruitmentPanel,
@@ -114,13 +109,11 @@ export default {
     return { project: null, loading: true, tab: "schedule", tabs: TABS };
   },
   computed: {
-    // 模拟权限：仅负责人可管理招募/成员。
     canManage() {
-      return !!this.project && this.project.viewerRole === "owner";
+      return !!this.project && this.project.memberRole === "owner";
     },
-    // 成果可由负责人或队员维护。
     canEditOutcomes() {
-      return !!this.project && ["owner", "member"].includes(this.project.viewerRole);
+      return !!this.project && ["owner", "member"].includes(this.project.memberRole);
     },
   },
   watch: {
@@ -132,7 +125,7 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.project = await fetchWorkspaceProject(this.$route.params.id);
+      this.project = await fetchMyProject(this.$route.params.id);
       this.loading = false;
     },
     onDecide({ id, status }) {
@@ -161,7 +154,7 @@ export default {
   z-index: 1;
   max-width: 52rem;
   margin: 0 auto;
-  padding: 2rem 2rem 4rem;
+  padding: 6rem 2rem 4rem;
 }
 .manage__back {
   display: inline-block;

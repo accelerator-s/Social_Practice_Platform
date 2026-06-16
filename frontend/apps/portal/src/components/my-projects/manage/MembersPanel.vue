@@ -1,5 +1,3 @@
-<!-- 成员管理面板：列出成员，负责人可移除，只改内存，刷新后还原。
-     canManage 来自 viewerRole==='owner'，是模拟权限。 -->
 <template>
   <div class="members">
     <BaseEmpty v-if="!members.length" text="暂无成员" icon="users" />

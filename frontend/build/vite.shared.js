@@ -1,10 +1,9 @@
 // 多应用共享 Vite 配置工厂。
-// 四个应用（portal / workspace / review-console / showcase）各自调用 createConfig，
-// 复用同一套插件、别名与分包策略，只在 root / outDir / 端口上各异。
+// 各应用复用同一套插件、别名与分包策略，只在 root / outDir / 端口上各异。
 //
 // 关键约定：
 //  - publicDir 统一指向 frontend/public（字体、geojson、img 等绝对路径 /fonts /geo 对四应用都可用）。
-//  - @shared → frontend/shared；@app → 各应用自己的 src（迁移后页面引用共享资源用 @shared）。
+//  - @shared → frontend/shared；@app → 各应用自己的 src（页面引用共享资源用 @shared）。
 //  - three → 源码入口、vue → runtime-only，与原单应用构建一致（模板编译在构建期完成）。
 //  - 生产关闭 source map（计划安全边界第 10 节）。
 import { createVuePlugin as vue } from "vite-plugin-vue2";
@@ -19,7 +18,7 @@ const publicDir = path.resolve(frontendRoot, "public");
 
 /**
  * @param {Object} opts
- * @param {string} opts.appName    应用名（portal/workspace/review-console/showcase）
+ * @param {string} opts.appName    应用名（portal/review-console/showcase）
  * @param {number} opts.port       dev 端口
  * @param {number} opts.previewPort  preview 端口
  * @param {boolean} [opts.emitBuild=true]  是否产出正式构建（showcase 传 false 时不写 dist）

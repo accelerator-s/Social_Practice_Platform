@@ -6,7 +6,7 @@
       "province": "贵州",
       "category": 1,
       "status": "ongoing",
-      "viewerRole": "owner",
+      "memberRole": "owner",
       "summary": "走访黔东南苗寨，记录苗绣、银饰等非遗工艺，形成影像与文字资料。",
       "schedule": [
         { "phase": "立项与准备", "date": "2026-06-15", "done": true },
@@ -33,7 +33,7 @@
       "province": "江西",
       "category": 0,
       "status": "completed",
-      "viewerRole": "member",
+      "memberRole": "member",
       "summary": "重走挑粮小道，开展红色研学，形成研学心得与影像成果。",
       "schedule": [
         { "phase": "行前培训", "date": "2026-05-01", "done": true },
@@ -49,23 +49,6 @@
         { "id": "o-11", "title": "重走挑粮小道", "type": "image", "status": "approved" },
         { "id": "o-12", "title": "井冈山研学心得汇编", "type": "article", "status": "approved" }
       ]
-    },
-    {
-      "id": "wp-3003",
-      "name": "洱海流域水质保护",
-      "province": "云南",
-      "category": 2,
-      "status": "recruiting",
-      "viewerRole": "viewer",
-      "summary": "围绕洱海水质采样与生态科普，开展环保实践（你尚未加入，仅可浏览）。",
-      "schedule": [
-        { "phase": "招募中", "date": "2026-06-20", "done": false }
-      ],
-      "members": [
-        { "id": "m-21", "name": "叶向晚", "role": "负责人", "studentId": "5190379301", "status": "active" }
-      ],
-      "applications": [],
-      "outcomes": []
     }
   ]
 }

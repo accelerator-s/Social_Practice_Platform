@@ -1,29 +1,26 @@
-<!-- 工作台角色场景：直接复用 workspace 的成员/招募/成果三块真实面板，按身份切换 canManage，
-     观察负责人/队员/访客看到的差异。showcase 仅本地，可跨引用 workspace 展示组件（见边界脚本）。
-     这里的成员/申请/成果都是写死的演示数据，不连后端、不持久化。 -->
 <template>
   <GallerySection
     caption="Scenario · Workspace"
-    desc="同一套工作台面板在不同项目身份下的差异：负责人可管理成员与招募，队员只能管理成果，访客只读。身份与数据均为模拟。"
+    desc="同一套工作台面板在负责人和队员身份下的差异：负责人可管理成员与招募，队员可维护成果。"
   >
     <RoleSwitcher :value="role" @change="role = $event" />
 
     <div class="scn">
       <section class="scn__block">
         <h3 class="scn__h">成员管理</h3>
-        <p class="scn__note">负责人可移除非负责人成员；队员与访客只读。</p>
+        <p class="scn__note">负责人可移除非负责人成员。</p>
         <MembersPanel :members="members" :can-manage="canManageTeam" @remove="onRemove" />
       </section>
 
       <section class="scn__block">
         <h3 class="scn__h">招募管理</h3>
-        <p class="scn__note">负责人可通过 / 驳回报名；队员与访客只读。</p>
+        <p class="scn__note">负责人可通过 / 驳回报名。</p>
         <RecruitmentPanel :applications="applications" :can-manage="canManageTeam" @decide="onDecide" />
       </section>
 
       <section class="scn__block">
         <h3 class="scn__h">成果管理</h3>
-        <p class="scn__note">负责人与队员可重新提交被驳回的成果；访客只读。</p>
+        <p class="scn__note">负责人与队员可重新提交被驳回的成果。</p>
         <OutcomesPanel :outcomes="outcomes" :can-manage="canManageOutcomes" @resubmit="onResubmit" />
       </section>
     </div>
@@ -33,11 +30,10 @@
 <script>
 import GallerySection from "../gallery/GallerySection.vue";
 import RoleSwitcher from "./RoleSwitcher.vue";
-import MembersPanel from "../../../../workspace/src/components/manage/MembersPanel.vue";
-import RecruitmentPanel from "../../../../workspace/src/components/manage/RecruitmentPanel.vue";
-import OutcomesPanel from "../../../../workspace/src/components/manage/OutcomesPanel.vue";
+import MembersPanel from "../../../../portal/src/components/my-projects/manage/MembersPanel.vue";
+import RecruitmentPanel from "../../../../portal/src/components/my-projects/manage/RecruitmentPanel.vue";
+import OutcomesPanel from "../../../../portal/src/components/my-projects/manage/OutcomesPanel.vue";
 
-// 写死的演示数据，仅用于展示三种身份下面板的差异，不连后端。
 const MEMBERS = [
   { id: "m-01", name: "林知行", role: "负责人", studentId: "5190379001", status: "active" },
   { id: "m-02", name: "陈未央", role: "队员", studentId: "5190379042", status: "active" },
@@ -70,7 +66,6 @@ export default {
     };
   },
   computed: {
-    // 与 workspace 一致：负责人可管理成员/招募；负责人与队员可管理成果；访客只读。
     canManageTeam() {
       return this.role === "owner";
     },

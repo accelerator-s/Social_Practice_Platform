@@ -1,5 +1,3 @@
-<!-- 通知中心：列表展示通知，可标记单条已读或全部已读。
-     通知读本地 seed，标记已读只改内存状态，刷新后还原。 -->
 <template>
   <div class="notice">
     <PaperBackdrop />
@@ -16,8 +14,6 @@
           全部标记已读（{{ unreadCount }}）
         </BaseButton>
       </div>
-      <p class="notice__note">通知为模拟数据；标记已读仅改内存，刷新后还原。</p>
-
       <BaseLoading v-if="loading" text="加载中…" />
 
       <BaseEmpty v-else-if="!list.length" text="暂无通知" icon="alert" />

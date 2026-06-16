@@ -55,6 +55,7 @@ export default {
   overflow: visible;
 }
 .base-card.is-interactive {
+  cursor: pointer;
   transition: transform 0.25s, box-shadow 0.25s;
 }
 .base-card.is-interactive:hover {

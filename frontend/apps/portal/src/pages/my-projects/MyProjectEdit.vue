@@ -1,13 +1,10 @@
-<!-- 四步项目编辑（模拟）—— 简介 / 成员 / 预期成果 / 行程。保存仅校验并模拟成功，不落库。
-     仅负责人可进入（viewerRole==='owner' 为模拟权限）；非负责人显示只读提示。 -->
 <template>
   <div class="edit">
     <PaperBackdrop />
-    <WorkspaceHeader />
     <main class="edit__main">
       <router-link
         class="edit__back"
-        :to="{ name: 'ProjectManage', params: { id: $route.params.id } }"
+        :to="{ name: 'MyProjectManage', params: { id: $route.params.id } }"
       >
         返回项目
       </router-link>
@@ -18,7 +15,7 @@
 
       <BaseEmpty
         v-else-if="!canEdit"
-        text="只有项目负责人可以编辑（模拟权限）"
+        text="只有项目负责人可以编辑"
         icon="alert"
       />
 
@@ -54,12 +51,11 @@
             <BaseFormItem label="项目简介" name="summary" required for-id="edit-summary">
               <BaseTextarea id="edit-summary" v-model="form.summary" :rows="4" :invalid="invalid('summary')" />
             </BaseFormItem>
-            <p v-if="saved" class="edit__ok">已保存（模拟，未真正落库）。</p>
+            <p v-if="saved" class="edit__ok">已保存。</p>
             <p v-if="error" class="edit__err">{{ error }}</p>
             <BaseButton type="submit" :loading="saving">保存简介</BaseButton>
           </BaseForm>
 
-          <!-- 步骤 2：成员（只读展示，编辑入口在项目管理页） -->
           <MembersPanel v-show="step === 'members'" :members="project.members" :can-manage="false" />
 
           <!-- 步骤 3：预期成果 -->
@@ -83,7 +79,7 @@
 </template>
 
 <script>
-import { fetchWorkspaceProject, saveWorkspaceProject } from "@shared/data/workspace.js";
+import { fetchMyProject, saveMyProject } from "@shared/data/my-projects.js";
 import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseForm from "@shared/components/ui/form/BaseForm.vue";
@@ -94,10 +90,9 @@ import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import { required } from "@shared/components/ui/form/validators.js";
-import WorkspaceHeader from "../../components/shell/WorkspaceHeader.vue";
-import MembersPanel from "../../components/manage/MembersPanel.vue";
-import OutcomesPanel from "../../components/manage/OutcomesPanel.vue";
-import SchedulePanel from "../../components/manage/SchedulePanel.vue";
+import MembersPanel from "../../components/my-projects/manage/MembersPanel.vue";
+import OutcomesPanel from "../../components/my-projects/manage/OutcomesPanel.vue";
+import SchedulePanel from "../../components/my-projects/manage/SchedulePanel.vue";
 
 const STEPS = [
   { label: "简介", value: "intro" },
@@ -107,7 +102,7 @@ const STEPS = [
 ];
 
 export default {
-  name: "ProjectEdit",
+  name: "MyProjectEdit",
   components: {
     PaperBackdrop,
     HeadingSeparator,
@@ -118,7 +113,6 @@ export default {
     BaseButton,
     BaseEmpty,
     BaseLoading,
-    WorkspaceHeader,
     MembersPanel,
     OutcomesPanel,
     SchedulePanel,
@@ -141,7 +135,7 @@ export default {
       return this.steps[this.stepIndex].value;
     },
     canEdit() {
-      return !!this.project && this.project.viewerRole === "owner";
+      return !!this.project && this.project.memberRole === "owner";
     },
   },
   created() {
@@ -150,7 +144,7 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.project = await fetchWorkspaceProject(this.$route.params.id);
+      this.project = await fetchMyProject(this.$route.params.id);
       if (this.project) {
         this.form.name = this.project.name;
         this.form.summary = this.project.summary;
@@ -171,7 +165,7 @@ export default {
       this.saved = false;
       this.error = "";
       try {
-        await saveWorkspaceProject({ id: this.project.id, ...this.form });
+        await saveMyProject({ id: this.project.id, ...this.form });
         this.saved = true;
       } catch (e) {
         this.error = e.message || "保存失败，请重试";
@@ -193,7 +187,7 @@ export default {
   z-index: 1;
   max-width: 44rem;
   margin: 0 auto;
-  padding: 2rem 2rem 4rem;
+  padding: 6rem 2rem 4rem;
 }
 .edit__back {
   display: inline-block;

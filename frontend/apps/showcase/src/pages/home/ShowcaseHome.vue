@@ -1,6 +1,4 @@
-<!-- 组件画廊总览 —— 单滚动长页，分区罗列全部共享 UI 组件及其状态。
-     仅本地 dev，绝不参与正式构建。示例文本与数据均为写死的演示内容，不连后端。
-     本页只做编排：背景 + 工具条 + 各 *Section 罗列；每个组件的状态在各 Section 内。 -->
+<!-- 组件画廊总览 —— 单滚动长页，分区罗列全部共享 UI 组件及其状态。 -->
 <template>
   <div class="showcase">
     <PaperBackdrop />
@@ -11,8 +9,7 @@
         <HeadingSeparator caption="SHOWCASE · DEV ONLY" />
         <h1 class="showcase__title">共享 UI 组件画廊</h1>
         <p class="showcase__sub">
-          集中检阅 shared/components/ui 下全部组件及其各种状态。所有文案与数据均为写死的演示内容，
-          不发请求、不连后端（模拟，非真实数据）。
+          集中检阅 shared/components/ui 下全部组件及其各种状态。
         </p>
       </header>
 

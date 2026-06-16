@@ -1,12 +1,9 @@
-<!-- 用户中心（模拟）—— 个人资料 + 实践统计 + 入口。数据来自 mock 账户服务。
-     fetchCurrentUser / fetchAccountStats 读本地 seed，非真实登录态。 -->
 <template>
   <div class="account">
     <PaperBackdrop />
     <main class="account__main">
       <HeadingSeparator caption="ACCOUNT · 用户中心" />
       <h1 class="account__title">用户中心</h1>
-      <p class="account__note">以下资料与统计均为模拟数据（读本地 seed），非真实账户。</p>
 
       <BaseLoading v-if="loading" text="加载中…" />
 

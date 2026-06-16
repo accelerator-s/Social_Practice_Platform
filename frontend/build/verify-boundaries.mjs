@@ -1,7 +1,6 @@
 // 安全边界静态检查（零依赖）。
 // 计划第 10 节：
-//   - portal 不得引用 workspace / review-console
-//   - workspace 不得引用 review-console
+//   - portal 不得引用 review-console
 //   - 任一 app 不得跨引用其他 app 的 src
 //   - shared/ 内部不得引用任意 apps/
 // 通过递归扫描每个 app 的 src/** 与 shared/**，正则提取 import / dynamic import / export from
@@ -21,9 +20,8 @@ const sharedDir = path.resolve(frontendRoot, "shared");
 
 // app → 禁止出现在其 import 解析结果中的其他 app 目录名。
 const FORBIDDEN = {
-  portal: ["workspace", "review-console"],
-  workspace: ["review-console"],
-  "review-console": ["portal", "workspace"],
+  portal: ["review-console"],
+  "review-console": ["portal"],
   showcase: [], // showcase 仅本地，可引用任意 app 的展示组件，不参与正式构建。
 };
 
@@ -130,4 +128,4 @@ if (violations.length) {
   process.exit(1);
 }
 
-console.log("✓ 边界检查通过：portal / workspace / review-console / shared 无跨界引用。");
+console.log("✓ 边界检查通过：portal / review-console / shared 无跨界引用。");

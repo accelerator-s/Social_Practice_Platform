@@ -62,9 +62,9 @@ export default {
       return CATEGORY_LABELS[this.location.category] || "实践项目";
     },
     coverImage() {
-      const fallback = activityPlaceholderImage(this.theme);
-      if (this.coverFailed) return fallback;
-      return activityImageCandidates(this.activity, this.theme)[0] || fallback;
+      const placeholder = activityPlaceholderImage(this.theme);
+      if (this.coverFailed) return placeholder;
+      return activityImageCandidates(this.activity, this.theme)[0] || placeholder;
     },
     isDefaultCover() {
       return isActivityPlaceholder(this.coverImage);

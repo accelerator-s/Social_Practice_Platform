@@ -1,5 +1,3 @@
-<!-- 成果管理面板：列出项目成果及审核状态，负责人或队员可提交待审，只改内存。
-     canManage 来自 viewerRole（owner 或 member），是模拟权限。真实审核由 review-console 与后端完成。 -->
 <template>
   <div class="outcomes">
     <BaseEmpty v-if="!outcomes.length" text="暂无成果" icon="image" />

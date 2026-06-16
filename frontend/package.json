@@ -7,15 +7,12 @@
   "scripts": {
     "dev": "vite --config vite.portal.config.js",
     "dev:portal": "vite --config vite.portal.config.js",
-    "dev:workspace": "vite --config vite.workspace.config.js",
     "dev:review": "vite --config vite.review.config.js",
     "dev:showcase": "vite --config vite.showcase.config.js",
-    "build": "npm run build:portal && npm run build:workspace && npm run build:review",
+    "build": "npm run build:portal && npm run build:review",
     "build:portal": "vite build --config vite.portal.config.js",
-    "build:workspace": "vite build --config vite.workspace.config.js",
     "build:review": "vite build --config vite.review.config.js",
     "preview:portal": "vite preview --config vite.portal.config.js",
-    "preview:workspace": "vite preview --config vite.workspace.config.js",
     "preview:review": "vite preview --config vite.review.config.js",
     "preview:showcase": "vite preview --config vite.showcase.config.js",
     "verify:boundaries": "node build/verify-boundaries.mjs"

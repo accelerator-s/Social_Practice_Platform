@@ -1,15 +1,9 @@
-<!-- 工作台首页（模拟）—— 我的项目 + 统计 + 待处理概览。
-     项目读本地 seed；viewerRole（owner/member/viewer）是模拟字段，不是真实权限。 -->
 <template>
   <div class="ws-dash">
     <PaperBackdrop />
-    <WorkspaceHeader />
     <main class="ws-dash__main">
-      <HeadingSeparator caption="WORKSPACE · 项目工作台" />
+      <HeadingSeparator caption="MY PROJECTS · 项目工作台" />
       <h1 class="ws-dash__title">我的项目</h1>
-      <p class="ws-dash__note">
-        以下项目与统计均为模拟数据，负责人 / 队员 / 访客身份用于演示，非真实权限。
-      </p>
 
       <BaseLoading v-if="loading" text="加载中…" />
 
@@ -28,7 +22,7 @@
             <BaseCard pad="md" radius="4px" interactive @click.native="open(p)">
               <div class="ws-dash__row">
                 <h2 class="ws-dash__name">{{ p.name }}</h2>
-                <StatusTag :status="p.viewerRole" />
+                <StatusTag :status="p.memberRole" />
                 <StatusTag :status="p.status" />
               </div>
               <p class="ws-dash__province">{{ p.province }}</p>
@@ -47,18 +41,17 @@
 </template>
 
 <script>
-import { fetchMyProjects, fetchWorkspaceStats } from "@shared/data/workspace.js";
+import { fetchMyProjects, fetchMyProjectStats } from "@shared/data/my-projects.js";
 import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
-import WorkspaceHeader from "../../components/shell/WorkspaceHeader.vue";
-import StatusTag from "../../components/shell/StatusTag.vue";
+import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
 
 export default {
-  name: "WorkspaceDashboard",
+  name: "MyProjects",
   components: {
     PaperBackdrop,
     HeadingSeparator,
@@ -66,7 +59,6 @@ export default {
     BaseGrid,
     BaseEmpty,
     BaseLoading,
-    WorkspaceHeader,
     StatusTag,
   },
   data() {
@@ -91,12 +83,12 @@ export default {
       this.loading = true;
       [this.projects, this.stats] = await Promise.all([
         fetchMyProjects(),
-        fetchWorkspaceStats(),
+        fetchMyProjectStats(),
       ]);
       this.loading = false;
     },
     open(p) {
-      this.$router.push({ name: "ProjectManage", params: { id: p.id } });
+      this.$router.push({ name: "MyProjectManage", params: { id: p.id } });
     },
   },
 };
@@ -112,7 +104,7 @@ export default {
   z-index: 1;
   max-width: 56rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: 6rem 2rem 4rem;
 }
 .ws-dash__title {
   font-family: "ShipleyRegular", serif;

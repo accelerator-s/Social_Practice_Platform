@@ -12,7 +12,7 @@
         $t("nav.library")
       }}</router-link>
       <router-link :to="{ name: 'PublicResults' }">成果库</router-link>
-      <router-link :to="{ name: 'StudentDashboard' }">学生面板</router-link>
+      <router-link :to="{ name: 'MyProjects' }">我的项目</router-link>
     </div>
 
     <div class="actions">
@@ -70,9 +70,9 @@
             >成果库</router-link
           >
           <router-link
-            :to="{ name: 'StudentDashboard' }"
+            :to="{ name: 'MyProjects' }"
             @click.native="drawerOpen = false"
-            >学生面板</router-link
+            >我的项目</router-link
           >
           <router-link
             :to="{ name: 'AccountCenter' }"

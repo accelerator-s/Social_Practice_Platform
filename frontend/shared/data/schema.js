@@ -25,7 +25,7 @@
  * @property {number} [adcode]     行政区划编码，更稳定的 join key（可选）
  * @property {string} [city]       市/州/盟名称；同市多活动共用一个 Location
  * @property {number} [cityAdcode] 市级行政区划编码（可选）
- * @property {[number,number]} centroid  [lng, lat]，标签锚点 + 相机取景，缺省时回退用省界中心
+ * @property {[number,number]} centroid  [lng, lat]，标签锚点 + 相机取景
  * @property {number} category     分类编号（决定铅笔色组 + hover 联动）
  * @property {string} [pencilColor] 覆盖该地点的铅笔色（hex）
  * @property {string} [paperColor]  覆盖该地点的纸色（hex）

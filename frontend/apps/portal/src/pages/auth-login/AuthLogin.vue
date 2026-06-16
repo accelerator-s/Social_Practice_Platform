@@ -1,10 +1,8 @@
-<!-- 登录页（模拟）。任何符合格式的账号 + 非空密码都「成功」并跳用户中心。
-     mockLogin 不做真实鉴权、不下发真实令牌，仅用于打通前端交互。 -->
 <template>
   <AuthLayout
     eyebrow="ZHIXING ACROSS THE LAND"
     title="登录"
-    subtitle="登录后查看你的实践项目、成果与通知（模拟，非真实鉴权）。"
+    subtitle="登录后查看你的实践项目、成果与通知。"
   >
     <BaseForm ref="form" :model="form" :rules="rules" @submit="onSubmit">
       <BaseFormItem label="账号 / 学号 / 邮箱" name="account" required for-id="login-account">

@@ -1,4 +1,3 @@
-<!-- 行程 / 进度面板（模拟）—— 展示项目阶段排期与完成状态。只读展示。 -->
 <template>
   <div class="schedule">
     <BaseEmpty v-if="!schedule.length" text="暂无行程安排" icon="calendar" />

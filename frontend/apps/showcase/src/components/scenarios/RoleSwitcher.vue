@@ -1,5 +1,3 @@
-<!-- 身份切换器：在 负责人 / 队员 / 访客 之间切换，用来预览同一套界面在不同项目身份下的差异。
-     viewerRole 是模拟字段，不是真实权限；正式 workspace 由数据下发，不放此切换器。 -->
 <template>
   <div class="role">
     <span class="role__label">当前身份</span>
@@ -22,7 +20,6 @@
 const ROLES = [
   { value: "owner", label: "负责人" },
   { value: "member", label: "队员" },
-  { value: "viewer", label: "访客" },
 ];
 
 export default {

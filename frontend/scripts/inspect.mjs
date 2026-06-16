@@ -1,4 +1,4 @@
-// 一次性页面巡检脚本（仅本地，临时）：用 Playwright + Chromium 遍历四个 app 的核心路由，
+// 一次性页面巡检脚本（仅本地，临时）：用 Playwright + Chromium 遍历核心路由，
 // 亮/暗双主题各截一张全页图，并程序化检查：横向溢出、主题变量、空元素、对比度。
 // 用法：node scripts/inspect.mjs   产物写入 /tmp 下 inspect-shots/ 与 stdout 的 JSON 汇总。
 import { chromium } from "playwright";
@@ -21,15 +21,13 @@ const ROUTES = [
   ["portal", "http://localhost:5173/zh/reset", "找回密码"],
   ["portal", "http://localhost:5173/zh/account", "用户中心"],
   ["portal", "http://localhost:5173/zh/notifications", "通知中心"],
-  ["portal", "http://localhost:5173/zh/dashboard", "学生面板"],
+  ["portal", "http://localhost:5173/zh/my-projects", "我的项目"],
+  ["portal", "http://localhost:5173/zh/my-projects/project/wp-3001", "项目管理(负责人)"],
+  ["portal", "http://localhost:5173/zh/my-projects/project/wp-3002", "项目管理(队员)"],
+  ["portal", "http://localhost:5173/zh/my-projects/project/wp-3001/edit", "四步项目编辑"],
   ["portal", "http://localhost:5173/zh/results", "公开成果库"],
   ["portal", "http://localhost:5173/zh/result/yan-an-r1", "公开成果详情"],
   ["portal", "http://localhost:5173/zh/404", "404"],
-  ["workspace", "http://localhost:5174/zh", "工作台首页"],
-  ["workspace", "http://localhost:5174/zh/project/wp-3001", "项目管理(负责人)"],
-  ["workspace", "http://localhost:5174/zh/project/wp-3002", "项目管理(队员)"],
-  ["workspace", "http://localhost:5174/zh/project/wp-3003", "项目管理(访客)"],
-  ["workspace", "http://localhost:5174/zh/project/wp-3001/edit", "四步项目编辑"],
   ["review", "http://localhost:5175/zh", "审核首页"],
   ["review", "http://localhost:5175/zh/projects", "项目审核列表"],
   ["review", "http://localhost:5175/zh/projects/pr-7001", "项目审核详情"],

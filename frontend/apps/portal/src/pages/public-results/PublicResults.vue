@@ -1,11 +1,9 @@
-<!-- 公开成果库（模拟）—— 全部已发布成果的列表，支持类型筛选与分页。
-     成果读本地 seed JSON（demo 数据），非真实后端。 -->
 <template>
   <div class="pub-results">
     <main class="pub-results__main">
       <HeadingSeparator caption="RESULTS · 成果库" />
       <h1 class="pub-results__title">公开成果库</h1>
-      <p class="pub-results__note">展示各项目已公开的实践成果（模拟数据）。</p>
+      <p class="pub-results__note">展示各项目已公开的实践成果。</p>
 
       <div class="pub-results__filters" role="tablist">
         <button

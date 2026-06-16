@@ -1,5 +1,3 @@
-<!-- 招募管理面板：列出报名申请，负责人可通过或驳回，只改内存。
-     canManage 来自 viewerRole==='owner'，是模拟权限。 -->
 <template>
   <div class="recruit">
     <BaseEmpty v-if="!applications.length" text="暂无报名申请" icon="clipboard" />

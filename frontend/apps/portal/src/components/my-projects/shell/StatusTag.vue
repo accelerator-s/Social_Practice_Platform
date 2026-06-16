@@ -1,4 +1,4 @@
-<!-- 状态标签 —— 把工作台里的项目状态 / 申请状态 / 成果状态 / viewerRole 映射为中文标签。
+<!-- 状态标签 —— 把工作台里的项目状态 / 申请状态 / 成果状态 / memberRole 映射为中文标签。
      复用共享 BaseTag 的视觉，仅做文案映射，便于各页一致呈现。 -->
 <template>
   <BaseTag :variant="variant">{{ label }}</BaseTag>
@@ -18,7 +18,6 @@ const LABELS = {
   removed: "已移除",
   owner: "负责人",
   member: "队员",
-  viewer: "访客",
 };
 
 export default {

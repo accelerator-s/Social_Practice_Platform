@@ -1,13 +1,11 @@
-<!-- 注册页（模拟）。校验邮箱格式与两次密码一致；成功后进入邮箱验证步骤。
-     mockRegister / mockVerifyEmail 不发真实邮件、不落库，任意 6 位数字即通过。 -->
 <template>
   <AuthLayout
     eyebrow="ZHIXING ACROSS THE LAND"
     :title="step === 'form' ? '注册' : '验证邮箱'"
     :subtitle="
       step === 'form'
-        ? '用校园邮箱注册，注册后需完成邮箱验证（模拟，非真实邮件）。'
-        : `验证码已发送至 ${form.email}（模拟，输入任意 6 位数字即可）。`
+        ? '用校园邮箱注册，注册后需完成邮箱验证。'
+        : `验证码已发送至 ${form.email}。`
     "
   >
     <BaseForm
@@ -47,7 +45,7 @@
     </template>
 
     <BaseDialog :open="done" title="注册完成" @close="goLogin">
-      <p>邮箱验证成功！现在可以登录使用平台（模拟数据，非真实账户）。</p>
+      <p>邮箱验证成功！现在可以登录使用平台。</p>
       <template #footer>
         <BaseButton @click="goLogin">去登录</BaseButton>
       </template>
