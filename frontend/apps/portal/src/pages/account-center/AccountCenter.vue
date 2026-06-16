@@ -2,7 +2,7 @@
   <div class="account">
     <PaperBackdrop />
     <main class="account__main">
-      <HeadingSeparator caption="ACCOUNT · 用户中心" />
+      <HeadingSeparator caption="用户中心" />
       <h1 class="account__title">用户中心</h1>
 
       <BaseLoading v-if="loading" text="加载中…" />

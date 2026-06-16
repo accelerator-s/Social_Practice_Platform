@@ -3,6 +3,8 @@
     <BaseFormItem
       v-for="f in activity.registerFields"
       :key="f.key"
+      class="activity-form__field"
+      :class="{ 'is-textarea': f.type === 'textarea' }"
       :label="f.label"
       :required="f.required"
       :for-id="f.key"
@@ -102,16 +104,68 @@ export default {
 .activity-form {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
-  max-width: 28rem;
+  gap: 1rem;
+  width: 100%;
+  margin-top: 1.9rem;
+}
+.activity-form >>> .base-form-item {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  column-gap: 0.9rem;
+  row-gap: 0.45rem;
+  align-items: center;
+}
+.activity-form >>> .base-form-item__label {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.activity-form >>> .base-input,
+.activity-form >>> .base-textarea {
+  min-width: 0;
+  padding: 0.78rem 1rem;
+}
+.activity-form >>> .base-form-item.is-textarea {
+  align-items: start;
+}
+.activity-form >>> .base-form-item.is-textarea .base-form-item__label {
+  padding-top: 0.78rem;
+}
+.activity-form >>> .base-textarea {
+  min-height: 8.6rem;
+}
+.activity-form >>> .base-form-item__error {
+  grid-column: 2;
+}
+.activity-form >>> .base-btn {
+  width: 100%;
+  padding-top: 0.82rem;
+  padding-bottom: 0.82rem;
+  font-size: 1rem;
 }
 .status {
   font-size: 0.9rem;
+  line-height: 1.6;
 }
 .status.ok {
   color: var(--ok);
 }
 .status.err {
   color: var(--pencil);
+}
+@media (max-width: 48rem) {
+  .activity-form >>> .base-form-item {
+    grid-template-columns: 1fr;
+  }
+  .activity-form >>> .base-form-item.is-textarea .base-form-item__label {
+    padding-top: 0;
+  }
+  .activity-form >>> .base-form-item__error {
+    grid-column: 1;
+  }
 }
 </style>

@@ -25,7 +25,7 @@ export default {
     tagStyle() {
       // surface 变体：分类色作为左侧强调条，文字仍用墨色以保证任何分类色下都清晰可读。
       return this.variant === "surface" && this.color
-        ? { borderLeft: `3px solid ${this.color}` }
+        ? { borderLeft: `3px solid ${this.color}`, color: this.color }
         : {};
     },
   },

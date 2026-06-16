@@ -11,7 +11,7 @@
       :style="coverStyle"
     >
       <img :src="coverImage" :alt="`${location.name}项目图片`" @error="onCoverError" />
-      <BaseTag variant="surface" class="category" :color="location.pencilColor">{{
+      <BaseTag variant="surface" class="category" :color="categoryColor">{{
         categoryLabel
       }}</BaseTag>
     </div>
@@ -35,6 +35,7 @@ import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 
 const CATEGORY_LABELS = ["红色教育", "乡村支教", "生态环保"];
+const CATEGORY_COLORS = ["#A84A4A", "#B8956C", "#2F5942"];
 
 export default {
   name: "ProjectCard",
@@ -60,6 +61,9 @@ export default {
   computed: {
     categoryLabel() {
       return CATEGORY_LABELS[this.location.category] || "实践项目";
+    },
+    categoryColor() {
+      return CATEGORY_COLORS[this.location.category] || this.location.pencilColor || "";
     },
     coverImage() {
       const placeholder = activityPlaceholderImage(this.theme);

@@ -31,23 +31,27 @@
 
       <BaseCard v-if="current" as="section" class="detail">
         <h2 class="act-title">{{ current.title }}</h2>
-        <dl class="facts">
-          <div>
-            <dt>{{ $t("ui.registration.date") }}</dt>
-            <dd>{{ current.date }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t("ui.registration.place") }}</dt>
-            <dd>{{ current.place }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t("ui.registration.capacity") }}</dt>
-            <dd>{{ current.enrolled }} / {{ current.capacity }}</dd>
-          </div>
-        </dl>
-        <p class="act-desc">{{ current.description }}</p>
+        <div class="detail__intro">
+          <dl class="facts">
+            <div>
+              <dt>{{ $t("ui.registration.date") }}</dt>
+              <dd>{{ current.date }}</dd>
+            </div>
+            <div>
+              <dt>{{ $t("ui.registration.place") }}</dt>
+              <dd>{{ current.place }}</dd>
+            </div>
+            <div>
+              <dt>{{ $t("ui.registration.capacity") }}</dt>
+              <dd>{{ current.enrolled }} / {{ current.capacity }}</dd>
+            </div>
+          </dl>
+          <p class="act-desc">{{ current.description }}</p>
+        </div>
 
-        <ActivityForm :activity="current" />
+        <div class="detail__form">
+          <ActivityForm :activity="current" />
+        </div>
       </BaseCard>
     </div>
   </div>
@@ -111,6 +115,10 @@ export default {
 .head {
   max-width: 60rem;
   margin: 0 auto 2.4rem;
+  text-align: center;
+}
+.head .heading-separator {
+  justify-content: center;
 }
 .headline {
   font-family: "ShipleyRegular", serif;
@@ -121,8 +129,8 @@ export default {
   max-width: 60rem;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 17rem 1fr;
-  gap: 2rem;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 2.4rem;
   align-items: start;
 }
 .list {
@@ -157,36 +165,62 @@ export default {
   opacity: 0.55;
 }
 .detail {
-  padding: 1.8rem 2rem;
+  padding: 2.2rem 2.5rem;
+  --detail-content-inset: 0.9rem;
 }
 .act-title {
   font-size: 1.4rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  text-align: center;
+}
+.detail__intro {
+  padding-inline: var(--detail-content-inset);
+}
+.detail__form {
+  padding-inline: var(--detail-content-inset);
 }
 .facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.4rem;
-  margin-bottom: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 0;
+  margin: 0 0 1.35rem;
+}
+.facts > div {
+  min-width: 0;
 }
 .facts dt {
   font-size: 0.7rem;
   letter-spacing: 0.1em;
   opacity: 0.55;
+  margin: 0;
 }
 .facts dd {
   font-size: 0.95rem;
-  margin-top: 0.2rem;
+  margin: 0.2rem 0 0;
 }
 .act-desc {
   font-size: 0.95rem;
   line-height: 1.7;
   opacity: 0.85;
-  margin-bottom: 1.8rem;
+  margin: 0;
 }
-@media (max-width: 40rem) {
+@media (max-width: 48rem) {
   .layout {
     grid-template-columns: 1fr;
+  }
+  .detail {
+    padding: 1.6rem 1.2rem;
+    --detail-content-inset: 0;
+  }
+  .detail__intro {
+    padding-inline: var(--detail-content-inset);
+  }
+  .detail__form {
+    padding-inline: var(--detail-content-inset);
+  }
+  .facts {
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
   }
 }
 </style>

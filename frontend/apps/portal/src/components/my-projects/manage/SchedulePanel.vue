@@ -37,25 +37,30 @@ export default {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.7rem;
 }
 .schedule__item {
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  padding: 0.8rem 0;
+  padding: 0.8rem 1rem 0.8rem 1.35rem;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
   border-left: 2px solid var(--border);
-  padding-left: 1.2rem;
+  border-radius: 3px;
   position: relative;
+}
+.schedule__item.is-done {
+  border-left-color: var(--pencil);
 }
 .schedule__dot {
   position: absolute;
-  left: -0.41rem;
+  left: -0.43rem;
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 999px;
   background: var(--border);
-  border: 2px solid var(--paper);
+  border: 2px solid var(--surface);
 }
 .schedule__item.is-done .schedule__dot {
   background: var(--pencil);

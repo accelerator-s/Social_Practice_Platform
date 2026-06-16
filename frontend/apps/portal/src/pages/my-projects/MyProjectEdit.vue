@@ -20,8 +20,7 @@
       />
 
       <template v-else>
-        <HeadingSeparator caption="EDIT · 项目编辑" />
-        <h1 class="edit__title">编辑「{{ project.name }}」</h1>
+        <HeadingSeparator class="edit__eyebrow" caption="项目编辑" />
 
         <ol class="edit__steps">
           <li
@@ -190,26 +189,26 @@ export default {
   padding: 6rem 2rem 4rem;
 }
 .edit__back {
-  display: inline-block;
-  font-size: 0.85rem;
+  display: block;
+  width: max-content;
+  font-size: 1rem;
   opacity: 0.7;
-  margin-bottom: 1.4rem;
+  margin-bottom: 0.8rem;
 }
 .edit__back:hover {
   opacity: 1;
   color: var(--pencil);
 }
-.edit__title {
-  font-family: "ShipleyRegular", serif;
-  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
-  margin-top: 0.4rem;
+.edit__eyebrow >>> .small-heading {
+  font-size: 1rem;
+  letter-spacing: 0.14em;
 }
 .edit__steps {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 1.4rem;
   list-style: none;
-  margin-top: 1.8rem;
+  margin-top: 1.6rem;
   padding-bottom: 1.2rem;
   border-bottom: 1px solid var(--border);
 }
