@@ -61,6 +61,12 @@ const routes = [
     meta: { gl: false },
   },
   {
+    path: `/${LOCALE}/account/email`,
+    name: "AccountEmail",
+    component: () => import("../pages/account-email/AccountEmail.vue"),
+    meta: { gl: false },
+  },
+  {
     path: `/${LOCALE}/notifications`,
     name: "NotificationCenter",
     component: () => import("../pages/notification-center/NotificationCenter.vue"),

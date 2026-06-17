@@ -3,14 +3,11 @@
     class="app-menu"
     :class="{ 'is-scrolled': isScrolled, 'not-map-page': !isMapPage, 'is-dark': isDark }"
   >
-    <router-link class="brand" :to="{ name: 'Home' }">交我实践·知行山海</router-link>
+    <router-link class="brand" :to="{ name: 'Home' }">{{ brandText }}</router-link>
 
-    <!-- 桌面内联链接 -->
     <div class="links desktop">
       <router-link :to="{ name: 'Home' }">{{ $t("nav.home") }}</router-link>
-      <router-link :to="{ name: 'ProjectLibrary' }">{{
-        $t("nav.library")
-      }}</router-link>
+      <router-link :to="{ name: 'ProjectLibrary' }">{{ $t("nav.library") }}</router-link>
       <router-link :to="{ name: 'PublicResults' }">成果库</router-link>
       <router-link :to="{ name: 'MyProjects' }">我的项目</router-link>
     </div>
@@ -24,13 +21,40 @@
         <BaseIcon name="bell" :size="22" />
       </router-link>
 
-      <router-link
-        class="icon-btn"
-        :to="{ name: 'AccountCenter' }"
-        aria-label="用户中心"
+      <div
+        class="account-menu"
+        @mouseenter="accountMenuOpen = true"
+        @mouseleave="accountMenuOpen = false"
       >
-        <BaseIcon name="user-circle" :size="22" />
-      </router-link>
+        <button
+          class="icon-btn"
+          type="button"
+          aria-label="用户菜单"
+          :aria-expanded="accountMenuOpen ? 'true' : 'false'"
+          @click="accountMenuOpen = !accountMenuOpen"
+        >
+          <BaseIcon name="user-circle" :size="22" />
+        </button>
+        <transition name="account-pop">
+          <div v-if="accountMenuOpen" class="account-menu__panel">
+            <router-link
+              class="account-menu__item"
+              :to="{ name: 'AccountCenter' }"
+              @click.native="accountMenuOpen = false"
+            >
+              用户中心
+            </router-link>
+            <router-link
+              class="account-menu__item"
+              :to="{ name: 'AccountEmail' }"
+              @click.native="accountMenuOpen = false"
+            >
+              修改邮箱
+            </router-link>
+            <button class="account-menu__item" type="button" @click="onLogout">退出登录</button>
+          </div>
+        </transition>
+      </div>
 
       <button
         class="icon-btn"
@@ -41,7 +65,6 @@
         <BaseIcon :name="isDark ? 'sun' : 'moon'" :size="22" />
       </button>
 
-      <!-- 移动端汉堡 -->
       <button
         class="icon-btn mobile"
         type="button"
@@ -52,38 +75,31 @@
       </button>
     </div>
 
-    <!-- 移动端抽屉 -->
     <transition name="drawer">
       <div v-if="drawerOpen" class="drawer" @click.self="drawerOpen = false">
         <div class="drawer-panel">
-          <router-link :to="{ name: 'Home' }" @click.native="drawerOpen = false">{{
-            $t("nav.home")
-          }}</router-link>
-          <router-link
-            :to="{ name: 'ProjectLibrary' }"
-            @click.native="drawerOpen = false"
-            >{{ $t("nav.library") }}</router-link
-          >
-          <router-link
-            :to="{ name: 'PublicResults' }"
-            @click.native="drawerOpen = false"
-            >成果库</router-link
-          >
-          <router-link
-            :to="{ name: 'MyProjects' }"
-            @click.native="drawerOpen = false"
-            >我的项目</router-link
-          >
-          <router-link
-            :to="{ name: 'AccountCenter' }"
-            @click.native="drawerOpen = false"
-            >用户中心</router-link
-          >
-          <router-link
-            :to="{ name: 'NotificationCenter' }"
-            @click.native="drawerOpen = false"
-            >通知中心</router-link
-          >
+          <router-link :to="{ name: 'Home' }" @click.native="drawerOpen = false">
+            {{ $t("nav.home") }}
+          </router-link>
+          <router-link :to="{ name: 'ProjectLibrary' }" @click.native="drawerOpen = false">
+            {{ $t("nav.library") }}
+          </router-link>
+          <router-link :to="{ name: 'PublicResults' }" @click.native="drawerOpen = false">
+            成果库
+          </router-link>
+          <router-link :to="{ name: 'MyProjects' }" @click.native="drawerOpen = false">
+            我的项目
+          </router-link>
+          <router-link :to="{ name: 'AccountCenter' }" @click.native="drawerOpen = false">
+            用户中心
+          </router-link>
+          <router-link :to="{ name: 'AccountEmail' }" @click.native="drawerOpen = false">
+            修改邮箱
+          </router-link>
+          <router-link :to="{ name: 'NotificationCenter' }" @click.native="drawerOpen = false">
+            通知中心
+          </router-link>
+          <button type="button" class="drawer-action" @click="onLogout">退出登录</button>
         </div>
       </div>
     </transition>
@@ -91,15 +107,21 @@
 </template>
 
 <script>
-// 持久顶部菜单：桌面内联链接；移动端汉堡抽屉。含亮/暗主题切换按钮。
 import BaseIcon from "../ui/BaseIcon.vue";
 import { getTheme, toggleTheme, onThemeChange } from "../../theme.js";
+import { mockLogout } from "../../data/account.js";
 
 export default {
   name: "AppMenu",
   components: { BaseIcon },
   data() {
-    return { isDark: getTheme() === "dark", drawerOpen: false, isScrolled: false };
+    return {
+      isDark: getTheme() === "dark",
+      drawerOpen: false,
+      isScrolled: false,
+      accountMenuOpen: false,
+      brandText: "交我实践·知行山海",
+    };
   },
   computed: {
     isMapPage() {
@@ -110,9 +132,8 @@ export default {
     this._offTheme = onThemeChange((t) => {
       this.isDark = t === "dark";
     });
-    // Use capture phase because 'scroll' doesn't bubble, and we need to catch it from .page-layer
     window.addEventListener("scroll", this.onScroll, true);
-    this.onScroll(); // initial check
+    this.onScroll();
   },
   beforeDestroy() {
     if (this._offTheme) this._offTheme();
@@ -121,6 +142,7 @@ export default {
   watch: {
     $route() {
       this.drawerOpen = false;
+      this.accountMenuOpen = false;
       this.$nextTick(() => {
         this.onScroll();
       });
@@ -129,6 +151,11 @@ export default {
   methods: {
     onToggleTheme() {
       toggleTheme();
+    },
+    async onLogout() {
+      await mockLogout();
+      this.accountMenuOpen = false;
+      this.drawerOpen = false;
     },
     onScroll(e) {
       if (e && e.target && e.target.classList && e.target.classList.contains("page-layer")) {
@@ -157,22 +184,20 @@ export default {
   transition: background-color 0.3s ease, backdrop-filter 0.3s ease, box-shadow 0.3s ease;
 }
 .app-menu.is-scrolled {
-  background-color: rgba(241, 245, 232, 0.75);
   background-color: color-mix(in srgb, var(--paper) 76%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 4px 12px var(--shadow);
-  pointer-events: auto; /* enable clicks on the background when scrolled */
+  pointer-events: auto;
 }
-
 .app-menu.is-dark.is-scrolled {
-  background-color: rgba(17, 26, 19, 0.78);
   background-color: color-mix(in srgb, var(--paper) 78%, transparent);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
 }
 .brand,
 .links a,
-.icon-btn {
+.icon-btn,
+.account-menu {
   pointer-events: auto;
 }
 .brand {
@@ -184,7 +209,7 @@ export default {
   transition: font-size 0.4s cubic-bezier(0.25, 1, 0.5, 1);
 }
 .app-menu.not-map-page .brand {
-  font-size: 1.3rem; /* Increase brand size off the map */
+  font-size: 1.3rem;
 }
 .links {
   display: flex;
@@ -202,7 +227,7 @@ export default {
   transition: opacity 0.2s, font-size 0.4s cubic-bezier(0.25, 1, 0.5, 1);
 }
 .app-menu.not-map-page .links a {
-  font-size: 1.05rem; /* Increase link sizes off the map */
+  font-size: 1.05rem;
 }
 .links a:hover,
 .links a.router-link-exact-active {
@@ -236,11 +261,53 @@ export default {
   opacity: 1;
   background: var(--border);
 }
+.account-menu {
+  position: relative;
+}
+.account-menu__panel {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  width: 8.8rem;
+  padding: 0.35rem;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 0.9rem 2rem color-mix(in srgb, var(--shadow) 85%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.account-menu__item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  padding: 0.62rem 0.75rem;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  text-align: left;
+}
+.account-menu__item:hover,
+.account-menu__item.router-link-exact-active {
+  color: var(--pencil);
+  background: color-mix(in srgb, var(--border) 76%, transparent);
+}
+.account-pop-enter-active,
+.account-pop-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.account-pop-enter,
+.account-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
 .icon-btn.mobile {
   display: none;
 }
 
-/* 抽屉 */
 .drawer {
   position: fixed;
   inset: 0;
@@ -261,12 +328,19 @@ export default {
   gap: 0.4rem;
   padding: 5rem 1.6rem 2rem;
 }
-.drawer-panel a {
+.drawer-panel a,
+.drawer-action {
   pointer-events: auto;
   padding: 0.9rem 0.4rem;
   font-size: 1rem;
   letter-spacing: 0.1em;
   color: var(--ink);
+  border-bottom: 1px solid var(--border);
+}
+.drawer-action {
+  background: transparent;
+  text-align: left;
+  border: none;
   border-bottom: 1px solid var(--border);
 }
 .drawer-panel a.router-link-exact-active {
