@@ -1,51 +1,54 @@
 <template>
   <div class="email-page">
-    <PaperBackdrop />
     <main class="email-page__main">
-      <router-link class="email-page__back" :to="{ name: 'AccountCenter' }">返回用户中心</router-link>
-      <HeadingSeparator caption="修改邮箱" />
-      <h1 class="email-page__title">修改邮箱</h1>
+      <router-link class="email-page__back" :to="{ name: 'AccountCenter' }">
+        返回用户中心
+      </router-link>
 
-      <BaseLoading v-if="loading" text="加载中..." />
+      <div class="email-page__stage">
+        <header class="email-page__header">
+          <div class="email-page__heading">修改邮箱</div>
+        </header>
 
-      <BaseCard v-else as="section" class="email-page__card" pad="lg" radius="8px">
-        <p class="email-page__current">
-          当前邮箱
-          <strong>{{ user.email }}</strong>
-        </p>
+        <BaseLoading v-if="loading" text="加载中..." />
 
-        <BaseForm ref="form" :model="form" :rules="rules" @submit="onSubmit">
-          <BaseFormItem label="新邮箱" name="email" required for-id="email-new">
-            <BaseInput
-              id="email-new"
-              v-model="form.email"
-              type="email"
-              :invalid="invalid('email')"
-            />
-          </BaseFormItem>
-          <BaseFormItem label="验证码" name="code" required for-id="email-code">
-            <BaseInput
-              id="email-code"
-              v-model="form.code"
-              placeholder="任意 6 位数字"
-              :invalid="invalid('code')"
-            />
-          </BaseFormItem>
+        <BaseCard v-else as="section" class="email-page__card" pad="lg" radius="8px">
+          <p class="email-page__current">
+            当前邮箱
+            <strong>{{ user.email }}</strong>
+          </p>
 
-          <p v-if="ok" class="email-page__ok">邮箱已更新。</p>
-          <p v-if="error" class="email-page__err">{{ error }}</p>
+          <BaseForm ref="form" :model="form" :rules="rules" @submit="onSubmit">
+            <BaseFormItem label="新邮箱" name="email" required for-id="email-new">
+              <BaseInput
+                id="email-new"
+                v-model="form.email"
+                type="email"
+                :invalid="invalid('email')"
+              />
+            </BaseFormItem>
+            <BaseFormItem label="验证码" name="code" required for-id="email-code">
+              <BaseInput
+                id="email-code"
+                v-model="form.code"
+                placeholder="任意 6 位数字"
+                :invalid="invalid('code')"
+              />
+            </BaseFormItem>
 
-          <BaseButton type="submit" block :loading="submitting">保存邮箱</BaseButton>
-        </BaseForm>
-      </BaseCard>
+            <p v-if="ok" class="email-page__ok">邮箱已更新。</p>
+            <p v-if="error" class="email-page__err">{{ error }}</p>
+
+            <BaseButton type="submit" block :loading="submitting">保存邮箱</BaseButton>
+          </BaseForm>
+        </BaseCard>
+      </div>
     </main>
   </div>
 </template>
 
 <script>
 import { fetchCurrentUser, mockChangeEmail } from "@shared/data/account.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
-import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseForm from "@shared/components/ui/form/BaseForm.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
@@ -57,8 +60,6 @@ import { required, email, pattern } from "@shared/components/ui/form/validators.
 export default {
   name: "AccountEmail",
   components: {
-    PaperBackdrop,
-    HeadingSeparator,
     BaseCard,
     BaseForm,
     BaseFormItem,
@@ -115,27 +116,38 @@ export default {
 .email-page__main {
   position: relative;
   z-index: 1;
-  max-width: 32rem;
-  margin: 0 auto;
-  padding: 6rem 2rem 4rem;
+  min-height: 100%;
+  padding: 4.8rem 2rem 4rem;
 }
 .email-page__back {
   display: inline-block;
-  font-size: 0.9rem;
-  opacity: 0.7;
-  margin-bottom: 1.4rem;
+  margin-left: 0.1rem;
+  margin-bottom: 1rem;
+  font-size: 1.08rem;
+  line-height: 1.4;
+  opacity: 0.72;
 }
 .email-page__back:hover {
   opacity: 1;
   color: var(--pencil);
 }
-.email-page__title {
-  font-family: "ShipleyRegular", serif;
-  font-size: clamp(2rem, 4vw, 3rem);
-  margin-top: 0.6rem;
+.email-page__stage {
+  width: min(100%, 32rem);
+  margin: 0 auto;
+  transform: translateY(4.2rem);
 }
-.email-page__card {
-  margin-top: 2.3rem;
+.email-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.4rem;
+  text-align: center;
+}
+.email-page__heading {
+  font-family: "ShipleyRegular", serif;
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  line-height: 1.15;
+  color: var(--ink);
 }
 .email-page__current {
   display: flex;
@@ -160,5 +172,16 @@ export default {
 }
 .email-page__err {
   color: var(--danger);
+}
+@media (max-width: 48rem) {
+  .email-page__main {
+    padding-top: 4.4rem;
+  }
+  .email-page__stage {
+    transform: none;
+  }
+  .email-page__back {
+    margin-bottom: 0.9rem;
+  }
 }
 </style>

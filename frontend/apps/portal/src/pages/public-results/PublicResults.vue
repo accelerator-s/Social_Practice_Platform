@@ -1,7 +1,7 @@
 <template>
   <div class="pub-results">
     <main class="pub-results__main">
-      <HeadingSeparator caption="RESULTS · 成果库" />
+      <HeadingSeparator caption="成果库" />
       <h1 class="pub-results__title">公开成果库</h1>
       <p class="pub-results__note">展示各项目已公开的实践成果。</p>
 

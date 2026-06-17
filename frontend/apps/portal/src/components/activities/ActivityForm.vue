@@ -104,14 +104,15 @@ export default {
 .activity-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.15rem;
   width: 100%;
-  margin-top: 1.9rem;
+  margin-top: 2.25rem;
+  padding-bottom: 0.75rem;
 }
 .activity-form >>> .base-form-item {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
-  column-gap: 0.9rem;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  column-gap: 1.3rem;
   row-gap: 0.45rem;
   align-items: center;
 }
@@ -136,13 +137,15 @@ export default {
   padding-top: 0.78rem;
 }
 .activity-form >>> .base-textarea {
-  min-height: 8.6rem;
+  min-height: 9.4rem;
 }
 .activity-form >>> .base-form-item__error {
   grid-column: 2;
 }
 .activity-form >>> .base-btn {
   width: 100%;
+  margin-top: 0.35rem;
+  margin-bottom: 0.45rem;
   padding-top: 0.82rem;
   padding-bottom: 0.82rem;
   font-size: 1rem;

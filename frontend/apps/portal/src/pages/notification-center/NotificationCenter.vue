@@ -1,8 +1,7 @@
 <template>
   <div class="notice">
-    <PaperBackdrop />
     <main class="notice__main">
-      <HeadingSeparator caption="NOTIFICATIONS · 通知中心" />
+      <HeadingSeparator caption="通知中心" />
       <div class="notice__head">
         <h1 class="notice__title">通知中心</h1>
         <BaseButton
@@ -44,7 +43,6 @@
 
 <script>
 import { fetchNotifications } from "@shared/data/account.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -62,7 +60,6 @@ const TYPE_LABELS = {
 export default {
   name: "NotificationCenter",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseCard,
     BaseTag,

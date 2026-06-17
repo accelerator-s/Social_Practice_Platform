@@ -1,8 +1,7 @@
 <template>
   <div class="ws-dash">
-    <PaperBackdrop />
     <main class="ws-dash__main">
-      <HeadingSeparator caption="MY PROJECTS · 项目工作台" />
+      <HeadingSeparator caption="项目工作台" />
       <h1 class="ws-dash__title">我的项目</h1>
 
       <BaseLoading v-if="loading" text="加载中…" />
@@ -42,7 +41,6 @@
 
 <script>
 import { fetchMyProjects, fetchMyProjectStats } from "@shared/data/my-projects.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -53,7 +51,6 @@ import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
 export default {
   name: "MyProjects",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseCard,
     BaseGrid,

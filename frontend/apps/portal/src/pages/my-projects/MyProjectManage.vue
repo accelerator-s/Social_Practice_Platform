@@ -1,6 +1,5 @@
 <template>
   <div class="manage">
-    <PaperBackdrop />
     <main class="manage__main">
       <router-link class="manage__back" :to="{ name: 'MyProjects' }">
         返回我的项目
@@ -73,7 +72,6 @@
 
 <script>
 import { fetchMyProject } from "@shared/data/my-projects.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -94,7 +92,6 @@ const TABS = [
 export default {
   name: "MyProjectManage",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseButton,
     BaseEmpty,

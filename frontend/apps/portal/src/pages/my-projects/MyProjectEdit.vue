@@ -1,6 +1,5 @@
 <template>
   <div class="edit">
-    <PaperBackdrop />
     <main class="edit__main">
       <router-link
         class="edit__back"
@@ -79,7 +78,6 @@
 
 <script>
 import { fetchMyProject, saveMyProject } from "@shared/data/my-projects.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseForm from "@shared/components/ui/form/BaseForm.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
@@ -103,7 +101,6 @@ const STEPS = [
 export default {
   name: "MyProjectEdit",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseForm,
     BaseFormItem,

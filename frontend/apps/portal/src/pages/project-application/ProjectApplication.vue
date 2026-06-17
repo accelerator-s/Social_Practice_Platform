@@ -126,11 +126,11 @@ export default {
   margin-top: 0.6rem;
 }
 .layout {
-  max-width: 60rem;
+  max-width: 64rem;
   margin: 0 auto;
   display: grid;
   grid-template-columns: 17rem minmax(0, 1fr);
-  gap: 2.4rem;
+  gap: 2.8rem;
   align-items: start;
 }
 .list {
@@ -165,12 +165,12 @@ export default {
   opacity: 0.55;
 }
 .detail {
-  padding: 2.2rem 2.5rem;
-  --detail-content-inset: 0.9rem;
+  padding: 3.45rem 3.25rem 3.9rem;
+  --detail-content-inset: 1.35rem;
 }
 .act-title {
   font-size: 1.4rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.6rem;
   text-align: center;
 }
 .detail__intro {
@@ -187,16 +187,20 @@ export default {
 }
 .facts > div {
   min-width: 0;
+  display: grid;
+  grid-template-rows: 1rem auto;
 }
 .facts dt {
   font-size: 0.7rem;
   letter-spacing: 0.1em;
   opacity: 0.55;
   margin: 0;
+  line-height: 1;
 }
 .facts dd {
   font-size: 0.95rem;
-  margin: 0.2rem 0 0;
+  line-height: 1.35;
+  margin: 0.35rem 0 0;
 }
 .act-desc {
   font-size: 0.95rem;
@@ -209,7 +213,7 @@ export default {
     grid-template-columns: 1fr;
   }
   .detail {
-    padding: 1.6rem 1.2rem;
+    padding: 2rem 1.35rem 2.3rem;
     --detail-content-inset: 0;
   }
   .detail__intro {

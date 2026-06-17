@@ -1,6 +1,5 @@
 <template>
   <div class="account">
-    <PaperBackdrop />
     <main class="account__main">
       <HeadingSeparator caption="用户中心" />
       <h1 class="account__title">用户中心</h1>
@@ -52,7 +51,6 @@
 
 <script>
 import { fetchCurrentUser, fetchAccountStats } from "@shared/data/account.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -63,7 +61,6 @@ import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 export default {
   name: "AccountCenter",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseCard,
     BaseGrid,
