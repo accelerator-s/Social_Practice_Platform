@@ -83,7 +83,7 @@ import MembersPanel from "../../components/my-projects/manage/MembersPanel.vue";
 import OutcomesPanel from "../../components/my-projects/manage/OutcomesPanel.vue";
 
 const TABS = [
-  { label: "行程", value: "schedule" },
+  { label: "进度", value: "schedule" },
   { label: "招募", value: "recruitment" },
   { label: "成员", value: "members" },
   { label: "成果", value: "outcomes" },
