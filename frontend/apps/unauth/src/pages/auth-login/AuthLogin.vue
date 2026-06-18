@@ -11,7 +11,7 @@
           <div class="ink-landscape" aria-hidden="true"></div>
         </div>
 
-        <form class="login-card__form" novalidate @submit.prevent>
+        <form class="login-card__form" novalidate @submit.prevent="onLogin">
           <label class="login-field" for="login-account">
             <span>账号 / 学号 / 邮箱</span>
             <span class="login-input">
@@ -21,6 +21,7 @@
               </svg>
               <input
                 id="login-account"
+                v-model="form.account"
                 type="text"
                 placeholder="请输入账号 / 学号 / 邮箱"
               />
@@ -34,7 +35,12 @@
                 <path d="M7 10V8a5 5 0 0 1 10 0v2" />
                 <path d="M6 10h12v10H6z" />
               </svg>
-              <input id="login-password" type="password" placeholder="请输入密码" />
+              <input
+                id="login-password"
+                v-model="form.password"
+                type="password"
+                placeholder="请输入密码"
+              />
               <svg class="login-input__eye" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
                 <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
@@ -50,8 +56,12 @@
             <router-link :to="{ name: 'AuthReset' }">忘记密码</router-link>
           </div>
 
-          <button class="login-card__submit" type="submit">登录</button>
-          <button class="login-card__register" type="button">注册账号</button>
+          <p v-if="error" class="login-card__error">{{ error }}</p>
+
+          <button class="login-card__submit" type="submit" :disabled="submitting">
+            {{ submitting ? "登录中" : "登录" }}
+          </button>
+          <button class="login-card__register" type="button" @click="goRegister">注册账号</button>
 
           <p class="login-card__quote">
             <span></span>
@@ -65,8 +75,35 @@
 </template>
 
 <script>
+import { mockLogin } from "@shared/data/account.js";
+import { goToApp } from "@shared/navigation/app-links.js";
+
 export default {
   name: "AuthLogin",
+  data() {
+    return {
+      form: { account: "", password: "" },
+      submitting: false,
+      error: "",
+    };
+  },
+  methods: {
+    async onLogin() {
+      this.submitting = true;
+      this.error = "";
+      try {
+        await mockLogin(this.form);
+        goToApp("portal", "/zh");
+      } catch (e) {
+        this.error = e.message || "登录失败，请重试";
+      } finally {
+        this.submitting = false;
+      }
+    },
+    goRegister() {
+      this.$router.push({ name: "AuthRegister" });
+    },
+  },
 };
 </script>
 
@@ -256,6 +293,12 @@ export default {
   color: color-mix(in srgb, var(--pencil) 82%, var(--ink));
   font-weight: 700;
 }
+.login-card__error {
+  margin: -0.2rem 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--danger);
+}
 .login-card__submit,
 .login-card__register {
   width: 100%;
@@ -266,6 +309,10 @@ export default {
   font-weight: 700;
   letter-spacing: 0.08em;
   cursor: pointer;
+}
+.login-card__submit:disabled {
+  cursor: progress;
+  opacity: 0.72;
 }
 .login-card__submit {
   margin-top: 0.35rem;

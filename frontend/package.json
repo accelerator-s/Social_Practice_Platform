@@ -7,16 +7,17 @@
   "scripts": {
     "dev": "vite --config vite.portal.config.js",
     "dev:portal": "vite --config vite.portal.config.js",
-    "dev:workspace": "vite --config vite.portal.config.js --mode login --port 5174",
+    "dev:unauth": "vite --config vite.unauth.config.js",
     "dev:review": "vite --config vite.review.config.js",
     "dev:showcase": "vite --config vite.showcase.config.js",
-    "build": "npm run build:portal && npm run build:review",
+    "build": "npm run build:portal && npm run build:unauth && npm run build:review",
     "build:portal": "vite build --config vite.portal.config.js",
+    "build:unauth": "vite build --config vite.unauth.config.js",
     "build:review": "vite build --config vite.review.config.js",
     "preview:portal": "vite preview --config vite.portal.config.js",
+    "preview:unauth": "vite preview --config vite.unauth.config.js",
     "preview:review": "vite preview --config vite.review.config.js",
-    "preview:showcase": "vite preview --config vite.showcase.config.js",
-    "verify:boundaries": "node build/verify-boundaries.mjs"
+    "preview:showcase": "vite preview --config vite.showcase.config.js"
   },
   "dependencies": {
     "gsap": "^3.13.0",

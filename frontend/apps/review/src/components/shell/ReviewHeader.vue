@@ -1,5 +1,4 @@
-<!-- 审核控制台顶栏 —— 品牌 + 主导航 + 返回平台首页 + 主题切换。纯 CSS，不含 3D。
-     跨应用跳转用普通 <a href>（dev 指向 portal 端口，prod 指向路径前缀），非 router-link。 -->
+<!-- 审核控制台顶栏 —— 品牌 + 主导航 + 返回平台首页 + 主题切换。纯 CSS，不含 3D。 -->
 <template>
   <header class="rv-header">
     <router-link class="rv-header__brand" :to="{ name: 'ReviewDashboard' }">
@@ -31,6 +30,7 @@
 
 <script>
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
+import { appUrl } from "@shared/navigation/app-links.js";
 import { getTheme, toggleTheme, onThemeChange } from "@shared/theme.js";
 
 const LINKS = [
@@ -48,9 +48,8 @@ export default {
     return { isDark: getTheme() === "dark", links: LINKS };
   },
   computed: {
-    // dev：portal 跑在 5173；prod：部署在站点根。跨应用为整页跳转，非 SPA 路由。
     portalUrl() {
-      return import.meta.env.DEV ? "http://localhost:5173/zh" : "/zh";
+      return appUrl("portal", "/zh");
     },
   },
   mounted() {

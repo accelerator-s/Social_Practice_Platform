@@ -2,8 +2,9 @@
 
 社会实践平台的前端用 Vue 2 + Vite 构建，按使用场景拆成应用入口：
 
-- **portal** — 面向公众与普通学生：3D 中国地图首页、项目库、项目详情、成果库、活动报名、邮箱注册/登录/找回密码、用户中心、通知中心、我的项目、项目管理、四步项目编辑、招募、成员、成果管理。只有 portal 加载 Three.js 3D 地图。
-- **review-console** — 面向审核与治理账号：审核首页、项目审核、成果审核、平台治理、审核记录。
+- **portal** — 面向公众与普通学生：3D 中国地图首页、项目库、项目详情、成果库、活动报名、用户中心、通知中心、我的项目、项目管理、四步项目编辑、招募、成员、成果管理。只有 portal 加载 Three.js 3D 地图。
+- **unauth** — 独立账号入口包：登录、注册、找回密码，部署在 `/unauth/` 前缀下。
+- **review** — 面向审核与治理账号：审核首页、项目审核、成果审核、平台治理、审核记录。
 - **showcase** — 仅本地开发使用：组件画廊与各角色/状态的总览，不参与正式构建。
 
 应用共用 `shared/` 下的视觉、UI 组件、主题、数据层与图标。除 portal 外的应用不加载 Three.js，但用相同的纸面/墨绿/手绘风格保持一致。
@@ -24,12 +25,14 @@ npm install
 
 ```bash
 npm run dev:portal      # http://localhost:5173/zh
-npm run dev:workspace   # http://localhost:5174/zh/login
-npm run dev:review      # http://localhost:5175/zh
+npm run dev:unauth      # http://localhost:5174/unauth/zh/login
+npm run dev:review      # http://localhost:5175/review/zh
 npm run dev:showcase    # http://localhost:5176/
 ```
 
-`npm run dev` 等同于 `npm run dev:portal`。根路径 `/` 会自动重定向到 `/zh`。
+`npm run dev` 等同于 `npm run dev:portal`。
+
+普通 portal 的根路径 `/` 会自动重定向到 `/zh`。unauth 挂在 `/unauth/`，其根路径 `/unauth/` 会重定向到 `/unauth/zh/login`。review 挂在 `/review/`。
 
 `showcase` 把调试用的两类视图集中在一处，顶部可在两页之间切换，也能随时切换亮/暗主题：
 
@@ -48,36 +51,41 @@ showcase 只在本地开发使用，不进入正式构建。
 
 ```bash
 npm run build:portal     # 输出到 dist/portal
-npm run build:review     # 输出到 dist/review-console
+npm run build:unauth     # 输出到 dist/unauth
+npm run build:review     # 输出到 dist/review
 
-npm run build            # 一次构建正式应用（不含 showcase）
+npm run build            # 一次构建正式应用：portal + unauth + review（不含 showcase）
 ```
 
 预览已构建的产物（Vite 静态预览服务器，无需 Nginx）：
 
 ```bash
 npm run preview:portal
+npm run preview:unauth
 npm run preview:review
 ```
 
+预览端口与应用端口一致：portal 为 5173，unauth 为 5174，review 为 5175；unauth 与 review 的预览访问路径仍带 `/unauth/`、`/review/` 前缀。
+
 ## 部署方式
 
-正式应用各自构建为独立目录，在部署层（如 Nginx / 网关）按路径前缀挂载到同一站点：
+正式应用各自构建为独立目录，在部署层（如 Nginx / 网关）按路径前缀挂载到同一域名：
 
 - `/` → `dist/portal`
-- `/review/` → `dist/review-console`
+- `/unauth/` → `dist/unauth`
+- `/review/` → `dist/review`
 
-由于审核端是独立产物目录，未来后端只需对 `/review/` 做鉴权，未授权请求直接 404，连页面与脚本都拿不到。
+三个入口是独立构建产物，不共享入口脚本。部署层按路径前缀把它们挂到同一域名下。
 
-## 边界检查
+跨包跳转由 `shared/navigation/app-links.js` 统一生成，默认同域路径为：
 
-应用必须保持独立，不能跨应用引用彼此的源码（`shared/` 也不能引用任何 `apps/`）：
-
-```bash
-npm run verify:boundaries
+```
+portal: /
+unauth: /unauth/
+review: /review/
 ```
 
-脚本会静态扫描各应用的 import，发现跨界引用即报错。
+因此 build 产物默认就是同一个域名下跳转：portal 的退出登录进入 `/unauth/zh/login`，unauth 登录成功和返回用户中心进入 `/zh` 或 `/zh/account`，review 的“返回平台首页”进入 `/zh`。修改密码在 portal 内部的 `/zh/account/password`。
 
 ## 数据层与后端切换
 
@@ -88,10 +96,9 @@ npm run verify:boundaries
 
   ```
   VITE_USE_API=true
-  VITE_API_BASE=https://你的后端域名/api
   ```
 
-  后端按 `shared/data/schema.js` 定义的形状返回 JSON，页面与 3D 引擎无需改动。
+  后端在站点根目录提供接口，并按 `shared/data/schema.js` 定义的形状返回 JSON，页面与 3D 引擎无需改动。
 
 ## 目录结构
 
@@ -99,7 +106,8 @@ npm run verify:boundaries
 frontend/
 ├─ apps/
 │  ├─ portal/           # 公共页面 + 账户 + 学生功能（含 3D 地图）
-│  ├─ review-console/   # 审核与治理
+│  ├─ unauth/           # 登录 / 注册 / 找回密码
+│  ├─ review/           # 审核与治理
 │  └─ showcase/         # 组件画廊（仅本地开发）
 ├─ shared/
 │  ├─ components/       # UI 组件、应用壳、导航、内容块、地图浮层等
@@ -110,10 +118,9 @@ frontend/
 │  ├─ resources/icons/  # SVG 图标
 │  └─ theme.js          # 亮/暗主题
 ├─ build/
-│  ├─ vite.shared.js          # 公共 Vite 配置工厂
-│  └─ verify-boundaries.mjs   # 跨应用引用检查
+│  └─ vite.shared.js          # 公共 Vite 配置工厂
 ├─ public/              # 字体 / GeoJSON 省界 / 图片
-└─ vite.{portal,review,showcase}.config.js
+└─ vite.{portal,unauth,review,showcase}.config.js
 ```
 
 ## 代码规范

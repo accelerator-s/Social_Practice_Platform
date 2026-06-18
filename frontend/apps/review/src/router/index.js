@@ -1,4 +1,4 @@
-// Review Console 路由 —— 审核首页 + 项目审核(列表/详情) + 成果审核(列表/详情) + 治理 + 审核记录。
+// Review 路由 —— 审核首页 + 项目审核(列表/详情) + 成果审核(列表/详情) + 治理 + 审核记录。
 import Vue from "vue";
 import VueRouter from "vue-router";
 
@@ -46,4 +46,8 @@ const routes = [
   { path: "*", redirect: `/${LOCALE}` },
 ];
 
-export default new VueRouter({ routes, mode: "history" });
+export default new VueRouter({
+  routes,
+  mode: "history",
+  base: import.meta.env.BASE_URL,
+});

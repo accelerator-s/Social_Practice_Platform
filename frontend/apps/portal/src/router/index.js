@@ -4,18 +4,14 @@ import VueRouter from "vue-router";
 Vue.use(VueRouter);
 
 const LOCALE = "zh";
-const LOGIN_PREVIEW_MODE = import.meta.env.MODE === "login";
 
 const routes = [
   {
-    path: LOGIN_PREVIEW_MODE ? `/${LOCALE}/home` : `/${LOCALE}`,
+    path: `/${LOCALE}`,
     name: "Home",
     component: () => import("../pages/home/Home.vue"),
     meta: { gl: true },
   },
-  ...(LOGIN_PREVIEW_MODE
-    ? [{ path: `/${LOCALE}`, redirect: `/${LOCALE}/login` }]
-    : []),
   {
     path: `/${LOCALE}/library`,
     name: "ProjectLibrary",
@@ -41,30 +37,6 @@ const routes = [
     meta: { gl: true, fadedScene: true, appear: true, belongTo: "ProjectDetail" },
   },
   {
-    path: `/${LOCALE}/login`,
-    name: "AuthLogin",
-    component: () => import("../pages/auth-login/AuthLogin.vue"),
-    meta: {
-      gl: true,
-      fadedScene: true,
-      resetMapView: true,
-      appear: true,
-      hideMenu: true,
-    },
-  },
-  {
-    path: `/${LOCALE}/register`,
-    name: "AuthRegister",
-    component: () => import("../pages/auth-register/AuthRegister.vue"),
-    meta: { gl: false },
-  },
-  {
-    path: `/${LOCALE}/reset`,
-    name: "AuthReset",
-    component: () => import("../pages/auth-reset/AuthReset.vue"),
-    meta: { gl: false },
-  },
-  {
     path: `/${LOCALE}/account`,
     name: "AccountCenter",
     component: () => import("../pages/account-center/AccountCenter.vue"),
@@ -73,10 +45,14 @@ const routes = [
   {
     path: `/${LOCALE}/account/password`,
     name: "AccountPassword",
-    component: () => import("../pages/account-email/AccountEmail.vue"),
-    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
+    component: () => import("../pages/account-password/AccountPassword.vue"),
+    meta: {
+      gl: true,
+      fadedScene: true,
+      resetMapView: true,
+      appear: true,
+    },
   },
-  { path: `/${LOCALE}/account/email`, redirect: `/${LOCALE}/account/password` },
   {
     path: `/${LOCALE}/notifications`,
     name: "NotificationCenter",
@@ -125,8 +101,14 @@ const routes = [
     component: () => import("../pages/page-not-found/PageNotFound.vue"),
     meta: { gl: false },
   },
-  { path: "/", redirect: LOGIN_PREVIEW_MODE ? `/${LOCALE}/login` : `/${LOCALE}` },
+  { path: "/", redirect: `/${LOCALE}` },
   { path: "*", redirect: `/${LOCALE}/404` },
 ];
 
-export default new VueRouter({ routes, mode: "history" });
+const router = new VueRouter({
+  routes,
+  mode: "history",
+  base: import.meta.env.BASE_URL,
+});
+
+export default router;

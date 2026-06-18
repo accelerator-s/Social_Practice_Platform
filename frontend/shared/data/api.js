@@ -1,8 +1,8 @@
 // 数据访问层 —— 静态 JSON / 后端 API 双模式
 //
 // 现状：USE_API=false，直接读本地 seed JSON（demo 数据）。
-// 接后端：把 .env 里 VITE_USE_API 设为 true、VITE_API_BASE 指向后端，
-//        后端按 schema.js 的形状返回 JSON 即可，页面与 3D 引擎无需改动。
+// 接后端：把 .env 里 VITE_USE_API 设为 true，后端按 schema.js 的形状
+//        在站点根目录提供 JSON 接口即可，页面与 3D 引擎无需改动。
 //
 // 管理面板写入的「地点 / 活动 / 成果」最终就是这里返回的数据。
 
@@ -13,10 +13,9 @@ import activitiesSeed from "./seed/activities.json";
 import resultsSeed from "./seed/results.json";
 
 const USE_API = import.meta.env.VITE_USE_API === "true";
-const BASE_URL = import.meta.env.VITE_API_BASE || "/api";
 
 async function http(path, options) {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await fetch(path, {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
@@ -112,4 +111,4 @@ export async function submitRegistration(activityId, payload) {
   return { ok: true, activityId, payload };
 }
 
-export { USE_API, BASE_URL };
+export { USE_API };

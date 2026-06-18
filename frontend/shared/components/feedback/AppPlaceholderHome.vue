@@ -14,7 +14,7 @@
 </template>
 
 <script>
-// 应用占位首页 —— P1 阶段用于证明 workspace / review / showcase 可独立启动、
+// 应用占位首页 —— P1 阶段用于证明 review / showcase 可独立启动、
 // 共享纸面视觉、且不依赖 Three.js。真实页面在后续各期填充。
 import PaperBackdrop from "./PaperBackdrop.vue";
 

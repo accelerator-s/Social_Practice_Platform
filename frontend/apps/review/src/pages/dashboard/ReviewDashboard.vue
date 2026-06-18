@@ -8,7 +8,7 @@
       <HeadingSeparator caption="REVIEW · 审核控制台" />
       <h1 class="rv-dash__title">审核首页</h1>
       <p class="rv-dash__note">
-        以下统计与待办均为模拟数据；审核裁决仅在内存生效，刷新后还原。正式部署由独立账号与服务端鉴权强隔离。
+        以下统计与待办均为模拟数据；审核裁决仅在内存生效，刷新后还原。
       </p>
 
       <BaseLoading v-if="loading" text="加载中…" />

@@ -44,13 +44,13 @@
             >
               用户中心
             </router-link>
-            <router-link
+            <button
               class="account-menu__item"
-              :to="{ name: 'AccountPassword' }"
-              @click.native="accountMenuOpen = false"
+              type="button"
+              @click="onChangePassword"
             >
               修改密码
-            </router-link>
+            </button>
             <button class="account-menu__item" type="button" @click="onLogout">退出登录</button>
           </div>
         </transition>
@@ -93,9 +93,7 @@
           <router-link :to="{ name: 'AccountCenter' }" @click.native="drawerOpen = false">
             用户中心
           </router-link>
-          <router-link :to="{ name: 'AccountPassword' }" @click.native="drawerOpen = false">
-            修改密码
-          </router-link>
+          <button type="button" class="drawer-action" @click="onChangePassword">修改密码</button>
           <router-link :to="{ name: 'NotificationCenter' }" @click.native="drawerOpen = false">
             通知中心
           </router-link>
@@ -110,6 +108,7 @@
 import BaseIcon from "../ui/BaseIcon.vue";
 import { getTheme, toggleTheme, onThemeChange } from "../../theme.js";
 import { mockLogout } from "../../data/account.js";
+import { goToApp } from "../../navigation/app-links.js";
 
 export default {
   name: "AppMenu",
@@ -152,12 +151,16 @@ export default {
     onToggleTheme() {
       toggleTheme();
     },
+    onChangePassword() {
+      this.accountMenuOpen = false;
+      this.drawerOpen = false;
+      this.$router.push({ name: "AccountPassword" }).catch(() => {});
+    },
     async onLogout() {
       await mockLogout();
       this.accountMenuOpen = false;
       this.drawerOpen = false;
-      const { protocol, hostname } = window.location;
-      window.location.href = `${protocol}//${hostname}:5174/zh/login`;
+      goToApp("unauth", "/zh/login");
     },
     onScroll(e) {
       if (e && e.target && e.target.classList && e.target.classList.contains("page-layer")) {

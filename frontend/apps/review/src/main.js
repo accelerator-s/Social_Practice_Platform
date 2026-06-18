@@ -1,4 +1,4 @@
-// Review Console 入口 —— Vue 2 + vue-router + vue-meta。纸面背景，无 Three.js。
+// Review 入口 —— Vue 2 + vue-router + vue-meta。纸面背景，无 Three.js。
 import Vue from "vue";
 import VueMeta from "vue-meta";
 

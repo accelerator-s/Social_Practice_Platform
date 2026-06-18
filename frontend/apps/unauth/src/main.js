@@ -1,0 +1,21 @@
+import Vue from "vue";
+import VueMeta from "vue-meta";
+
+import App from "./UnauthApp.vue";
+import router from "./router/index.js";
+import i18n from "@shared/i18n/index.js";
+
+import "@shared/styles/main.css";
+import { initTheme } from "@shared/theme.js";
+
+initTheme();
+
+Vue.use(VueMeta, { keyName: "metaInfo" });
+
+Vue.config.productionTip = false;
+
+new Vue({
+  router,
+  i18n,
+  render: (h) => h(App),
+}).$mount("#app");

@@ -1,9 +1,9 @@
 <template>
   <div class="password-page">
     <main class="password-page__main">
-      <router-link class="password-page__back" :to="{ name: 'AccountCenter' }">
+      <button class="password-page__back" type="button" @click="goAccountCenter">
         返回用户中心
-      </router-link>
+      </button>
 
       <div class="password-page__stage">
         <header class="password-page__header">
@@ -118,6 +118,9 @@ export default {
         this.submitting = false;
       }
     },
+    goAccountCenter() {
+      this.$router.push({ name: "AccountCenter" });
+    },
   },
 };
 </script>
@@ -137,9 +140,14 @@ export default {
   display: inline-block;
   margin-left: 0.1rem;
   margin-bottom: 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
   font-size: 1.08rem;
   line-height: 1.4;
   opacity: 0.72;
+  cursor: pointer;
 }
 .password-page__back:hover {
   opacity: 1;

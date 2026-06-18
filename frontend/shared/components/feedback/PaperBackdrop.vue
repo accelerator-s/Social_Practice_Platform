@@ -6,7 +6,7 @@
 </template>
 
 <script>
-// 轻量纸面背景 —— 供 workspace / review / showcase 复用，延续 portal 的纸底 + 墨绿
+// 轻量纸面背景 —— 供 review / showcase 复用，延续 portal 的纸底 + 墨绿
 // 视觉，但完全用 CSS 渐变 + 网格实现，不加载 Three.js。颜色全部走主题 CSS 变量，
 // 自动适配亮/暗模式。
 export default {
