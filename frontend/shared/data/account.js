@@ -75,6 +75,24 @@ export async function mockChangeEmail({ email, code } = {}) {
   return { ok: true, user: currentUser() };
 }
 
+export async function mockChangePassword({
+  currentPassword,
+  newPassword,
+  confirmPassword,
+} = {}) {
+  await delay(500);
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    throw new Error("请完整填写密码信息");
+  }
+  if (String(newPassword).length < 6) {
+    throw new Error("新密码至少 6 位");
+  }
+  if (newPassword !== confirmPassword) {
+    throw new Error("两次输入的新密码不一致");
+  }
+  return { ok: true };
+}
+
 export async function mockRegister({ name, email, password, confirm } = {}) {
   await delay(600);
   if (!name || !email || !password) throw new Error("请完整填写注册信息");

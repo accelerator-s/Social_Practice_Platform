@@ -46,10 +46,10 @@
             </router-link>
             <router-link
               class="account-menu__item"
-              :to="{ name: 'AccountEmail' }"
+              :to="{ name: 'AccountPassword' }"
               @click.native="accountMenuOpen = false"
             >
-              修改邮箱
+              修改密码
             </router-link>
             <button class="account-menu__item" type="button" @click="onLogout">退出登录</button>
           </div>
@@ -93,8 +93,8 @@
           <router-link :to="{ name: 'AccountCenter' }" @click.native="drawerOpen = false">
             用户中心
           </router-link>
-          <router-link :to="{ name: 'AccountEmail' }" @click.native="drawerOpen = false">
-            修改邮箱
+          <router-link :to="{ name: 'AccountPassword' }" @click.native="drawerOpen = false">
+            修改密码
           </router-link>
           <router-link :to="{ name: 'NotificationCenter' }" @click.native="drawerOpen = false">
             通知中心
@@ -156,6 +156,8 @@ export default {
       await mockLogout();
       this.accountMenuOpen = false;
       this.drawerOpen = false;
+      const { protocol, hostname } = window.location;
+      window.location.href = `${protocol}//${hostname}:5174/zh/login`;
     },
     onScroll(e) {
       if (e && e.target && e.target.classList && e.target.classList.contains("page-layer")) {

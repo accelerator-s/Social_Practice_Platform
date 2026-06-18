@@ -1,45 +1,54 @@
 <template>
-  <div class="email-page">
-    <main class="email-page__main">
-      <router-link class="email-page__back" :to="{ name: 'AccountCenter' }">
+  <div class="password-page">
+    <main class="password-page__main">
+      <router-link class="password-page__back" :to="{ name: 'AccountCenter' }">
         返回用户中心
       </router-link>
 
-      <div class="email-page__stage">
-        <header class="email-page__header">
-          <div class="email-page__heading">修改邮箱</div>
+      <div class="password-page__stage">
+        <header class="password-page__header">
+          <div class="password-page__heading">修改密码</div>
         </header>
 
         <BaseLoading v-if="loading" text="加载中..." />
 
-        <BaseCard v-else as="section" class="email-page__card" pad="lg" radius="8px">
-          <p class="email-page__current">
-            当前邮箱
+        <BaseCard v-else as="section" class="password-page__card" pad="lg" radius="8px">
+          <p class="password-page__current">
+            绑定邮箱
             <strong>{{ user.email }}</strong>
           </p>
 
           <BaseForm ref="form" :model="form" :rules="rules" @submit="onSubmit">
-            <BaseFormItem label="新邮箱" name="email" required for-id="email-new">
+            <BaseFormItem label="当前密码" name="currentPassword" required for-id="password-current">
               <BaseInput
-                id="email-new"
-                v-model="form.email"
-                type="email"
-                :invalid="invalid('email')"
+                id="password-current"
+                v-model="form.currentPassword"
+                type="password"
+                :invalid="invalid('currentPassword')"
               />
             </BaseFormItem>
-            <BaseFormItem label="验证码" name="code" required for-id="email-code">
+            <BaseFormItem label="新密码" name="newPassword" required for-id="password-new">
               <BaseInput
-                id="email-code"
-                v-model="form.code"
-                placeholder="任意 6 位数字"
-                :invalid="invalid('code')"
+                id="password-new"
+                v-model="form.newPassword"
+                type="password"
+                placeholder="至少 6 位"
+                :invalid="invalid('newPassword')"
+              />
+            </BaseFormItem>
+            <BaseFormItem label="确认新密码" name="confirmPassword" required for-id="password-confirm">
+              <BaseInput
+                id="password-confirm"
+                v-model="form.confirmPassword"
+                type="password"
+                :invalid="invalid('confirmPassword')"
               />
             </BaseFormItem>
 
-            <p v-if="ok" class="email-page__ok">邮箱已更新。</p>
-            <p v-if="error" class="email-page__err">{{ error }}</p>
+            <p v-if="ok" class="password-page__ok">密码已更新。</p>
+            <p v-if="error" class="password-page__err">{{ error }}</p>
 
-            <BaseButton type="submit" block :loading="submitting">保存邮箱</BaseButton>
+            <BaseButton type="submit" block :loading="submitting">保存密码</BaseButton>
           </BaseForm>
         </BaseCard>
       </div>
@@ -48,17 +57,17 @@
 </template>
 
 <script>
-import { fetchCurrentUser, mockChangeEmail } from "@shared/data/account.js";
+import { fetchCurrentUser, mockChangePassword } from "@shared/data/account.js";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseForm from "@shared/components/ui/form/BaseForm.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
 import BaseInput from "@shared/components/ui/form/BaseInput.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
-import { required, email, pattern } from "@shared/components/ui/form/validators.js";
+import { required, minLen } from "@shared/components/ui/form/validators.js";
 
 export default {
-  name: "AccountEmail",
+  name: "AccountPassword",
   components: {
     BaseCard,
     BaseForm,
@@ -72,10 +81,15 @@ export default {
       user: null,
       loading: true,
       submitting: false,
-      form: { email: "", code: "" },
+      form: { currentPassword: "", newPassword: "", confirmPassword: "" },
       rules: {
-        email: [required(), email()],
-        code: [required(), pattern(/^\d{6}$/, "请输入 6 位数字验证码")],
+        currentPassword: [required()],
+        newPassword: [required(), minLen(6, "新密码至少 6 位")],
+        confirmPassword: [
+          required(),
+          (value) =>
+            value === this.form.newPassword ? null : "两次输入的新密码不一致",
+        ],
       },
       ok: false,
       error: "",
@@ -83,7 +97,6 @@ export default {
   },
   async created() {
     this.user = await fetchCurrentUser();
-    this.form.email = this.user.email;
     this.loading = false;
   },
   methods: {
@@ -95,11 +108,12 @@ export default {
       this.ok = false;
       this.error = "";
       try {
-        const res = await mockChangeEmail(this.form);
-        this.user = res.user;
+        await mockChangePassword(this.form);
         this.ok = true;
+        this.form = { currentPassword: "", newPassword: "", confirmPassword: "" };
+        if (this.$refs.form) this.$refs.form.clearErrors();
       } catch (e) {
-        this.error = e.message || "邮箱更新失败，请重试";
+        this.error = e.message || "密码更新失败，请重试";
       } finally {
         this.submitting = false;
       }
@@ -109,17 +123,17 @@ export default {
 </script>
 
 <style scoped>
-.email-page {
+.password-page {
   position: relative;
   min-height: 100%;
 }
-.email-page__main {
+.password-page__main {
   position: relative;
   z-index: 1;
   min-height: 100%;
   padding: 4.8rem 2rem 4rem;
 }
-.email-page__back {
+.password-page__back {
   display: inline-block;
   margin-left: 0.1rem;
   margin-bottom: 1rem;
@@ -127,29 +141,29 @@ export default {
   line-height: 1.4;
   opacity: 0.72;
 }
-.email-page__back:hover {
+.password-page__back:hover {
   opacity: 1;
   color: var(--pencil);
 }
-.email-page__stage {
+.password-page__stage {
   width: min(100%, 32rem);
   margin: 0 auto;
   transform: translateY(4.2rem);
 }
-.email-page__header {
+.password-page__header {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   margin-bottom: 1.4rem;
   text-align: center;
 }
-.email-page__heading {
+.password-page__heading {
   font-family: "ShipleyRegular", serif;
   font-size: clamp(1.65rem, 3vw, 2.15rem);
   line-height: 1.15;
   color: var(--ink);
 }
-.email-page__current {
+.password-page__current {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -157,30 +171,30 @@ export default {
   font-size: 0.85rem;
   opacity: 0.72;
 }
-.email-page__current strong {
+.password-page__current strong {
   font-size: 1rem;
   color: var(--ink);
   opacity: 1;
 }
-.email-page__ok,
-.email-page__err {
+.password-page__ok,
+.password-page__err {
   font-size: 0.85rem;
   line-height: 1.6;
 }
-.email-page__ok {
+.password-page__ok {
   color: var(--ok);
 }
-.email-page__err {
+.password-page__err {
   color: var(--danger);
 }
 @media (max-width: 48rem) {
-  .email-page__main {
+  .password-page__main {
     padding-top: 4.4rem;
   }
-  .email-page__stage {
+  .password-page__stage {
     transform: none;
   }
-  .email-page__back {
+  .password-page__back {
     margin-bottom: 0.9rem;
   }
 }

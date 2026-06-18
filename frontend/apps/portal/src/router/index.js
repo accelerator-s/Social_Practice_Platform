@@ -71,11 +71,12 @@ const routes = [
     meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
   },
   {
-    path: `/${LOCALE}/account/email`,
-    name: "AccountEmail",
+    path: `/${LOCALE}/account/password`,
+    name: "AccountPassword",
     component: () => import("../pages/account-email/AccountEmail.vue"),
     meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
   },
+  { path: `/${LOCALE}/account/email`, redirect: `/${LOCALE}/account/password` },
   {
     path: `/${LOCALE}/notifications`,
     name: "NotificationCenter",
