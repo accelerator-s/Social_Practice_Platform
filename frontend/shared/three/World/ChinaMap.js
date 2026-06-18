@@ -68,10 +68,25 @@ export default class ChinaMap {
     this._fillRevealed = false;
     this._markersDropped = false;
     this._markersInteractive = false;
-    this._build(opts);
+    this._built = false;
+    // 分帧构建：构造函数只返回，几何在空闲帧内分块创建，避免阻塞首页入场动画。
+    this.ready = this._build(opts);
   }
 
-  _build(opts) {
+  // 把一段同步工作切到下一帧前的空闲时段执行；无 rIC 时退回 rAF。
+  _yield() {
+    return new Promise((resolve) => {
+      if (typeof requestIdleCallback === "function") {
+        requestIdleCallback(() => resolve(), { timeout: 48 });
+      } else if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => resolve());
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+  }
+
+  async _build(opts) {
     const { geo, locations, activities, resources, camera, domElement } = opts;
     const whiteMask = createWhiteTexture();
 
@@ -101,9 +116,13 @@ export default class ChinaMap {
     this.backdrop = new MapBackdrop(this.theme);
     this.container.add(this.backdrop.container);
 
-    for (const feature of geo.features) {
-      // 跳过空 name 要素（南海诸岛碎点），它们投影后是远处碎片。
-      if (!feature.properties || !feature.properties.name) continue;
+    // 省份分块构建：每块构建若干省后让出主线程一帧，保证入场动画丝滑。
+    const features = geo.features.filter(
+      (f) => f.properties && f.properties.name
+    );
+    const PROVINCE_CHUNK = 4;
+    for (let i = 0; i < features.length; i++) {
+      const feature = features[i];
       const location = locByProvince.get(feature.properties.name) || null;
       const province = new Province({
         feature,
@@ -115,9 +134,14 @@ export default class ChinaMap {
         whiteMask,
         theme: provinceTheme,
       });
+      province.setReveal(0);
       this.provinces.push(province);
       this.byProvinceName.set(feature.properties.name, province);
       this.container.add(province.container);
+      if ((i + 1) % PROVINCE_CHUNK === 0 && i + 1 < features.length) {
+        await this._yield();
+        if (this._destroyed) return;
+      }
     }
 
     // 地图整体居中：用所有 province 的包围盒。
@@ -126,9 +150,16 @@ export default class ChinaMap {
     this.container.position.x -= center.x;
     this.container.position.z -= center.z;
 
-    // 城市标记针：每个带 centroid 的 Location 一根针。
-    for (const loc of locations || []) {
-      if (!loc.centroid || loc.centroid.length < 2) continue;
+    await this._yield();
+    if (this._destroyed) return;
+
+    // 城市标记针：每个带 centroid 的 Location 一根针（含 canvas 文字纹理，分块）。
+    const pinLocations = (locations || []).filter(
+      (loc) => loc.centroid && loc.centroid.length >= 2
+    );
+    const MARKER_CHUNK = 3;
+    for (let i = 0; i < pinLocations.length; i++) {
+      const loc = pinLocations[i];
       const marker = new Marker({
         location: loc,
         project: projection.project,
@@ -139,10 +170,18 @@ export default class ChinaMap {
           pulse: this.theme.pulse,
         },
       });
+      marker.setIntroHidden();
       this.markers.push(marker);
       this.markerByLocationId.set(loc.id, marker);
       this.container.add(marker.container);
+      if ((i + 1) % MARKER_CHUNK === 0 && i + 1 < pinLocations.length) {
+        await this._yield();
+        if (this._destroyed) return;
+      }
     }
+
+    await this._yield();
+    if (this._destroyed) return;
 
     // 浅色粒子层。
     this.particles = new Particles({
@@ -176,6 +215,13 @@ export default class ChinaMap {
     this.raycaster.on("click", (m) => {
       if (m.location) this.onSelect(m.location);
     });
+
+    this._built = true;
+    // 构建期间若已收到换色请求，构建完成后补做（在最新主题上重绘）。
+    if (this._pendingTheme) {
+      this.setTheme(this._pendingTheme);
+      this._pendingTheme = null;
+    }
   }
 
   _emitHover(marker) {
@@ -220,6 +266,10 @@ export default class ChinaMap {
   }
 
   revealFill() {
+    // 几何仍在分帧构建：等构建完成后再执行揭示，避免对半成品动画。
+    if (!this._built) {
+      return this.ready.then(() => this.revealFill());
+    }
     if (this._fillRevealed) return Promise.resolve();
     if (this._fillPromise) return this._fillPromise;
     this._introStarted = true;
@@ -266,6 +316,9 @@ export default class ChinaMap {
   }
 
   dropMarkers() {
+    if (!this._built) {
+      return this.ready.then(() => this.dropMarkers());
+    }
     if (this._markersDropped) return Promise.resolve();
     if (this._markersPromise) return this._markersPromise;
     this._markersInteractive = false;
@@ -306,6 +359,9 @@ export default class ChinaMap {
    */
   setTheme(colors = {}) {
     this.theme = { ...this.theme, ...colors };
+    // 构建尚未完成：已建对象先就地换色，剩余对象会用最新 this.theme 构建，
+    // 同时记下完整主题，构建结束后再统一重绘一次确保一致。
+    if (!this._built) this._pendingTheme = { ...this.theme };
     for (const p of this.provinces) {
       p.setThemeColors({
         fillColor: colors.fill,
@@ -334,6 +390,11 @@ export default class ChinaMap {
     }
   }
 
+  /** 视口/像素比变化时刷新粒子点精灵缩放。 */
+  refreshViewportScale() {
+    if (this.particles) this.particles.refreshViewportScale();
+  }
+
   /** 注入拖动冲量给粒子（来自 OrbitControls）。 */
   applyDrag(dx, dz, strength) {
     if (this.particles) this.particles.applyDrag(dx, dz, strength);
@@ -358,6 +419,7 @@ export default class ChinaMap {
   }
 
   destroy() {
+    this._destroyed = true;
     this.onHover(null);
     if (this._fillTl) this._fillTl.kill();
     if (this._markersDoneCall) this._markersDoneCall.kill();

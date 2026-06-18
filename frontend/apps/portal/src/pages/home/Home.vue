@@ -234,7 +234,8 @@ export default {
   box-shadow:
     0 1.4rem 3rem rgba(0, 123, 35, 0.1),
     inset 0 -1px 0 rgba(0, 123, 35, 0.24);
-  transition: background 0.2s;
+  transition: background-color 0.2s;
+  contain: paint;
 }
 :root[data-theme="dark"] .home-veil {
   background:
@@ -356,6 +357,12 @@ export default {
 }
 
 @media (max-width: 48rem) {
+  /* 移动端 GPU 较弱：缩小遮罩模糊半径，降低全屏 backdrop-filter 合成开销，
+     仍由 --home-blur 驱动入场/进入地图的模糊收敛动画。 */
+  .home-veil {
+    backdrop-filter: blur(calc(var(--home-blur) * 0.6));
+    -webkit-backdrop-filter: blur(calc(var(--home-blur) * 0.6));
+  }
   .hero {
     padding: 4.8rem 1rem 3.8rem;
   }

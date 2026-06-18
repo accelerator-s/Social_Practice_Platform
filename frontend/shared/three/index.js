@@ -503,10 +503,29 @@ class Experience {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(this.sizes.width, this.sizes.height);
     this.renderer.setPixelRatio(this.sizes.pixelRatio);
+    if (this.map) this.map.refreshViewportScale();
   }
 
   _tick() {
     if (!this.renderer || !this._visible) return;
+    // 地图建好前不渲染空场景，避免与首页入场动画抢主线程。
+    if (!this.map) return;
+
+    if (!this._revealStarted) {
+      // 构建过程中持续渲染（让陆续生成的省界出现）；构建完成后再补渲几帧即停。
+      const built = this.map._built;
+      if (!built) {
+        this._postBuildFrames = 0;
+        if (this.controls) this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+      } else if ((this._postBuildFrames || 0) < 2) {
+        this._postBuildFrames = (this._postBuildFrames || 0) + 1;
+        if (this.controls) this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+      }
+      return;
+    }
+
     if (this.controls) {
       this.controls.update();
       if (!this._rightDragging) this._syncTiltWithDistance();
@@ -527,6 +546,7 @@ class Experience {
 
   revealMapFill() {
     this._mapFillRequested = true;
+    this._revealStarted = true;
     if (!this.map) return Promise.resolve();
     return this.map.revealFill();
   }
@@ -535,6 +555,7 @@ class Experience {
     const animateView = options.animateView !== false;
     this._mapContentRequested = true;
     this._pendingRevealOptions = { animateView };
+    this._revealStarted = true;
     if (!this.map) return Promise.resolve();
     if (this._mapContentPromise) return this._mapContentPromise;
 

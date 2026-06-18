@@ -415,10 +415,18 @@ export default class Particles {
     this._pointerVelocity.multiplyScalar(Math.pow(0.68, dt * 60));
 
     this.material.uniforms.uTime.value = this._time;
-    this.material.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
-    this.material.uniforms.uPointScale.value = this._pointScale();
     this._posAttr.needsUpdate = true;
     this._interactionAttr.needsUpdate = true;
+  }
+
+  /** 视口/像素比变化时刷新点精灵缩放。 */
+  refreshViewportScale() {
+    if (!this.material) return;
+    this.material.uniforms.uPixelRatio.value = Math.min(
+      window.devicePixelRatio || 1,
+      2
+    );
+    this.material.uniforms.uPointScale.value = this._pointScale();
   }
 
   dispose() {
