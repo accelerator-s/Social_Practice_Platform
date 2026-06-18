@@ -4,14 +4,18 @@ import VueRouter from "vue-router";
 Vue.use(VueRouter);
 
 const LOCALE = "zh";
+const LOGIN_PREVIEW_MODE = import.meta.env.MODE === "login";
 
 const routes = [
   {
-    path: `/${LOCALE}`,
+    path: LOGIN_PREVIEW_MODE ? `/${LOCALE}/home` : `/${LOCALE}`,
     name: "Home",
     component: () => import("../pages/home/Home.vue"),
     meta: { gl: true },
   },
+  ...(LOGIN_PREVIEW_MODE
+    ? [{ path: `/${LOCALE}`, redirect: `/${LOCALE}/login` }]
+    : []),
   {
     path: `/${LOCALE}/library`,
     name: "ProjectLibrary",
@@ -40,7 +44,13 @@ const routes = [
     path: `/${LOCALE}/login`,
     name: "AuthLogin",
     component: () => import("../pages/auth-login/AuthLogin.vue"),
-    meta: { gl: false },
+    meta: {
+      gl: true,
+      fadedScene: true,
+      resetMapView: true,
+      appear: true,
+      hideMenu: true,
+    },
   },
   {
     path: `/${LOCALE}/register`,
@@ -114,7 +124,7 @@ const routes = [
     component: () => import("../pages/page-not-found/PageNotFound.vue"),
     meta: { gl: false },
   },
-  { path: "/", redirect: `/${LOCALE}` },
+  { path: "/", redirect: LOGIN_PREVIEW_MODE ? `/${LOCALE}/login` : `/${LOCALE}` },
   { path: "*", redirect: `/${LOCALE}/404` },
 ];
 

@@ -2,7 +2,7 @@
   <div id="shell">
     <!-- 持久全屏 WebGL 画布（场景常驻，页面叠加其上）。 -->
     <canvas ref="webgl" class="webgl"></canvas>
-    <AppMenu />
+    <AppMenu v-if="!hideMenu" />
     <transition name="fade" mode="out-in">
       <router-view
         class="page-layer"
@@ -99,6 +99,11 @@ export default {
   watch: {
     $route(to) {
       this.applyRouteScene(to);
+    },
+  },
+  computed: {
+    hideMenu() {
+      return !!(this.$route.meta && this.$route.meta.hideMenu);
     },
   },
   methods: {

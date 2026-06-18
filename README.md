@@ -24,6 +24,7 @@ npm install
 
 ```bash
 npm run dev:portal      # http://localhost:5173/zh
+npm run dev:workspace   # http://localhost:5174/zh/login
 npm run dev:review      # http://localhost:5175/zh
 npm run dev:showcase    # http://localhost:5176/
 ```
