@@ -18,12 +18,14 @@ const publicDir = path.resolve(frontendRoot, "public");
 
 /**
  * @param {Object} opts
- * @param {string} opts.appName    源码应用名（portal/unauth/review/showcase）
+ * @param {string} opts.appName    源码应用名（portal/unauth/admin/showcase）
  * @param {string} [opts.outDirName=opts.appName] 产物目录名
  * @param {string} [opts.base="/"] 部署路径前缀
  * @param {number} opts.port       dev 端口
  * @param {number} opts.previewPort  preview 端口
  * @param {boolean} [opts.emitBuild=true]  是否产出正式构建（showcase 传 false 时不写 dist）
+ * @param {Object} [opts.proxy]    dev 代理：把别的应用前缀转发到其 dev 端口，让本地单源
+ *                                 复现生产的同域部署（跨应用跳转、共享登录态才能生效）。
  */
 export function createConfig({
   appName,
@@ -32,6 +34,7 @@ export function createConfig({
   port,
   previewPort,
   emitBuild = true,
+  proxy,
 }) {
   const appRoot = path.resolve(frontendRoot, "apps", appName);
   const appSrc = path.resolve(appRoot, "src");
@@ -83,7 +86,7 @@ export function createConfig({
         },
       },
     },
-    server: { port, host: true },
+    server: { port, host: true, proxy },
     preview: { port: previewPort, host: true },
   };
 }

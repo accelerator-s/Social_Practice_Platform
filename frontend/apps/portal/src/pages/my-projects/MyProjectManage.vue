@@ -1,13 +1,13 @@
 <template>
   <div class="manage">
     <main class="manage__main">
-      <router-link class="manage__back" :to="{ name: 'MyProjects' }">
-        返回我的项目
+      <router-link class="manage__back" :to="$loc({ name: $routes.workspace.projects.list })">
+        {{ $t("portal.myProjectManage.back") }}
       </router-link>
 
-      <BaseLoading v-if="loading" text="加载中…" />
+      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
-      <BaseEmpty v-else-if="!project" text="未找到该项目" icon="alert" />
+      <BaseEmpty v-else-if="!project" :text="$t('portal.myProjectManage.notFound')" icon="alert" />
 
       <template v-else>
         <div class="manage__head">
@@ -23,11 +23,11 @@
               v-if="canManage"
               variant="outline"
               size="sm"
-              @click="$router.push({ name: 'MyProjectEdit', params: { id: project.id } })"
+              @click="$router.push($loc({ name: $routes.workspace.projects.edit, params: { projectId: project.id } }))"
             >
-              编辑项目
+              {{ $t("portal.myProjectManage.edit") }}
             </BaseButton>
-            <span v-else class="manage__readonly">招募与成员管理仅负责人可操作。</span>
+            <span v-else class="manage__readonly">{{ $t("portal.myProjectManage.readonly") }}</span>
           </div>
         </div>
 
@@ -83,10 +83,10 @@ import MembersPanel from "../../components/my-projects/manage/MembersPanel.vue";
 import OutcomesPanel from "../../components/my-projects/manage/OutcomesPanel.vue";
 
 const TABS = [
-  { label: "进度", value: "schedule" },
-  { label: "招募", value: "recruitment" },
-  { label: "成员", value: "members" },
-  { label: "成果", value: "outcomes" },
+  { labelKey: "portal.myProjectManage.tabSchedule", value: "schedule" },
+  { labelKey: "portal.myProjectManage.tabRecruitment", value: "recruitment" },
+  { labelKey: "portal.myProjectManage.tabMembers", value: "members" },
+  { labelKey: "portal.myProjectManage.tabOutcomes", value: "outcomes" },
 ];
 
 export default {
@@ -103,9 +103,12 @@ export default {
     OutcomesPanel,
   },
   data() {
-    return { project: null, loading: true, tab: "schedule", tabs: TABS };
+    return { project: null, loading: true, tab: "schedule" };
   },
   computed: {
+    tabs() {
+      return TABS.map((t) => ({ value: t.value, label: this.$t(t.labelKey) }));
+    },
     canManage() {
       return !!this.project && this.project.memberRole === "owner";
     },
@@ -114,7 +117,7 @@ export default {
     },
   },
   watch: {
-    "$route.params.id": "load",
+    "$route.params.projectId": "load",
   },
   created() {
     this.load();
@@ -122,7 +125,7 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.project = await fetchMyProject(this.$route.params.id);
+      this.project = await fetchMyProject(this.$route.params.projectId);
       this.loading = false;
     },
     onDecide({ id, status }) {

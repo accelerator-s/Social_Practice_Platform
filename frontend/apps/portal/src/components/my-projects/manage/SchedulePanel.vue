@@ -1,6 +1,6 @@
 <template>
   <div class="schedule">
-    <BaseEmpty v-if="!schedule.length" text="暂无进度安排" icon="calendar" />
+    <BaseEmpty v-if="!schedule.length" :text="$t('portal.schedulePanel.empty')" icon="calendar" />
     <ol v-else class="schedule__list">
       <li
         v-for="(s, i) in schedule"

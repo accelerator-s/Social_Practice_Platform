@@ -5,10 +5,10 @@
     as="router-link"
     interactive
     class="result-gallery-card"
-    :to="{ name: 'PublicResultDetail', params: { id: result.id } }"
+    :to="$loc({ name: $routes.portal.results.detail, params: { resultId: result.id } })"
   >
     <div class="thumb">
-      <img :src="thumbImage" :alt="`${result.title}封面`" @error="onThumbError" />
+      <img :src="thumbImage" :alt="$t('portal.resultGalleryCard.coverAlt', { title: result.title })" @error="onThumbError" />
       <BaseTag variant="solid" class="type">{{ typeLabel }}</BaseTag>
     </div>
     <div class="meta">
@@ -24,7 +24,11 @@ import { getTheme, onThemeChange } from "@shared/theme.js";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 
-const TYPE_LABELS = { image: "图片", video: "视频", article: "文章" };
+const TYPE_KEYS = {
+  image: "portal.resultGalleryCard.typeImage",
+  video: "portal.resultGalleryCard.typeVideo",
+  article: "portal.resultGalleryCard.typeArticle",
+};
 
 export default {
   name: "ResultGalleryCard",
@@ -43,7 +47,8 @@ export default {
   },
   computed: {
     typeLabel() {
-      return TYPE_LABELS[this.result.type] || "成果";
+      const key = TYPE_KEYS[this.result.type];
+      return key ? this.$t(key) : this.$t("portal.resultGalleryCard.typeDefault");
     },
     thumbImage() {
       if (this.thumbFailed || !this.result.thumbnail) {

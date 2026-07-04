@@ -6,6 +6,7 @@ import VueMeta from "vue-meta";
 import App from "./PortalApp.vue";
 import router from "./router/index.js";
 import i18n from "@shared/i18n/index.js";
+import navPlugin from "@shared/router/nav-plugin.js";
 
 import "@shared/styles/main.css";
 import { initTheme } from "@shared/theme.js";
@@ -14,6 +15,7 @@ import { initTheme } from "@shared/theme.js";
 initTheme();
 
 Vue.use(VueMeta, { keyName: "metaInfo" });
+Vue.use(navPlugin);
 
 Vue.config.productionTip = false;
 

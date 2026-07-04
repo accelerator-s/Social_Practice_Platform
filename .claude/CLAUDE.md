@@ -12,6 +12,12 @@
 - 修改前先阅读相关上下文；修改后检查源文件行数，并运行项目已有的构建、测试或类型检查命令。
 - 行数限制只针对源码文件；`node_modules`、`dist`、`build`、`coverage`、锁文件和其他生成产物不纳入限制。
 
+## 协作与风格
+
+- 去 AI 化：注释用简洁自然的中文，只写「为什么」与非显而易见之处，不写机器味横幅、分隔线或逐行复述；不加表情符号；整体风格贴合项目已有的人写代码。
+- 不要任何回退：改造一次到位，不保留向后兼容垫片、旧路由 / 旧命名别名、`// removed` 占位或 legacy 分支；确认无用的代码直接删除，而非注释或改名保留。
+- 交付前运行现有构建与巡检并如实报告：不夸大、不隐瞒失败项；无法验证的项在交付说明中写明原因。
+
 ## 前端要求
 
 - `App.vue` 只作为应用入口，负责挂载顶层壳组件和全局元信息；具体页面、状态、动画、数据处理、布局和交互逻辑应拆到独立组件或模块。
@@ -22,6 +28,16 @@
 - Vue 单文件组件的模板、脚本和样式任一部分过长时，都应按职责继续拆分。
 - 样式应尽量靠近对应组件；共享样式放入全局样式文件或明确命名的样式模块。
 - 拆分组件时保持原有 props、事件、路由事件、生命周期行为和用户可见文案不变。
+
+## 前端路由约定
+
+- 路由名唯一来源是 `@shared/router/route-names.js` 的 `ROUTE` 常量，命名为 `命名空间.资源.动作`（如 `portal.projects.detail`）。禁止在组件里硬编码路由名字符串。
+- 路径为资源式，统一挂在 `/:locale/...` 下；语言段用 ASCII（当前只有 `zh`）。资源参数按含义命名 `:projectId` / `:resultId` / `:outcomeId`，不再用泛化的 `:id`。
+- 具名跳转必须保留当前语言：模板用 `:to="$loc({ name: $routes.xxx, params })"`，脚本用 `this.$router.push(this.$loc({ name, params }))`。`$routes` 与 `$loc` 由 `@shared/router/nav-plugin.js` 注入。
+- 跨应用跳转走 `@shared/navigation/app-links.js` 的 `crossAppUrl` / `goToAppRoute`，只传逻辑目标 + locale，禁止硬编码 `/zh/...` 或直接拼 `appUrl("portal","/zh")`。
+- 登录/语言/角色校验统一由 `@shared/router/guards.js` 的 `registerGuards` 处理；受保护路由标 `meta.requiresAuth`；驱动 3D 地图聚焦的参数用 `meta.mapFocusParam` 声明，`AppShell` 据此读取，勿在壳组件里写死参数名。
+- showcase 为本地开发工具，不接 locale 与守卫，模板用 `{ name: $routes.showcase.* }` 而不包 `$loc`。
+- 路由/路径改动的回归复用 `frontend/scripts/inspect.mjs`（就地更新 URL 列表），不新增测试文件或目录。
 
 ## 后端要求
 

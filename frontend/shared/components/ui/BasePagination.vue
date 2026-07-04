@@ -2,7 +2,7 @@
      用法：<BasePagination :page="p" :total="n" :page-size="12" @change="p=$event" />
      上/下页用 outline 按钮 + 箭头图标；页码用 chip，当前页 pencil 实底。 -->
 <template>
-  <nav v-if="pageCount > 1" class="base-pagination" aria-label="分页">
+  <nav v-if="pageCount > 1" class="base-pagination" :aria-label="$t('common.pagination.label')">
     <BaseButton
       variant="outline"
       size="sm"

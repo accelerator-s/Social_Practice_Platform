@@ -5,7 +5,7 @@
     class="base-spinner"
     :style="{ width: px, height: px }"
     role="status"
-    aria-label="加载中"
+    :aria-label="$t('common.loading')"
   ></span>
 </template>
 

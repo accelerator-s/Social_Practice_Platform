@@ -4,10 +4,12 @@
 
 - **portal** — 面向公众与普通学生：3D 中国地图首页、项目库、项目详情、成果库、活动报名、用户中心、通知中心、我的项目、项目管理、四步项目编辑、招募、成员、成果管理。只有 portal 加载 Three.js 3D 地图。
 - **unauth** — 独立账号入口包：登录、注册、找回密码，部署在 `/unauth/` 前缀下。
-- **review** — 面向审核与治理账号：审核首页、项目审核、成果审核、平台治理、审核记录。
+- **admin** — 面向审核与治理账号：审核首页、项目审核、成果审核、平台治理、审核记录，部署在 `/admin/` 前缀下。
 - **showcase** — 仅本地开发使用：组件画廊与各角色/状态的总览，不参与正式构建。
 
 应用共用 `shared/` 下的视觉、UI 组件、主题、数据层与图标。除 portal 外的应用不加载 Three.js，但用相同的纸面/墨绿/手绘风格保持一致。
+
+页面文案支持中英双语，字典在 `shared/i18n/{zh,en}/` 下按域拆分。顶部导航有语言切换按钮（随亮暗主题适配），选择的语言存入 `localStorage`，默认中文。路由统一挂在 `/:locale/...` 结构下，语言段用 ASCII（当前为 `zh` / `en`）。
 
 ## 环境要求
 
@@ -26,13 +28,13 @@ npm install
 ```bash
 npm run dev:portal      # http://localhost:5173/zh
 npm run dev:unauth      # http://localhost:5174/unauth/zh/login
-npm run dev:review      # http://localhost:5175/review/zh
+npm run dev:admin       # http://localhost:5175/admin/zh
 npm run dev:showcase    # http://localhost:5176/
 ```
 
 `npm run dev` 等同于 `npm run dev:portal`。
 
-普通 portal 的根路径 `/` 会自动重定向到 `/zh`。unauth 挂在 `/unauth/`，其根路径 `/unauth/` 会重定向到 `/unauth/zh/login`。review 挂在 `/review/`。
+页面路由统一挂在 `/:locale/...` 下，语言段用 ASCII（`zh` / `en`，默认 `zh`）。各入口根路径（portal 的 `/`、`/unauth/`、`/admin/`）都会重定向到带语言段的首页，语言取 `localStorage` 中记住的偏好、缺省为 `zh`：例如首次访问 `/` → `/zh`，`/unauth/` → `/unauth/zh/login`；切到英文后再访问则落到 `/en`、`/unauth/en/login`。非法语言段（如 `/fr/...`）由守卫在同名路由内改写为默认语言。
 
 `showcase` 把调试用的两类视图集中在一处，顶部可在两页之间切换，也能随时切换亮/暗主题：
 
@@ -52,9 +54,9 @@ showcase 只在本地开发使用，不进入正式构建。
 ```bash
 npm run build:portal     # 输出到 dist/portal
 npm run build:unauth     # 输出到 dist/unauth
-npm run build:review     # 输出到 dist/review
+npm run build:admin      # 输出到 dist/admin
 
-npm run build            # 一次构建正式应用：portal + unauth + review（不含 showcase）
+npm run build            # 一次构建正式应用：portal + unauth + admin（不含 showcase）
 ```
 
 预览已构建的产物（Vite 静态预览服务器，无需 Nginx）：
@@ -62,10 +64,10 @@ npm run build            # 一次构建正式应用：portal + unauth + review�
 ```bash
 npm run preview:portal
 npm run preview:unauth
-npm run preview:review
+npm run preview:admin
 ```
 
-预览端口与应用端口一致：portal 为 5173，unauth 为 5174，review 为 5175；unauth 与 review 的预览访问路径仍带 `/unauth/`、`/review/` 前缀。
+预览端口与应用端口一致：portal 为 5173，unauth 为 5174，admin 为 5175；unauth 与 admin 的预览访问路径仍带 `/unauth/`、`/admin/` 前缀。
 
 ## 部署方式
 
@@ -73,7 +75,7 @@ npm run preview:review
 
 - `/` → `dist/portal`
 - `/unauth/` → `dist/unauth`
-- `/review/` → `dist/review`
+- `/admin/` → `dist/admin`
 
 三个入口是独立构建产物，不共享入口脚本。部署层按路径前缀把它们挂到同一域名下。
 
@@ -82,10 +84,10 @@ npm run preview:review
 ```
 portal: /
 unauth: /unauth/
-review: /review/
+admin: /admin/
 ```
 
-因此 build 产物默认就是同一个域名下跳转：portal 的退出登录进入 `/unauth/zh/login`，unauth 登录成功和返回用户中心进入 `/zh` 或 `/zh/account`，review 的“返回平台首页”进入 `/zh`。修改密码在 portal 内部的 `/zh/account/password`。
+因此 build 产物默认就是同一个域名下跳转，且 `:locale` 随跳转保留（下面用 `zh` 举例，英文环境同理为 `/en/...`）：portal 的退出登录进入 `/unauth/:locale/login`，unauth 登录成功进入 `/:locale`，admin 的“返回平台首页”进入 `/:locale`。修改密码是 portal 内部路由 `/:locale/account/password`，不跨应用。跨包跳转只传逻辑目标（当前为 `login` / `portalHome`）+ 当前语言，由 `crossAppUrl` / `goToAppRoute` 生成，不写死 `/zh`。
 
 ## 数据层与后端切换
 
@@ -107,20 +109,21 @@ frontend/
 ├─ apps/
 │  ├─ portal/           # 公共页面 + 账户 + 学生功能（含 3D 地图）
 │  ├─ unauth/           # 登录 / 注册 / 找回密码
-│  ├─ review/           # 审核与治理
+│  ├─ admin/            # 审核与治理
 │  └─ showcase/         # 组件画廊（仅本地开发）
 ├─ shared/
 │  ├─ components/       # UI 组件、应用壳、导航、内容块、地图浮层等
 │  ├─ three/            # 3D 引擎（仅 portal 引用）
 │  ├─ data/             # schema + api + 各 seed JSON
 │  ├─ styles/           # 全局样式与主题变量
-│  ├─ i18n/             # 中文字典
+│  ├─ i18n/             # 中英双语字典（zh / en，按域拆分）
+│  ├─ router/           # 路由名常量、locale 助手、守卫、导航插件
 │  ├─ resources/icons/  # SVG 图标
 │  └─ theme.js          # 亮/暗主题
 ├─ build/
 │  └─ vite.shared.js          # 公共 Vite 配置工厂
 ├─ public/              # 字体 / GeoJSON 省界 / 图片
-└─ vite.{portal,unauth,review,showcase}.config.js
+└─ vite.{portal,unauth,admin,showcase}.config.js
 ```
 
 ## 代码规范
@@ -128,6 +131,7 @@ frontend/
 - 单个源文件原则上不超过 750 行，超出按职责拆分为组件、模块或样式文件。
 - `pages/` 下只放页面目录，`components/` 下只放分类目录，同一层级不混放文件与目录。
 - 入口文件只负责组装与挂载，不承载业务逻辑。
+- 路由名唯一来源是 `shared/router/route-names.js` 的 `ROUTE` 常量（`命名空间.资源.动作`），组件里不硬编码路由名字符串；具名跳转用 `$loc` 保留当前语言，跨包跳转走 `crossAppUrl` / `goToAppRoute`。
 
 ## 技术栈
 

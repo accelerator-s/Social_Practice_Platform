@@ -1,6 +1,6 @@
 <template>
   <div class="members">
-    <BaseEmpty v-if="!members.length" text="暂无成员" icon="users" />
+    <BaseEmpty v-if="!members.length" :text="$t('portal.membersPanel.empty')" icon="users" />
     <ul v-else class="members__list">
       <li v-for="m in members" :key="m.id" class="members__item">
         <div class="members__id">
@@ -15,7 +15,7 @@
           size="sm"
           @click="$emit('remove', m.id)"
         >
-          移除
+          {{ $t("portal.membersPanel.remove") }}
         </BaseButton>
       </li>
     </ul>

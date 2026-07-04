@@ -3,20 +3,22 @@
     class="app-menu"
     :class="{ 'is-scrolled': isScrolled, 'not-map-page': !isMapPage, 'is-dark': isDark }"
   >
-    <router-link class="brand" :to="{ name: 'Home' }">{{ brandText }}</router-link>
+    <router-link class="brand" :to="$loc({ name: $routes.portal.home })">{{ brandText }}</router-link>
 
     <div class="links desktop">
-      <router-link :to="{ name: 'Home' }">{{ $t("nav.home") }}</router-link>
-      <router-link :to="{ name: 'ProjectLibrary' }">{{ $t("nav.library") }}</router-link>
-      <router-link :to="{ name: 'PublicResults' }">成果库</router-link>
-      <router-link :to="{ name: 'MyProjects' }">我的项目</router-link>
+      <router-link :to="$loc({ name: $routes.portal.home })">{{ $t("nav.home") }}</router-link>
+      <router-link :to="$loc({ name: $routes.portal.projects.list })">{{ $t("nav.library") }}</router-link>
+      <router-link :to="$loc({ name: $routes.portal.results.list })">{{ $t("nav.results") }}</router-link>
+      <router-link :to="$loc({ name: $routes.workspace.projects.list })">{{ $t("nav.myProjects") }}</router-link>
     </div>
 
     <div class="actions">
+      <LanguageToggle />
+
       <router-link
         class="icon-btn"
-        :to="{ name: 'NotificationCenter' }"
-        aria-label="通知中心"
+        :to="$loc({ name: $routes.portal.notifications })"
+        :aria-label="$t('common.notifications')"
       >
         <BaseIcon name="bell" :size="22" />
       </router-link>
@@ -29,7 +31,7 @@
         <button
           class="icon-btn"
           type="button"
-          aria-label="用户菜单"
+          :aria-label="$t('common.account.menu')"
           :aria-expanded="accountMenuOpen ? 'true' : 'false'"
           @click="accountMenuOpen = !accountMenuOpen"
         >
@@ -39,19 +41,19 @@
           <div v-if="accountMenuOpen" class="account-menu__panel">
             <router-link
               class="account-menu__item"
-              :to="{ name: 'AccountCenter' }"
+              :to="$loc({ name: $routes.portal.account.profile })"
               @click.native="accountMenuOpen = false"
             >
-              用户中心
+              {{ $t("common.account.profile") }}
             </router-link>
             <button
               class="account-menu__item"
               type="button"
               @click="onChangePassword"
             >
-              修改密码
+              {{ $t("common.account.changePassword") }}
             </button>
-            <button class="account-menu__item" type="button" @click="onLogout">退出登录</button>
+            <button class="account-menu__item" type="button" @click="onLogout">{{ $t("common.account.logout") }}</button>
           </div>
         </transition>
       </div>
@@ -59,7 +61,7 @@
       <button
         class="icon-btn"
         type="button"
-        :aria-label="isDark ? '切换到亮色' : '切换到暗色'"
+        :aria-label="isDark ? $t('common.theme.toLight') : $t('common.theme.toDark')"
         @click="onToggleTheme"
       >
         <BaseIcon :name="isDark ? 'sun' : 'moon'" :size="22" />
@@ -68,7 +70,7 @@
       <button
         class="icon-btn mobile"
         type="button"
-        :aria-label="drawerOpen ? '关闭菜单' : '打开菜单'"
+        :aria-label="drawerOpen ? $t('common.menu.close') : $t('common.menu.open')"
         @click="drawerOpen = !drawerOpen"
       >
         <BaseIcon :name="drawerOpen ? 'close' : 'menu'" :size="24" />
@@ -78,26 +80,26 @@
     <transition name="drawer">
       <div v-if="drawerOpen" class="drawer" @click.self="drawerOpen = false">
         <div class="drawer-panel">
-          <router-link :to="{ name: 'Home' }" @click.native="drawerOpen = false">
+          <router-link :to="$loc({ name: $routes.portal.home })" @click.native="drawerOpen = false">
             {{ $t("nav.home") }}
           </router-link>
-          <router-link :to="{ name: 'ProjectLibrary' }" @click.native="drawerOpen = false">
+          <router-link :to="$loc({ name: $routes.portal.projects.list })" @click.native="drawerOpen = false">
             {{ $t("nav.library") }}
           </router-link>
-          <router-link :to="{ name: 'PublicResults' }" @click.native="drawerOpen = false">
-            成果库
+          <router-link :to="$loc({ name: $routes.portal.results.list })" @click.native="drawerOpen = false">
+            {{ $t("nav.results") }}
           </router-link>
-          <router-link :to="{ name: 'MyProjects' }" @click.native="drawerOpen = false">
-            我的项目
+          <router-link :to="$loc({ name: $routes.workspace.projects.list })" @click.native="drawerOpen = false">
+            {{ $t("nav.myProjects") }}
           </router-link>
-          <router-link :to="{ name: 'AccountCenter' }" @click.native="drawerOpen = false">
-            用户中心
+          <router-link :to="$loc({ name: $routes.portal.account.profile })" @click.native="drawerOpen = false">
+            {{ $t("common.account.profile") }}
           </router-link>
-          <button type="button" class="drawer-action" @click="onChangePassword">修改密码</button>
-          <router-link :to="{ name: 'NotificationCenter' }" @click.native="drawerOpen = false">
-            通知中心
+          <button type="button" class="drawer-action" @click="onChangePassword">{{ $t("common.account.changePassword") }}</button>
+          <router-link :to="$loc({ name: $routes.portal.notifications })" @click.native="drawerOpen = false">
+            {{ $t("common.notifications") }}
           </router-link>
-          <button type="button" class="drawer-action" @click="onLogout">退出登录</button>
+          <button type="button" class="drawer-action" @click="onLogout">{{ $t("common.account.logout") }}</button>
         </div>
       </div>
     </transition>
@@ -106,25 +108,29 @@
 
 <script>
 import BaseIcon from "../ui/BaseIcon.vue";
+import LanguageToggle from "../ui/LanguageToggle.vue";
 import { getTheme, toggleTheme, onThemeChange } from "../../theme.js";
 import { mockLogout } from "../../data/account.js";
-import { goToApp } from "../../navigation/app-links.js";
+import { goToAppRoute } from "../../navigation/app-links.js";
+import { ROUTE } from "../../router/route-names.js";
 
 export default {
   name: "AppMenu",
-  components: { BaseIcon },
+  components: { BaseIcon, LanguageToggle },
   data() {
     return {
       isDark: getTheme() === "dark",
       drawerOpen: false,
       isScrolled: false,
       accountMenuOpen: false,
-      brandText: "交我实践·知行山海",
     };
   },
   computed: {
+    brandText() {
+      return this.$t("common.brand");
+    },
     isMapPage() {
-      return this.$route.name === "Home";
+      return this.$route.name === ROUTE.portal.home;
     },
   },
   mounted() {
@@ -154,13 +160,13 @@ export default {
     onChangePassword() {
       this.accountMenuOpen = false;
       this.drawerOpen = false;
-      this.$router.push({ name: "AccountPassword" }).catch(() => {});
+      this.$router.push(this.$loc({ name: ROUTE.portal.account.password })).catch(() => {});
     },
     async onLogout() {
       await mockLogout();
       this.accountMenuOpen = false;
       this.drawerOpen = false;
-      goToApp("unauth", "/zh/login");
+      goToAppRoute("login", { locale: this.$route.params.locale });
     },
     onScroll(e) {
       if (e && e.target && e.target.classList && e.target.classList.contains("page-layer")) {
@@ -202,6 +208,7 @@ export default {
 .brand,
 .links a,
 .icon-btn,
+.lang-toggle,
 .account-menu {
   pointer-events: auto;
 }

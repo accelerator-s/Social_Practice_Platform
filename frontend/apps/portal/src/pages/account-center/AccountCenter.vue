@@ -1,10 +1,10 @@
 <template>
   <div class="account">
     <main class="account__main">
-      <HeadingSeparator caption="用户中心" />
-      <h1 class="account__title">用户中心</h1>
+      <HeadingSeparator :caption="$t('portal.accountCenter.caption')" />
+      <h1 class="account__title">{{ $t("portal.accountCenter.title") }}</h1>
 
-      <BaseLoading v-if="loading" text="加载中…" />
+      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
       <template v-else-if="user">
         <BaseCard as="section" class="account__profile" pad="lg" radius="8px">
@@ -15,17 +15,17 @@
             <div class="account__name-row">
               <h2 class="account__name">{{ user.name }}</h2>
               <BaseTag :variant="user.emailVerified ? 'solid' : 'chip'">
-                {{ user.emailVerified ? "邮箱已验证" : "待验证" }}
+                {{ user.emailVerified ? $t("portal.accountCenter.emailVerified") : $t("portal.accountCenter.emailPending") }}
               </BaseTag>
             </div>
             <p class="account__meta">{{ user.college }} · {{ user.grade }}</p>
             <p class="account__bio">{{ user.bio }}</p>
           </div>
           <dl class="account__fields">
-            <div><dt>学号</dt><dd>{{ user.studentId }}</dd></div>
-            <div><dt>邮箱</dt><dd>{{ user.email }}</dd></div>
-            <div><dt>手机</dt><dd>{{ user.phone }}</dd></div>
-            <div><dt>加入时间</dt><dd>{{ user.joinedAt }}</dd></div>
+            <div><dt>{{ $t("portal.accountCenter.studentId") }}</dt><dd>{{ user.studentId }}</dd></div>
+            <div><dt>{{ $t("portal.accountCenter.email") }}</dt><dd>{{ user.email }}</dd></div>
+            <div><dt>{{ $t("portal.accountCenter.phone") }}</dt><dd>{{ user.phone }}</dd></div>
+            <div><dt>{{ $t("portal.accountCenter.joinedAt") }}</dt><dd>{{ user.joinedAt }}</dd></div>
           </dl>
         </BaseCard>
 
@@ -37,11 +37,11 @@
         </BaseGrid>
 
         <div class="account__links">
-          <BaseButton variant="outline" @click="$router.push({ name: 'NotificationCenter' })">
-            通知中心
+          <BaseButton variant="outline" @click="$router.push($loc({ name: $routes.portal.notifications }))">
+            {{ $t("portal.accountCenter.notifications") }}
           </BaseButton>
-          <BaseButton variant="outline" @click="$router.push({ name: 'ProjectLibrary' })">
-            浏览项目库
+          <BaseButton variant="outline" @click="$router.push($loc({ name: $routes.portal.projects.list }))">
+            {{ $t("portal.accountCenter.browseProjects") }}
           </BaseButton>
         </div>
       </template>
@@ -75,10 +75,10 @@ export default {
     statItems() {
       if (!this.stats) return [];
       return [
-        { label: "参与项目", value: this.stats.joinedProjects },
-        { label: "已完成", value: this.stats.completedProjects },
-        { label: "进行中", value: this.stats.ongoingProjects },
-        { label: "已发布成果", value: this.stats.publishedResults },
+        { label: this.$t("portal.accountCenter.statJoined"), value: this.stats.joinedProjects },
+        { label: this.$t("portal.accountCenter.statCompleted"), value: this.stats.completedProjects },
+        { label: this.$t("portal.accountCenter.statOngoing"), value: this.stats.ongoingProjects },
+        { label: this.$t("portal.accountCenter.statPublished"), value: this.stats.publishedResults },
       ];
     },
   },

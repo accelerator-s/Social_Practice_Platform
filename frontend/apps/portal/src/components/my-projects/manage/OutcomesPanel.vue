@@ -1,6 +1,6 @@
 <template>
   <div class="outcomes">
-    <BaseEmpty v-if="!outcomes.length" text="暂无成果" icon="image" />
+    <BaseEmpty v-if="!outcomes.length" :text="$t('portal.outcomesPanel.empty')" icon="image" />
     <ul v-else class="outcomes__list">
       <li v-for="o in outcomes" :key="o.id" class="outcomes__item">
         <div class="outcomes__id">
@@ -14,7 +14,7 @@
           size="sm"
           @click="$emit('resubmit', o.id)"
         >
-          重新提交
+          {{ $t("portal.outcomesPanel.resubmit") }}
         </BaseButton>
       </li>
     </ul>
@@ -26,7 +26,11 @@ import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import StatusTag from "../shell/StatusTag.vue";
 
-const TYPE_LABELS = { image: "图片", video: "视频", article: "文章" };
+const TYPE_KEYS = {
+  image: "portal.outcomesPanel.typeImage",
+  video: "portal.outcomesPanel.typeVideo",
+  article: "portal.outcomesPanel.typeArticle",
+};
 
 export default {
   name: "OutcomesPanel",
@@ -37,7 +41,8 @@ export default {
   },
   methods: {
     typeLabel(type) {
-      return TYPE_LABELS[type] || "成果";
+      const key = TYPE_KEYS[type];
+      return key ? this.$t(key) : this.$t("portal.outcomesPanel.typeDefault");
     },
   },
 };

@@ -3,8 +3,8 @@
 <template>
   <nav class="snav">
     <div class="snav__links">
-      <router-link class="snav__link" :to="{ name: 'ShowcaseHome' }">组件画廊</router-link>
-      <router-link class="snav__link" :to="{ name: 'ShowcaseScenarios' }">场景预演</router-link>
+      <router-link class="snav__link" :to="{ name: $routes.showcase.home }">组件画廊</router-link>
+      <router-link class="snav__link" :to="{ name: $routes.showcase.scenarios }">场景预演</router-link>
     </div>
     <div class="snav__actions">
       <span class="snav__vw">视口 {{ width }}px</span>

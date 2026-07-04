@@ -1,6 +1,6 @@
 <template>
   <div class="detail page" v-if="location">
-    <router-link class="back" :to="{ name: 'Home', query: { map: '1' } }">{{
+    <router-link class="back" :to="$loc({ name: $routes.portal.home, query: { map: '1' } })">{{
       $t("ui.detail.back") }}</router-link>
 
     <header class="head">
@@ -23,13 +23,13 @@
       <router-link
         class="cta"
         v-if="location.hasResults"
-        :to="{ name: 'ResultDetail', params: { id: location.id } }"
+        :to="$loc({ name: $routes.portal.projects.results, params: { projectId: location.id } })"
         >{{ $t("ui.detail.results") }}</router-link
       >
       <router-link
         class="cta primary"
         v-if="location.hasRegistration"
-        :to="{ name: 'ProjectApplication', params: { id: location.id } }"
+        :to="$loc({ name: $routes.portal.projects.apply, params: { projectId: location.id } })"
         >{{ $t("ui.detail.registration") }}</router-link
       >
     </nav>
@@ -56,14 +56,14 @@ export default {
     return { location: null };
   },
   watch: {
-    "$route.params.id": "load",
+    "$route.params.projectId": "load",
   },
   created() {
     this.load();
   },
   methods: {
     async load() {
-      this.location = await fetchLocation(this.$route.params.id);
+      this.location = await fetchLocation(this.$route.params.projectId);
     },
   },
 };

@@ -7,17 +7,17 @@
 <script>
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 
-const LABELS = {
-  ongoing: "进行中",
-  completed: "已完成",
-  recruiting: "招募中",
-  pending: "待处理",
-  approved: "已通过",
-  rejected: "已驳回",
-  active: "在队",
-  removed: "已移除",
-  owner: "负责人",
-  member: "队员",
+const LABEL_KEYS = {
+  ongoing: "portal.statusTag.ongoing",
+  completed: "portal.statusTag.completed",
+  recruiting: "portal.statusTag.recruiting",
+  pending: "portal.statusTag.pending",
+  approved: "portal.statusTag.approved",
+  rejected: "portal.statusTag.rejected",
+  active: "portal.statusTag.active",
+  removed: "portal.statusTag.removed",
+  owner: "portal.statusTag.owner",
+  member: "portal.statusTag.member",
 };
 
 export default {
@@ -29,7 +29,8 @@ export default {
   },
   computed: {
     label() {
-      return LABELS[this.status] || this.status;
+      const key = LABEL_KEYS[this.status];
+      return key ? this.$t(key) : this.status;
     },
   },
 };

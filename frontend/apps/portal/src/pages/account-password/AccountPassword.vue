@@ -2,24 +2,24 @@
   <div class="password-page">
     <main class="password-page__main">
       <button class="password-page__back" type="button" @click="goAccountCenter">
-        返回用户中心
+        {{ $t("portal.accountPassword.back") }}
       </button>
 
       <div class="password-page__stage">
         <header class="password-page__header">
-          <div class="password-page__heading">修改密码</div>
+          <div class="password-page__heading">{{ $t("portal.accountPassword.heading") }}</div>
         </header>
 
-        <BaseLoading v-if="loading" text="加载中..." />
+        <BaseLoading v-if="loading" :text="$t('portal.accountPassword.loading')" />
 
         <BaseCard v-else as="section" class="password-page__card" pad="lg" radius="8px">
           <p class="password-page__current">
-            绑定邮箱
+            {{ $t("portal.accountPassword.boundEmail") }}
             <strong>{{ user.email }}</strong>
           </p>
 
           <BaseForm ref="form" :model="form" :rules="rules" @submit="onSubmit">
-            <BaseFormItem label="当前密码" name="currentPassword" required for-id="password-current">
+            <BaseFormItem :label="$t('portal.accountPassword.currentPassword')" name="currentPassword" required for-id="password-current">
               <BaseInput
                 id="password-current"
                 v-model="form.currentPassword"
@@ -27,16 +27,16 @@
                 :invalid="invalid('currentPassword')"
               />
             </BaseFormItem>
-            <BaseFormItem label="新密码" name="newPassword" required for-id="password-new">
+            <BaseFormItem :label="$t('portal.accountPassword.newPassword')" name="newPassword" required for-id="password-new">
               <BaseInput
                 id="password-new"
                 v-model="form.newPassword"
                 type="password"
-                placeholder="至少 6 位"
+                :placeholder="$t('portal.accountPassword.newPasswordPlaceholder')"
                 :invalid="invalid('newPassword')"
               />
             </BaseFormItem>
-            <BaseFormItem label="确认新密码" name="confirmPassword" required for-id="password-confirm">
+            <BaseFormItem :label="$t('portal.accountPassword.confirmPassword')" name="confirmPassword" required for-id="password-confirm">
               <BaseInput
                 id="password-confirm"
                 v-model="form.confirmPassword"
@@ -45,10 +45,10 @@
               />
             </BaseFormItem>
 
-            <p v-if="ok" class="password-page__ok">密码已更新。</p>
+            <p v-if="ok" class="password-page__ok">{{ $t("portal.accountPassword.updated") }}</p>
             <p v-if="error" class="password-page__err">{{ error }}</p>
 
-            <BaseButton type="submit" block :loading="submitting">保存密码</BaseButton>
+            <BaseButton type="submit" block :loading="submitting">{{ $t("portal.accountPassword.submit") }}</BaseButton>
           </BaseForm>
         </BaseCard>
       </div>
@@ -84,11 +84,13 @@ export default {
       form: { currentPassword: "", newPassword: "", confirmPassword: "" },
       rules: {
         currentPassword: [required()],
-        newPassword: [required(), minLen(6, "新密码至少 6 位")],
+        newPassword: [required(), minLen(6, this.$t("portal.accountPassword.newPasswordMin"))],
         confirmPassword: [
           required(),
           (value) =>
-            value === this.form.newPassword ? null : "两次输入的新密码不一致",
+            value === this.form.newPassword
+              ? null
+              : this.$t("portal.accountPassword.passwordMismatch"),
         ],
       },
       ok: false,
@@ -113,13 +115,13 @@ export default {
         this.form = { currentPassword: "", newPassword: "", confirmPassword: "" };
         if (this.$refs.form) this.$refs.form.clearErrors();
       } catch (e) {
-        this.error = e.message || "密码更新失败，请重试";
+        this.error = e.message || this.$t("portal.accountPassword.updateFailed");
       } finally {
         this.submitting = false;
       }
     },
     goAccountCenter() {
-      this.$router.push({ name: "AccountCenter" });
+      this.$router.push(this.$loc({ name: this.$routes.portal.account.profile }));
     },
   },
 };

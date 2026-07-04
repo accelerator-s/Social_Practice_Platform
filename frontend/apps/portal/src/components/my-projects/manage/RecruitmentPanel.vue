@@ -1,6 +1,6 @@
 <template>
   <div class="recruit">
-    <BaseEmpty v-if="!applications.length" text="暂无报名申请" icon="clipboard" />
+    <BaseEmpty v-if="!applications.length" :text="$t('portal.recruitmentPanel.empty')" icon="clipboard" />
     <ul v-else class="recruit__list">
       <li v-for="a in applications" :key="a.id" class="recruit__item">
         <div class="recruit__head">
@@ -13,10 +13,10 @@
         <p class="recruit__note">{{ a.note }}</p>
         <div v-if="canManage && a.status === 'pending'" class="recruit__actions">
           <BaseButton variant="solid" size="sm" @click="$emit('decide', { id: a.id, status: 'approved' })">
-            通过
+            {{ $t("portal.recruitmentPanel.approve") }}
           </BaseButton>
           <BaseButton variant="outline" size="sm" @click="$emit('decide', { id: a.id, status: 'rejected' })">
-            驳回
+            {{ $t("portal.recruitmentPanel.reject") }}
           </BaseButton>
         </div>
       </li>

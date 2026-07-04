@@ -1,108 +1,124 @@
 import Vue from "vue";
 import VueRouter from "vue-router";
+import i18n from "@shared/i18n/index.js";
+import { preferredLocale } from "@shared/i18n/locale.js";
+import { ROUTE } from "@shared/router/route-names.js";
+import { registerGuards } from "@shared/router/guards.js";
 
 Vue.use(VueRouter);
 
-const LOCALE = "zh";
-
 const routes = [
   {
-    path: `/${LOCALE}`,
-    name: "Home",
+    path: "/:locale",
+    name: ROUTE.portal.home,
     component: () => import("../pages/home/Home.vue"),
     meta: { gl: true },
   },
   {
-    path: `/${LOCALE}/library`,
-    name: "ProjectLibrary",
+    path: "/:locale/projects",
+    name: ROUTE.portal.projects.list,
     component: () => import("../pages/project-library/ProjectLibrary.vue"),
     meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
   },
   {
-    path: `/${LOCALE}/project/:id`,
-    name: "ProjectDetail",
+    path: "/:locale/projects/:projectId",
+    name: ROUTE.portal.projects.detail,
     component: () => import("../pages/project-detail/ProjectDetail.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, belongTo: "Home" },
-  },
-  {
-    path: `/${LOCALE}/project/:id/results`,
-    name: "ResultDetail",
-    component: () => import("../pages/result-detail/ResultDetail.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, belongTo: "ProjectDetail" },
-  },
-  {
-    path: `/${LOCALE}/project/:id/register`,
-    name: "ProjectApplication",
-    component: () => import("../pages/project-application/ProjectApplication.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, belongTo: "ProjectDetail" },
-  },
-  {
-    path: `/${LOCALE}/account`,
-    name: "AccountCenter",
-    component: () => import("../pages/account-center/AccountCenter.vue"),
-    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
-  },
-  {
-    path: `/${LOCALE}/account/password`,
-    name: "AccountPassword",
-    component: () => import("../pages/account-password/AccountPassword.vue"),
     meta: {
       gl: true,
       fadedScene: true,
-      resetMapView: true,
       appear: true,
+      belongTo: ROUTE.portal.home,
+      mapFocusParam: "projectId",
     },
   },
   {
-    path: `/${LOCALE}/notifications`,
-    name: "NotificationCenter",
+    path: "/:locale/projects/:projectId/results",
+    name: ROUTE.portal.projects.results,
+    component: () => import("../pages/result-detail/ResultDetail.vue"),
+    meta: {
+      gl: true,
+      fadedScene: true,
+      appear: true,
+      belongTo: ROUTE.portal.projects.detail,
+      mapFocusParam: "projectId",
+    },
+  },
+  {
+    path: "/:locale/projects/:projectId/apply",
+    name: ROUTE.portal.projects.apply,
+    component: () => import("../pages/project-application/ProjectApplication.vue"),
+    meta: {
+      gl: true,
+      fadedScene: true,
+      appear: true,
+      belongTo: ROUTE.portal.projects.detail,
+      mapFocusParam: "projectId",
+      requiresAuth: true,
+    },
+  },
+  {
+    path: "/:locale/account",
+    name: ROUTE.portal.account.profile,
+    component: () => import("../pages/account-center/AccountCenter.vue"),
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true, requiresAuth: true },
+  },
+  {
+    path: "/:locale/account/password",
+    name: ROUTE.portal.account.password,
+    component: () => import("../pages/account-password/AccountPassword.vue"),
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true, requiresAuth: true },
+  },
+  {
+    path: "/:locale/notifications",
+    name: ROUTE.portal.notifications,
     component: () => import("../pages/notification-center/NotificationCenter.vue"),
-    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true, requiresAuth: true },
   },
   {
-    path: `/${LOCALE}/my-projects`,
-    name: "MyProjects",
+    path: "/:locale/workspace/projects",
+    name: ROUTE.workspace.projects.list,
     component: () => import("../pages/my-projects/MyProjects.vue"),
-    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true, requiresAuth: true },
   },
   {
-    path: `/${LOCALE}/my-projects/project/:id`,
-    name: "MyProjectManage",
+    path: "/:locale/workspace/projects/:projectId",
+    name: ROUTE.workspace.projects.detail,
     component: () => import("../pages/my-projects/MyProjectManage.vue"),
-    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true, requiresAuth: true },
   },
   {
-    path: `/${LOCALE}/my-projects/project/:id/edit`,
-    name: "MyProjectEdit",
+    path: "/:locale/workspace/projects/:projectId/edit",
+    name: ROUTE.workspace.projects.edit,
     component: () => import("../pages/my-projects/MyProjectEdit.vue"),
-    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true, requiresAuth: true },
   },
   {
-    path: `/${LOCALE}/results`,
-    name: "PublicResults",
+    path: "/:locale/results",
+    name: ROUTE.portal.results.list,
     component: () => import("../pages/public-results/PublicResults.vue"),
     meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
   },
   {
-    path: `/${LOCALE}/result/:id`,
-    name: "PublicResultDetail",
+    path: "/:locale/results/:resultId",
+    name: ROUTE.portal.results.detail,
     component: () => import("../pages/public-result-detail/PublicResultDetail.vue"),
     meta: { gl: false },
   },
   {
-    path: `/${LOCALE}/403`,
-    name: "PageForbidden",
+    path: "/:locale/403",
+    name: ROUTE.portal.forbidden,
     component: () => import("../pages/page-forbidden/PageForbidden.vue"),
     meta: { gl: false },
   },
   {
-    path: `/${LOCALE}/404`,
-    name: "PageNotFound",
+    path: "/:locale/404",
+    name: ROUTE.portal.notFound,
     component: () => import("../pages/page-not-found/PageNotFound.vue"),
     meta: { gl: false },
   },
-  { path: "/", redirect: `/${LOCALE}` },
-  { path: "*", redirect: `/${LOCALE}/404` },
+  { path: "/", redirect: () => `/${preferredLocale()}` },
+  { path: "*", redirect: () => `/${preferredLocale()}/404` },
 ];
 
 const router = new VueRouter({
@@ -110,5 +126,7 @@ const router = new VueRouter({
   mode: "history",
   base: import.meta.env.BASE_URL,
 });
+
+registerGuards(router, { i18n });
 
 export default router;

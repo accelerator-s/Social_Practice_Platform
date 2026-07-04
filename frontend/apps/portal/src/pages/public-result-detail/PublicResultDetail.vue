@@ -4,35 +4,35 @@
   <div class="result-page">
     <PaperBackdrop />
     <main class="result-page__main">
-      <router-link class="result-page__back" :to="{ name: 'PublicResults' }">
-        返回成果库
+      <router-link class="result-page__back" :to="$loc({ name: $routes.portal.results.list })">
+        {{ $t("portal.publicResultDetail.back") }}
       </router-link>
 
-      <BaseLoading v-if="loading" text="加载中…" />
+      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
-      <BaseEmpty v-else-if="!result" text="未找到该成果" icon="alert" />
+      <BaseEmpty v-else-if="!result" :text="$t('portal.publicResultDetail.notFound')" icon="alert" />
 
       <template v-else>
         <HeadingSeparator :caption="typeLabel" />
         <h1 class="result-page__title">{{ result.title }}</h1>
-        <p class="result-page__date">发布于 {{ result.date }}</p>
+        <p class="result-page__date">{{ $t("portal.publicResultDetail.publishedAt", { date: result.date }) }}</p>
 
         <BaseCard as="section" class="result-page__media" radius="8px">
           <div class="result-page__thumb">
-            <img :src="thumbImage" :alt="`${result.title}封面`" @error="onThumbError" />
+            <img :src="thumbImage" :alt="$t('portal.publicResultDetail.coverAlt', { title: result.title })" @error="onThumbError" />
           </div>
         </BaseCard>
 
         <div class="result-page__actions">
           <a class="result-page__src" :href="result.url" target="_blank" rel="noopener">
-            <BaseButton variant="solid">查看原始资源</BaseButton>
+            <BaseButton variant="solid">{{ $t("portal.publicResultDetail.viewSource") }}</BaseButton>
           </a>
           <BaseButton
             v-if="location"
             variant="outline"
-            @click="$router.push({ name: 'ProjectDetail', params: { id: location.id } })"
+            @click="$router.push($loc({ name: $routes.portal.projects.detail, params: { projectId: location.id } }))"
           >
-            前往所属项目「{{ location.name }}」
+            {{ $t("portal.publicResultDetail.goToProject", { name: location.name }) }}
           </BaseButton>
         </div>
       </template>
@@ -51,7 +51,11 @@ import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 
-const TYPE_LABELS = { image: "图片成果", video: "视频成果", article: "文章成果" };
+const TYPE_KEYS = {
+  image: "portal.publicResultDetail.typeImage",
+  video: "portal.publicResultDetail.typeVideo",
+  article: "portal.publicResultDetail.typeArticle",
+};
 
 export default {
   name: "PublicResultDetail",
@@ -68,7 +72,9 @@ export default {
   },
   computed: {
     typeLabel() {
-      return this.result ? TYPE_LABELS[this.result.type] || "实践成果" : "";
+      if (!this.result) return "";
+      const key = TYPE_KEYS[this.result.type];
+      return key ? this.$t(key) : this.$t("portal.publicResultDetail.typeDefault");
     },
     thumbImage() {
       if (this.thumbFailed || !this.result || !this.result.thumbnail) {
@@ -78,7 +84,7 @@ export default {
     },
   },
   watch: {
-    "$route.params.id": "load",
+    "$route.params.resultId": "load",
   },
   created() {
     this.load();
@@ -96,7 +102,7 @@ export default {
       this.loading = true;
       this.location = null;
       this.thumbFailed = false;
-      this.result = await fetchResult(this.$route.params.id);
+      this.result = await fetchResult(this.$route.params.resultId);
       if (this.result && this.result.locationId) {
         this.location = await fetchLocation(this.result.locationId);
       }

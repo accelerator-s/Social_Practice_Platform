@@ -1,11 +1,11 @@
 <template>
   <div class="login-page">
     <main class="login-page__main">
-      <section class="login-card" aria-label="登录">
+      <section class="login-card" :aria-label="$t('auth.login.aria')">
         <div class="login-card__intro">
           <div>
-            <h1 class="login-card__title">登录</h1>
-            <p class="login-card__subtitle">欢迎回到社会实践平台</p>
+            <h1 class="login-card__title">{{ $t("auth.login.title") }}</h1>
+            <p class="login-card__subtitle">{{ $t("auth.login.subtitle") }}</p>
           </div>
 
           <div class="ink-landscape" aria-hidden="true"></div>
@@ -13,7 +13,7 @@
 
         <form class="login-card__form" novalidate @submit.prevent="onLogin">
           <label class="login-field" for="login-account">
-            <span>账号 / 学号 / 邮箱</span>
+            <span>{{ $t("auth.login.accountLabel") }}</span>
             <span class="login-input">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
@@ -23,13 +23,13 @@
                 id="login-account"
                 v-model="form.account"
                 type="text"
-                placeholder="请输入账号 / 学号 / 邮箱"
+                :placeholder="$t('auth.login.accountPlaceholder')"
               />
             </span>
           </label>
 
           <label class="login-field" for="login-password">
-            <span>密码</span>
+            <span>{{ $t("auth.login.passwordLabel") }}</span>
             <span class="login-input">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M7 10V8a5 5 0 0 1 10 0v2" />
@@ -39,7 +39,7 @@
                 id="login-password"
                 v-model="form.password"
                 type="password"
-                placeholder="请输入密码"
+                :placeholder="$t('auth.login.passwordPlaceholder')"
               />
               <svg class="login-input__eye" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
@@ -51,21 +51,21 @@
           <div class="login-card__tools">
             <label class="login-card__remember">
               <input type="checkbox" />
-              <span>记住我</span>
+              <span>{{ $t("auth.login.remember") }}</span>
             </label>
-            <router-link :to="{ name: 'AuthReset' }">忘记密码</router-link>
+            <router-link :to="$loc({ name: $routes.auth.reset })">{{ $t("auth.login.forgot") }}</router-link>
           </div>
 
           <p v-if="error" class="login-card__error">{{ error }}</p>
 
           <button class="login-card__submit" type="submit" :disabled="submitting">
-            {{ submitting ? "登录中" : "登录" }}
+            {{ submitting ? $t("auth.login.submitting") : $t("auth.login.submit") }}
           </button>
-          <button class="login-card__register" type="button" @click="goRegister">注册账号</button>
+          <button class="login-card__register" type="button" @click="goRegister">{{ $t("auth.login.register") }}</button>
 
           <p class="login-card__quote">
             <span></span>
-            以实践丈量山河，以行动连接校园
+            {{ $t("auth.login.quote") }}
             <span></span>
           </p>
         </form>
@@ -76,7 +76,7 @@
 
 <script>
 import { mockLogin } from "@shared/data/account.js";
-import { goToApp } from "@shared/navigation/app-links.js";
+import { goToAppRoute } from "@shared/navigation/app-links.js";
 
 export default {
   name: "AuthLogin",
@@ -93,15 +93,15 @@ export default {
       this.error = "";
       try {
         await mockLogin(this.form);
-        goToApp("portal", "/zh");
+        goToAppRoute("portalHome", { locale: this.$route.params.locale });
       } catch (e) {
-        this.error = e.message || "登录失败，请重试";
+        this.error = e.message || this.$t("auth.login.failed");
       } finally {
         this.submitting = false;
       }
     },
     goRegister() {
-      this.$router.push({ name: "AuthRegister" });
+      this.$router.push(this.$loc({ name: this.$routes.auth.register }));
     },
   },
 };

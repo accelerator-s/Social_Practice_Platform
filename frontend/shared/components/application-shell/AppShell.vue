@@ -32,6 +32,7 @@ import MapHoverDossier from "../map-overlays/MapHoverDossier.vue";
 import MapHoverPreview from "../map-overlays/MapHoverPreview.vue";
 import mapHoverDataMixin from "../map-overlays/mapHoverDataMixin.js";
 import mapPreviewLayoutMixin from "../map-overlays/mapPreviewLayoutMixin.js";
+import { ROUTE } from "../../router/route-names.js";
 
 export default {
   name: "AppShell",
@@ -64,7 +65,7 @@ export default {
         await this.experience.focusLocation(location.id);
         this.focusedRouteLocationId = location.id;
         await this.$router
-          .push({ name: "ProjectDetail", params: { id: location.id } })
+          .push(this.$loc({ name: ROUTE.portal.projects.detail, params: { projectId: location.id } }))
           .catch(() => {});
       } finally {
         this.focusingLocationId = null;
@@ -121,8 +122,8 @@ export default {
       if (!this.experience) return;
       const route = this.$route;
       const mapOnlyHome =
-        route.name === "Home" && route.query && route.query.map === "1";
-      if (route.name === "Home" && !mapOnlyHome) {
+        route.name === ROUTE.portal.home && route.query && route.query.map === "1";
+      if (route.name === ROUTE.portal.home && !mapOnlyHome) {
         this.experience.revealMapFill();
       }
     },
@@ -133,21 +134,18 @@ export default {
       const faded = !!(route.meta && route.meta.fadedScene);
       this.experience.setVisible(gl);
       this.experience.setFaded(faded);
-      const mapOnlyHome =
-        route.name === "Home" && route.query && route.query.map === "1";
-      if (gl && (route.name !== "Home" || mapOnlyHome)) {
+      const isHome = route.name === ROUTE.portal.home;
+      const mapOnlyHome = isHome && route.query && route.query.map === "1";
+      if (gl && (!isHome || mapOnlyHome)) {
         this.experience.revealMapContent({ animateView: !!mapOnlyHome });
       }
+      const focusParam = route.meta && route.meta.mapFocusParam;
+      const focusId = focusParam ? route.params[focusParam] : null;
       if (gl && route.meta && route.meta.resetMapView) {
         this.experience.resetView();
-      } else if (
-        gl &&
-        route.params &&
-        route.params.id &&
-        route.params.id !== this.focusedRouteLocationId
-      ) {
-        this.experience.focusLocation(route.params.id);
-      } else if (route.params && route.params.id) {
+      } else if (gl && focusId && focusId !== this.focusedRouteLocationId) {
+        this.experience.focusLocation(focusId);
+      } else if (focusId) {
         this.focusedRouteLocationId = null;
       }
     },

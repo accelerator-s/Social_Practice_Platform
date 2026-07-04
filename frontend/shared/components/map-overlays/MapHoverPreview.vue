@@ -13,7 +13,7 @@
         <img
           v-if="preview.image"
           :src="preview.image"
-          :alt="`${preview.location.name}活动图片`"
+          :alt="$t('common.map.previewAlt', { name: preview.location.name })"
           @error="$emit('image-error')"
         />
       </div>

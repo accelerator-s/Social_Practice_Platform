@@ -2,7 +2,7 @@
   <div class="results page" v-if="location">
     <router-link
       class="back"
-      :to="{ name: 'ProjectDetail', params: { id: location.id } }"
+      :to="$loc({ name: $routes.portal.projects.detail, params: { projectId: location.id } })"
       >{{ $t("ui.results.back") }}</router-link
     >
 
@@ -11,7 +11,7 @@
       <h1 class="headline">{{ $t("ui.results.header") }}</h1>
     </header>
 
-    <BaseLoading v-if="loading" text="加载中…" />
+    <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
     <BaseEmpty v-else-if="!results.length" :text="$t('ui.results.empty')" />
 
@@ -36,14 +36,14 @@ export default {
     return { location: null, results: [], loading: true };
   },
   watch: {
-    "$route.params.id": "load",
+    "$route.params.projectId": "load",
   },
   created() {
     this.load();
   },
   methods: {
     async load() {
-      const id = this.$route.params.id;
+      const id = this.$route.params.projectId;
       this.loading = true;
       [this.location, this.results] = await Promise.all([
         fetchLocation(id),

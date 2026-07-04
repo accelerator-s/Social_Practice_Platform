@@ -3,14 +3,14 @@
     as="router-link"
     interactive
     class="project-card"
-    :to="{ name: 'ProjectDetail', params: { id: location.id } }"
+    :to="$loc({ name: $routes.portal.projects.detail, params: { projectId: location.id } })"
   >
     <div
       class="cover"
       :class="{ 'is-placeholder': isDefaultCover }"
       :style="coverStyle"
     >
-      <img :src="coverImage" :alt="`${location.name}项目图片`" @error="onCoverError" />
+      <img :src="coverImage" :alt="$t('portal.projectCard.imageAlt', { name: location.name })" @error="onCoverError" />
       <BaseTag variant="surface" class="category" :color="categoryColor">{{
         categoryLabel
       }}</BaseTag>
@@ -34,7 +34,11 @@ import { getTheme, onThemeChange } from "@shared/theme.js";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 
-const CATEGORY_LABELS = ["红色教育", "乡村支教", "生态环保"];
+const CATEGORY_KEYS = [
+  "portal.projectCard.categoryRed",
+  "portal.projectCard.categoryTeaching",
+  "portal.projectCard.categoryEco",
+];
 const CATEGORY_COLORS = ["#A84A4A", "#B8956C", "#2F5942"];
 
 export default {
@@ -60,7 +64,8 @@ export default {
   },
   computed: {
     categoryLabel() {
-      return CATEGORY_LABELS[this.location.category] || "实践项目";
+      const key = CATEGORY_KEYS[this.location.category];
+      return key ? this.$t(key) : this.$t("portal.projectCard.categoryDefault");
     },
     categoryColor() {
       return CATEGORY_COLORS[this.location.category] || this.location.pencilColor || "";

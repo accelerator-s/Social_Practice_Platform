@@ -3,23 +3,23 @@
     <main class="edit__main">
       <router-link
         class="edit__back"
-        :to="{ name: 'MyProjectManage', params: { id: $route.params.id } }"
+        :to="$loc({ name: $routes.workspace.projects.detail, params: { projectId: $route.params.projectId } })"
       >
-        返回项目
+        {{ $t("portal.myProjectEdit.back") }}
       </router-link>
 
-      <BaseLoading v-if="loading" text="加载中…" />
+      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
-      <BaseEmpty v-else-if="!project" text="未找到该项目" icon="alert" />
+      <BaseEmpty v-else-if="!project" :text="$t('portal.myProjectEdit.notFound')" icon="alert" />
 
       <BaseEmpty
         v-else-if="!canEdit"
-        text="只有项目负责人可以编辑"
+        :text="$t('portal.myProjectEdit.noPermission')"
         icon="alert"
       />
 
       <template v-else>
-        <HeadingSeparator class="edit__eyebrow" caption="项目编辑" />
+        <HeadingSeparator class="edit__eyebrow" :caption="$t('portal.myProjectEdit.caption')" />
 
         <ol class="edit__steps">
           <li
@@ -43,15 +43,15 @@
             :rules="rules"
             @submit="onSave"
           >
-            <BaseFormItem label="项目名称" name="name" required for-id="edit-name">
+            <BaseFormItem :label="$t('portal.myProjectEdit.name')" name="name" required for-id="edit-name">
               <BaseInput id="edit-name" v-model="form.name" :invalid="invalid('name')" />
             </BaseFormItem>
-            <BaseFormItem label="项目简介" name="summary" required for-id="edit-summary">
+            <BaseFormItem :label="$t('portal.myProjectEdit.summary')" name="summary" required for-id="edit-summary">
               <BaseTextarea id="edit-summary" v-model="form.summary" :rows="4" :invalid="invalid('summary')" />
             </BaseFormItem>
-            <p v-if="saved" class="edit__ok">已保存。</p>
+            <p v-if="saved" class="edit__ok">{{ $t("portal.myProjectEdit.saved") }}</p>
             <p v-if="error" class="edit__err">{{ error }}</p>
-            <BaseButton type="submit" :loading="saving">保存简介</BaseButton>
+            <BaseButton type="submit" :loading="saving">{{ $t("portal.myProjectEdit.saveIntro") }}</BaseButton>
           </BaseForm>
 
           <MembersPanel v-show="step === 'members'" :members="project.members" :can-manage="false" />
@@ -65,10 +65,10 @@
 
         <div class="edit__nav">
           <BaseButton variant="outline" size="sm" :disabled="stepIndex === 0" @click="prev">
-            上一步
+            {{ $t("portal.myProjectEdit.prev") }}
           </BaseButton>
           <BaseButton variant="outline" size="sm" :disabled="stepIndex === steps.length - 1" @click="next">
-            下一步
+            {{ $t("portal.myProjectEdit.next") }}
           </BaseButton>
         </div>
       </template>
@@ -92,10 +92,10 @@ import OutcomesPanel from "../../components/my-projects/manage/OutcomesPanel.vue
 import SchedulePanel from "../../components/my-projects/manage/SchedulePanel.vue";
 
 const STEPS = [
-  { label: "简介", value: "intro" },
-  { label: "成员", value: "members" },
-  { label: "预期成果", value: "outcomes" },
-  { label: "行程", value: "schedule" },
+  { labelKey: "portal.myProjectEdit.stepIntro", value: "intro" },
+  { labelKey: "portal.myProjectEdit.stepMembers", value: "members" },
+  { labelKey: "portal.myProjectEdit.stepOutcomes", value: "outcomes" },
+  { labelKey: "portal.myProjectEdit.stepSchedule", value: "schedule" },
 ];
 
 export default {
@@ -118,7 +118,6 @@ export default {
       project: null,
       loading: true,
       stepIndex: 0,
-      steps: STEPS,
       form: { name: "", summary: "" },
       rules: { name: [required()], summary: [required()] },
       saving: false,
@@ -127,6 +126,9 @@ export default {
     };
   },
   computed: {
+    steps() {
+      return STEPS.map((s) => ({ value: s.value, label: this.$t(s.labelKey) }));
+    },
     step() {
       return this.steps[this.stepIndex].value;
     },
@@ -140,7 +142,7 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.project = await fetchMyProject(this.$route.params.id);
+      this.project = await fetchMyProject(this.$route.params.projectId);
       if (this.project) {
         this.form.name = this.project.name;
         this.form.summary = this.project.summary;
@@ -164,7 +166,7 @@ export default {
         await saveMyProject({ id: this.project.id, ...this.form });
         this.saved = true;
       } catch (e) {
-        this.error = e.message || "保存失败，请重试";
+        this.error = e.message || this.$t("portal.myProjectEdit.saveFailed");
       } finally {
         this.saving = false;
       }

@@ -24,7 +24,7 @@
           <button
             type="button"
             class="base-dialog__close"
-            aria-label="关闭"
+            :aria-label="$t('common.dialog.close')"
             @click="$emit('close')"
           >
             <BaseIcon name="close" :size="20" />

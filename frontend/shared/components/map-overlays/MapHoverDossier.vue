@@ -10,18 +10,18 @@
         <span class="map-info-panel__glass" aria-hidden="true"></span>
         <header class="map-info-panel__header">
           <BaseIcon name="pin" :size="16" />
-          <span>地点概览</span>
+          <span>{{ $t("common.map.locationOverview") }}</span>
         </header>
         <h3>{{ dossier.locationName }}</h3>
         <p class="map-info-panel__meta">{{ dossier.locationMeta }}</p>
         <div class="map-info-stats">
           <span>
             <strong>{{ dossier.activityCount }}</strong>
-            活动
+            {{ $t("common.map.activities") }}
           </span>
           <span>
             <strong>{{ dossier.remainingTotal }}</strong>
-            余量
+            {{ $t("common.map.remaining") }}
           </span>
         </div>
         <p class="map-info-panel__summary">{{ dossier.locationSummary }}</p>
@@ -31,7 +31,7 @@
         <span class="map-info-panel__glass" aria-hidden="true"></span>
         <header class="map-info-panel__header">
           <BaseIcon name="calendar" :size="16" />
-          <span>活动排期</span>
+          <span>{{ $t("common.map.schedule") }}</span>
         </header>
         <ul class="map-schedule-list">
           <li
@@ -45,7 +45,7 @@
           </li>
         </ul>
         <p v-if="dossier.hiddenActivityCount" class="map-info-panel__note">
-          另有 {{ dossier.hiddenActivityCount }} 项活动
+          {{ $t("common.map.moreActivities", { count: dossier.hiddenActivityCount }) }}
         </p>
       </aside>
 
@@ -53,19 +53,19 @@
         <span class="map-info-panel__glass" aria-hidden="true"></span>
         <header class="map-info-panel__header">
           <BaseIcon :name="dossier.categoryIcon" :size="16" />
-          <span>当前活动</span>
+          <span>{{ $t("common.map.currentActivity") }}</span>
         </header>
         <dl class="map-detail-list">
           <div>
-            <dt>时间</dt>
+            <dt>{{ $t("common.map.time") }}</dt>
             <dd>{{ dossier.active.dateRange }}</dd>
           </div>
           <div>
-            <dt>地点</dt>
+            <dt>{{ $t("common.map.place") }}</dt>
             <dd>{{ dossier.active.place }}</dd>
           </div>
           <div>
-            <dt>名额</dt>
+            <dt>{{ $t("common.map.quota") }}</dt>
             <dd>{{ dossier.active.quota }}</dd>
           </div>
         </dl>
@@ -75,7 +75,7 @@
         <span class="map-info-panel__glass" aria-hidden="true"></span>
         <header class="map-info-panel__header">
           <BaseIcon name="clipboard" :size="16" />
-          <span>报名信息</span>
+          <span>{{ $t("common.map.enrollment") }}</span>
         </header>
         <div class="map-field-chips">
           <span v-for="field in dossier.active.fields" :key="field">

@@ -12,31 +12,39 @@ fs.mkdirSync(OUT, { recursive: true });
 // 每条：app 名 + 该路由的访问 URL + 简短说明。
 const ROUTES = [
   ["portal", "http://localhost:5173/zh", "首页(3D地图)"],
-  ["portal", "http://localhost:5173/zh/library", "项目库"],
-  ["portal", "http://localhost:5173/zh/project/yan-an", "项目详情"],
-  ["portal", "http://localhost:5173/zh/project/yan-an/results", "成果库"],
-  ["portal", "http://localhost:5173/zh/project/yan-an/register", "活动报名"],
+  ["portal", "http://localhost:5173/zh/projects", "项目库"],
+  ["portal", "http://localhost:5173/zh/projects/yan-an", "项目详情"],
+  ["portal", "http://localhost:5173/zh/projects/yan-an/results", "成果库"],
+  ["portal", "http://localhost:5173/zh/projects/yan-an/apply", "活动报名"],
   ["unauth", "http://localhost:5174/unauth/zh/login", "登录"],
   ["unauth", "http://localhost:5174/unauth/zh/register", "注册"],
   ["unauth", "http://localhost:5174/unauth/zh/reset", "找回密码"],
   ["portal", "http://localhost:5173/zh/account", "用户中心"],
+  ["portal", "http://localhost:5173/zh/account/password", "修改密码"],
   ["portal", "http://localhost:5173/zh/notifications", "通知中心"],
-  ["portal", "http://localhost:5173/zh/my-projects", "我的项目"],
-  ["portal", "http://localhost:5173/zh/my-projects/project/wp-3001", "项目管理(负责人)"],
-  ["portal", "http://localhost:5173/zh/my-projects/project/wp-3002", "项目管理(队员)"],
-  ["portal", "http://localhost:5173/zh/my-projects/project/wp-3001/edit", "四步项目编辑"],
+  ["portal", "http://localhost:5173/zh/workspace/projects", "我的项目"],
+  ["portal", "http://localhost:5173/zh/workspace/projects/wp-3001", "项目管理(负责人)"],
+  ["portal", "http://localhost:5173/zh/workspace/projects/wp-3002", "项目管理(队员)"],
+  ["portal", "http://localhost:5173/zh/workspace/projects/wp-3001/edit", "四步项目编辑"],
   ["portal", "http://localhost:5173/zh/results", "公开成果库"],
-  ["portal", "http://localhost:5173/zh/result/yan-an-r1", "公开成果详情"],
+  ["portal", "http://localhost:5173/zh/results/yan-an-r1", "公开成果详情"],
   ["portal", "http://localhost:5173/zh/404", "404"],
-  ["review", "http://localhost:5175/zh", "审核首页"],
-  ["review", "http://localhost:5175/zh/projects", "项目审核列表"],
-  ["review", "http://localhost:5175/zh/projects/pr-7001", "项目审核详情"],
-  ["review", "http://localhost:5175/zh/outcomes", "成果审核列表"],
-  ["review", "http://localhost:5175/zh/outcomes/or-8001", "成果审核详情"],
-  ["review", "http://localhost:5175/zh/governance", "平台治理"],
-  ["review", "http://localhost:5175/zh/records", "审核记录"],
+  ["admin", "http://localhost:5175/admin/zh", "审核首页"],
+  ["admin", "http://localhost:5175/admin/zh/reviews/projects", "项目审核列表"],
+  ["admin", "http://localhost:5175/admin/zh/reviews/projects/pr-7001", "项目审核详情"],
+  ["admin", "http://localhost:5175/admin/zh/reviews/outcomes", "成果审核列表"],
+  ["admin", "http://localhost:5175/admin/zh/reviews/outcomes/or-8001", "成果审核详情"],
+  ["admin", "http://localhost:5175/admin/zh/governance", "平台治理"],
+  ["admin", "http://localhost:5175/admin/zh/records", "审核记录"],
   ["showcase", "http://localhost:5176/", "组件画廊"],
   ["showcase", "http://localhost:5176/scenarios", "场景预演"],
+  // 英文抽检：确认 en 字典渲染、无缺键回退。
+  ["portal", "http://localhost:5173/en", "首页(EN)"],
+  ["portal", "http://localhost:5173/en/projects", "项目库(EN)"],
+  ["portal", "http://localhost:5173/en/projects/yan-an", "项目详情(EN)"],
+  ["portal", "http://localhost:5173/en/account", "用户中心(EN)"],
+  ["unauth", "http://localhost:5174/unauth/en/login", "登录(EN)"],
+  ["admin", "http://localhost:5175/admin/en", "审核首页(EN)"],
 ];
 
 const THEMES = ["light", "dark"];
@@ -242,9 +250,13 @@ for (const device of DEVICES) {
       hasTouch: device.mobile,
       colorScheme: theme === "dark" ? "dark" : "light",
     });
-    // 预置 localStorage.theme，让应用初始就按目标主题渲染（避免闪烁/默认跟随系统）。
+    // 预置 localStorage.theme，让应用初始就按目标主题渲染（避免闪烁/默认跟随系统）；
+    // 同时写入 mock 登录 token，使受 requiresAuth 守卫的页面直接渲染而非跳登录。
     await ctx.addInitScript((t) => {
-      try { localStorage.setItem("theme", t); } catch (e) {}
+      try {
+        localStorage.setItem("theme", t);
+        localStorage.setItem("social-practice-auth-token", "mock-token");
+      } catch (e) {}
     }, theme);
 
     const page = await ctx.newPage();

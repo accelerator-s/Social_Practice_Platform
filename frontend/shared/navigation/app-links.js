@@ -1,7 +1,9 @@
+import { resolveLocale } from "@shared/router/locale-path.js";
+
 const APP_BASES = {
   portal: "/",
   unauth: "/unauth/",
-  review: "/review/",
+  admin: "/admin/",
 };
 
 function cleanPath(path = "/") {
@@ -21,4 +23,18 @@ export function appUrl(appName, path = "/") {
 
 export function goToApp(appName, path = "/") {
   window.location.assign(appUrl(appName, path));
+}
+
+// 跨应用跳转表：调用点只传逻辑目标 + 语言，路径在此集中构造，不再散写 "/zh/..."。
+const CROSS_APP = {
+  portalHome: (locale) => appUrl("portal", `/${locale}`),
+  login: (locale) => appUrl("unauth", `/${locale}/login`),
+};
+
+export function crossAppUrl(key, { locale } = {}) {
+  return CROSS_APP[key](resolveLocale(locale));
+}
+
+export function goToAppRoute(key, { locale } = {}) {
+  window.location.assign(crossAppUrl(key, { locale }));
 }

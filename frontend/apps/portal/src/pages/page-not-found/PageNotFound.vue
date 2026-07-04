@@ -5,7 +5,7 @@
     <div class="box">
       <p class="code">404</p>
       <h1 class="title">{{ $t("ui.notFound.title") }}</h1>
-      <router-link class="cta" :to="{ name: 'Home' }">{{
+      <router-link class="cta" :to="$loc({ name: $routes.portal.home })">{{
         $t("ui.notFound.back")
       }}</router-link>
     </div>

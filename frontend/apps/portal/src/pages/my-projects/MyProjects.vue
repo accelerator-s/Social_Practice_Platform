@@ -1,10 +1,10 @@
 <template>
   <div class="ws-dash">
     <main class="ws-dash__main">
-      <HeadingSeparator caption="项目工作台" />
-      <h1 class="ws-dash__title">我的项目</h1>
+      <HeadingSeparator :caption="$t('portal.myProjects.caption')" />
+      <h1 class="ws-dash__title">{{ $t("portal.myProjects.title") }}</h1>
 
-      <BaseLoading v-if="loading" text="加载中…" />
+      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
       <template v-else>
         <BaseGrid class="ws-dash__stats" min="11rem" gap="1rem">
@@ -14,7 +14,7 @@
           </BaseCard>
         </BaseGrid>
 
-        <BaseEmpty v-if="!projects.length" text="你还没有参与任何项目" icon="alert" />
+        <BaseEmpty v-if="!projects.length" :text="$t('portal.myProjects.empty')" icon="alert" />
 
         <ul v-else class="ws-dash__list">
           <li v-for="p in projects" :key="p.id">
@@ -27,9 +27,9 @@
               <p class="ws-dash__province">{{ p.province }}</p>
               <p class="ws-dash__summary">{{ p.summary }}</p>
               <div class="ws-dash__meta">
-                <span>{{ p.members.length }} 名成员</span>
-                <span v-if="p.applications.length">{{ p.applications.length }} 份待处理申请</span>
-                <span>{{ p.outcomes.length }} 项成果</span>
+                <span>{{ $t("portal.myProjects.members", { n: p.members.length }) }}</span>
+                <span v-if="p.applications.length">{{ $t("portal.myProjects.pendingApplications", { n: p.applications.length }) }}</span>
+                <span>{{ $t("portal.myProjects.outcomes", { n: p.outcomes.length }) }}</span>
               </div>
             </BaseCard>
           </li>
@@ -65,10 +65,10 @@ export default {
     statItems() {
       if (!this.stats) return [];
       return [
-        { label: "参与项目", value: this.stats.projectCount },
-        { label: "进行中", value: this.stats.ongoingCount },
-        { label: "待处理申请", value: this.stats.pendingApplications },
-        { label: "待审核成果", value: this.stats.pendingOutcomes },
+        { label: this.$t("portal.myProjects.statJoined"), value: this.stats.projectCount },
+        { label: this.$t("portal.myProjects.statOngoing"), value: this.stats.ongoingCount },
+        { label: this.$t("portal.myProjects.statPending"), value: this.stats.pendingApplications },
+        { label: this.$t("portal.myProjects.statPendingOutcomes"), value: this.stats.pendingOutcomes },
       ];
     },
   },
@@ -85,7 +85,7 @@ export default {
       this.loading = false;
     },
     open(p) {
-      this.$router.push({ name: "MyProjectManage", params: { id: p.id } });
+      this.$router.push(this.$loc({ name: this.$routes.workspace.projects.detail, params: { projectId: p.id } }));
     },
   },
 };

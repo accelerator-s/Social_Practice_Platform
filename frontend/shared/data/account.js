@@ -38,6 +38,10 @@ function currentUser() {
   };
 }
 
+export function isAuthenticated() {
+  return !!readStorage(AUTH_TOKEN_KEY);
+}
+
 export async function fetchCurrentUser() {
   await delay();
   return currentUser();

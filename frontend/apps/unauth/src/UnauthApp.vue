@@ -7,9 +7,11 @@
 <script>
 export default {
   name: "UnauthApp",
-  metaInfo: {
-    title: "登录 · 社会实践平台",
-    htmlAttrs: { lang: "zh-CN" },
+  metaInfo() {
+    return {
+      title: this.$t("auth.app.title"),
+      htmlAttrs: { lang: "zh-CN" },
+    };
   },
 };
 </script>

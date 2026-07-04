@@ -1,9 +1,9 @@
 <template>
   <div class="pub-results">
     <main class="pub-results__main">
-      <HeadingSeparator caption="成果库" />
-      <h1 class="pub-results__title">公开成果库</h1>
-      <p class="pub-results__note">展示各项目已公开的实践成果。</p>
+      <HeadingSeparator :caption="$t('portal.publicResults.caption')" />
+      <h1 class="pub-results__title">{{ $t("portal.publicResults.title") }}</h1>
+      <p class="pub-results__note">{{ $t("portal.publicResults.note") }}</p>
 
       <div class="pub-results__filters" role="tablist">
         <button
@@ -18,9 +18,9 @@
         </button>
       </div>
 
-      <BaseLoading v-if="loading" text="加载中…" />
+      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
-      <BaseEmpty v-else-if="!filtered.length" text="暂无成果" icon="image" />
+      <BaseEmpty v-else-if="!filtered.length" :text="$t('portal.publicResults.empty')" icon="image" />
 
       <template v-else>
         <BaseGrid min="15rem" max-width="60rem">
@@ -47,10 +47,10 @@ import BasePagination from "@shared/components/ui/BasePagination.vue";
 import ResultGalleryCard from "../../components/results/ResultGalleryCard.vue";
 
 const FILTERS = [
-  { label: "全部", value: "all" },
-  { label: "图片", value: "image" },
-  { label: "视频", value: "video" },
-  { label: "文章", value: "article" },
+  { labelKey: "portal.publicResults.filterAll", value: "all" },
+  { labelKey: "portal.publicResults.filterImage", value: "image" },
+  { labelKey: "portal.publicResults.filterVideo", value: "video" },
+  { labelKey: "portal.publicResults.filterArticle", value: "article" },
 ];
 
 export default {
@@ -64,9 +64,12 @@ export default {
     ResultGalleryCard,
   },
   data() {
-    return { results: [], loading: true, type: "all", page: 1, pageSize: 6, filters: FILTERS };
+    return { results: [], loading: true, type: "all", page: 1, pageSize: 6 };
   },
   computed: {
+    filters() {
+      return FILTERS.map((f) => ({ value: f.value, label: this.$t(f.labelKey) }));
+    },
     filtered() {
       return this.type === "all"
         ? this.results

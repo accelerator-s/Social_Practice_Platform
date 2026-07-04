@@ -1,21 +1,21 @@
 <template>
   <div class="notice">
     <main class="notice__main">
-      <HeadingSeparator caption="通知中心" />
+      <HeadingSeparator :caption="$t('portal.notificationCenter.caption')" />
       <div class="notice__head">
-        <h1 class="notice__title">通知中心</h1>
+        <h1 class="notice__title">{{ $t("portal.notificationCenter.title") }}</h1>
         <BaseButton
           v-if="unreadCount"
           variant="outline"
           size="sm"
           @click="markAllRead"
         >
-          全部标记已读（{{ unreadCount }}）
+          {{ $t("portal.notificationCenter.markAllRead", { n: unreadCount }) }}
         </BaseButton>
       </div>
-      <BaseLoading v-if="loading" text="加载中…" />
+      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
-      <BaseEmpty v-else-if="!list.length" text="暂无通知" icon="alert" />
+      <BaseEmpty v-else-if="!list.length" :text="$t('portal.notificationCenter.empty')" icon="alert" />
 
       <ul v-else class="notice__list">
         <li v-for="n in list" :key="n.id">
@@ -30,7 +30,7 @@
             <div class="notice__row">
               <BaseTag variant="chip">{{ typeLabel(n.type) }}</BaseTag>
               <span class="notice__date">{{ formatDate(n.date) }}</span>
-              <span v-if="!n.read" class="notice__dot" aria-label="未读"></span>
+              <span v-if="!n.read" class="notice__dot" :aria-label="$t('portal.notificationCenter.unread')"></span>
             </div>
             <h2 class="notice__item-title">{{ n.title }}</h2>
             <p class="notice__body">{{ n.body }}</p>
@@ -50,11 +50,11 @@ import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 
-const TYPE_LABELS = {
-  registration: "报名",
-  result: "成果",
-  system: "系统",
-  project: "项目",
+const TYPE_KEYS = {
+  registration: "portal.notificationCenter.typeRegistration",
+  result: "portal.notificationCenter.typeResult",
+  system: "portal.notificationCenter.typeSystem",
+  project: "portal.notificationCenter.typeProject",
 };
 
 export default {
@@ -93,7 +93,8 @@ export default {
       });
     },
     typeLabel(type) {
-      return TYPE_LABELS[type] || "通知";
+      const key = TYPE_KEYS[type];
+      return key ? this.$t(key) : this.$t("portal.notificationCenter.typeDefault");
     },
     formatDate(iso) {
       return String(iso).slice(0, 10);

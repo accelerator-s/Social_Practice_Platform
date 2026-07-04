@@ -1,11 +1,11 @@
 <template>
   <AuthLayout
     eyebrow="ZHIXING ACROSS THE LAND"
-    :title="step === 'form' ? '注册' : '验证邮箱'"
+    :title="step === 'form' ? $t('auth.register.titleForm') : $t('auth.register.titleVerify')"
     :subtitle="
       step === 'form'
-        ? '用校园邮箱注册，注册后需完成邮箱验证。'
-        : `验证码已发送至 ${form.email}。`
+        ? $t('auth.register.subtitleForm')
+        : $t('auth.register.subtitleVerify', { email: form.email })
     "
   >
     <BaseForm
@@ -15,39 +15,39 @@
       :rules="rules"
       @submit="onRegister"
     >
-      <BaseFormItem label="姓名" name="name" required for-id="reg-name">
+      <BaseFormItem :label="$t('auth.register.name')" name="name" required for-id="reg-name">
         <BaseInput id="reg-name" v-model="form.name" :invalid="invalid('name')" />
       </BaseFormItem>
-      <BaseFormItem label="邮箱" name="email" required for-id="reg-email">
+      <BaseFormItem :label="$t('auth.register.email')" name="email" required for-id="reg-email">
         <BaseInput id="reg-email" type="email" v-model="form.email" :invalid="invalid('email')" />
       </BaseFormItem>
-      <BaseFormItem label="密码" name="password" required for-id="reg-pass">
+      <BaseFormItem :label="$t('auth.register.password')" name="password" required for-id="reg-pass">
         <BaseInput id="reg-pass" type="password" v-model="form.password" :invalid="invalid('password')" />
       </BaseFormItem>
-      <BaseFormItem label="确认密码" name="confirm" required for-id="reg-confirm">
+      <BaseFormItem :label="$t('auth.register.confirm')" name="confirm" required for-id="reg-confirm">
         <BaseInput id="reg-confirm" type="password" v-model="form.confirm" :invalid="invalid('confirm')" />
       </BaseFormItem>
 
       <p v-if="error" class="auth-register__err">{{ error }}</p>
-      <BaseButton type="submit" block :loading="submitting">注册</BaseButton>
+      <BaseButton type="submit" block :loading="submitting">{{ $t("auth.register.submit") }}</BaseButton>
     </BaseForm>
 
     <form v-else class="auth-register__verify" novalidate @submit.prevent="onVerify">
-      <BaseFormItem label="6 位验证码" :error="codeError" for-id="reg-code">
-        <BaseInput id="reg-code" v-model="code" :invalid="!!codeError" placeholder="如 123456" />
+      <BaseFormItem :label="$t('auth.register.codeLabel')" :error="codeError" for-id="reg-code">
+        <BaseInput id="reg-code" v-model="code" :invalid="!!codeError" :placeholder="$t('auth.register.codePlaceholder')" />
       </BaseFormItem>
-      <BaseButton type="submit" block :loading="submitting">完成验证</BaseButton>
+      <BaseButton type="submit" block :loading="submitting">{{ $t("auth.register.verifySubmit") }}</BaseButton>
     </form>
 
     <template #footer>
-      <span>已有账号？</span>
-      <router-link :to="{ name: 'AuthLogin' }">去登录</router-link>
+      <span>{{ $t("auth.register.footerHint") }}</span>
+      <router-link :to="$loc({ name: $routes.auth.login })">{{ $t("auth.register.footerLink") }}</router-link>
     </template>
 
-    <BaseDialog :open="done" title="注册完成" @close="goLogin">
-      <p>邮箱验证成功！现在可以登录使用平台。</p>
+    <BaseDialog :open="done" :title="$t('auth.register.doneTitle')" @close="goLogin">
+      <p>{{ $t("auth.register.doneText") }}</p>
       <template #footer>
-        <BaseButton @click="goLogin">去登录</BaseButton>
+        <BaseButton @click="goLogin">{{ $t("auth.register.doneAction") }}</BaseButton>
       </template>
     </BaseDialog>
   </AuthLayout>
@@ -73,7 +73,7 @@ export default {
       rules: {
         name: [required()],
         email: [required(), email()],
-        password: [required(), minLen(6, "密码至少 6 位")],
+        password: [required(), minLen(6, this.$t("auth.register.passwordMinLen"))],
         confirm: [required()],
       },
       code: "",
@@ -94,7 +94,7 @@ export default {
         await mockRegister(this.form);
         this.step = "verify";
       } catch (e) {
-        this.error = e.message || "注册失败，请重试";
+        this.error = e.message || this.$t("auth.register.failed");
       } finally {
         this.submitting = false;
       }
@@ -106,14 +106,14 @@ export default {
         await mockVerifyEmail(this.code);
         this.done = true;
       } catch (e) {
-        this.codeError = e.message || "验证码错误";
+        this.codeError = e.message || this.$t("auth.register.codeError");
       } finally {
         this.submitting = false;
       }
     },
     goLogin() {
       this.done = false;
-      this.$router.push({ name: "AuthLogin" });
+      this.$router.push(this.$loc({ name: this.$routes.auth.login }));
     },
   },
 };

@@ -22,7 +22,11 @@
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 
-const TYPE_LABELS = { image: "图片", video: "视频", article: "文章" };
+const TYPE_KEYS = {
+  image: "portal.resultCard.typeImage",
+  video: "portal.resultCard.typeVideo",
+  article: "portal.resultCard.typeArticle",
+};
 
 export default {
   name: "ResultCard",
@@ -30,7 +34,8 @@ export default {
   props: { result: { type: Object, required: true } },
   computed: {
     typeLabel() {
-      return TYPE_LABELS[this.result.type] || "成果";
+      const key = TYPE_KEYS[this.result.type];
+      return key ? this.$t(key) : this.$t("portal.resultCard.typeDefault");
     },
     thumbStyle() {
       return this.result.thumbnail

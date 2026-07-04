@@ -7,7 +7,7 @@
     <div class="home-veil" ref="veil" aria-hidden="true"></div>
     <div class="hero" ref="hero">
       <p class="eyebrow">{{ $t("ui.home.eyebrow") }}</p>
-      <h1 class="title" :aria-label="homeTitle">
+      <h1 class="title" :class="{ 'title--latin': isLatinTitle }" :aria-label="homeTitle">
         <template v-if="titleParts.length > 1">
           <span class="title-line title-line--lead" aria-hidden="true">
             {{ titleParts[0] }}<span class="title-dot">·</span>
@@ -51,6 +51,10 @@ export default {
       const parts = this.homeTitle.split("·");
       if (parts.length < 2) return [this.homeTitle];
       return [parts[0], parts.slice(1).join("·")];
+    },
+    // 拉丁标题（英文）比中文长得多，单行大字会溢出，需换行并缩字号。
+    isLatinTitle() {
+      return !/[\u4e00-\u9fff]/.test(this.homeTitle);
     },
   },
   mounted() {
@@ -290,6 +294,14 @@ export default {
 .title-line {
   display: inline-block;
   white-space: nowrap;
+}
+.title--latin {
+  flex-wrap: wrap;
+  font-size: clamp(3.2rem, 6.4vw, 6.6rem);
+  line-height: 1;
+}
+.title--latin .title-line {
+  white-space: normal;
 }
 .title-dot {
   display: inline-block;

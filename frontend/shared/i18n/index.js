@@ -1,20 +1,29 @@
-// i18n 入口 —— 当前平台仅提供中文(zh)界面文案。
+// i18n 入口 —— 中文(zh) + 英文(en)。文案按域拆到 zh/ 与 en/，此处按语言合并。
 import VueI18n from "vue-i18n";
 import Vue from "vue";
 
-import platform from "./zh/platform.js";
+import zhCommon from "./zh/common.js";
+import zhPortal from "./zh/portal.js";
+import zhAdmin from "./zh/admin.js";
+import zhAuth from "./zh/auth.js";
+
+import enCommon from "./en/common.js";
+import enPortal from "./en/portal.js";
+import enAdmin from "./en/admin.js";
+import enAuth from "./en/auth.js";
 
 Vue.use(VueI18n);
 
-const zh = {
-  ...platform,
-};
+// 各域顶层键互不重叠，浅合并即可。
+const zh = { ...zhCommon, ...zhPortal, ...zhAdmin, ...zhAuth };
+const en = { ...enCommon, ...enPortal, ...enAdmin, ...enAuth };
 
-export const SUPPORTED_LOCALES = ["zh"];
+export const SUPPORTED_LOCALES = ["zh", "en"];
 export const DEFAULT_LOCALE = "zh";
 
 export default new VueI18n({
   locale: DEFAULT_LOCALE,
   fallbackLocale: DEFAULT_LOCALE,
-  messages: { zh },
+  messages: { zh, en },
+  silentFallbackWarn: true,
 });

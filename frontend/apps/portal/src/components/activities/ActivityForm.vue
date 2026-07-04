@@ -26,10 +26,10 @@
       />
     </BaseFormItem>
 
-    <BaseButton type="submit" :loading="submitting">提交报名</BaseButton>
+    <BaseButton type="submit" :loading="submitting">{{ $t("portal.activityForm.submit") }}</BaseButton>
 
-    <p class="status ok" v-if="status === 'ok'">报名成功！我们会尽快与你联系。</p>
-    <p class="status err" v-if="status === 'err'">提交失败，请稍后重试。</p>
+    <p class="status ok" v-if="status === 'ok'">{{ $t("portal.activityForm.ok") }}</p>
+    <p class="status err" v-if="status === 'err'">{{ $t("portal.activityForm.err") }}</p>
   </form>
 </template>
 

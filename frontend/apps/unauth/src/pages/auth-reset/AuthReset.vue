@@ -1,11 +1,11 @@
 <template>
   <AuthLayout
     eyebrow="ZHIXING ACROSS THE LAND"
-    title="找回密码"
-    subtitle="输入注册邮箱，我们会发送重置链接。"
+    :title="$t('auth.reset.title')"
+    :subtitle="$t('auth.reset.subtitle')"
   >
     <BaseForm ref="form" :model="form" :rules="rules" @submit="onSubmit">
-      <BaseFormItem label="注册邮箱" name="email" required for-id="reset-email">
+      <BaseFormItem :label="$t('auth.reset.emailLabel')" name="email" required for-id="reset-email">
         <BaseInput
           id="reset-email"
           type="email"
@@ -14,14 +14,14 @@
         />
       </BaseFormItem>
 
-      <p v-if="sentTo" class="auth-reset__ok">重置链接已发送至 {{ sentTo }}。</p>
+      <p v-if="sentTo" class="auth-reset__ok">{{ $t("auth.reset.sent", { email: sentTo }) }}</p>
       <p v-if="error" class="auth-reset__err">{{ error }}</p>
 
-      <BaseButton type="submit" block :loading="submitting">发送重置链接</BaseButton>
+      <BaseButton type="submit" block :loading="submitting">{{ $t("auth.reset.submit") }}</BaseButton>
     </BaseForm>
 
     <template #footer>
-      <router-link :to="{ name: 'AuthLogin' }">返回登录</router-link>
+      <router-link :to="$loc({ name: $routes.auth.login })">{{ $t("auth.reset.back") }}</router-link>
     </template>
   </AuthLayout>
 </template>
@@ -56,7 +56,7 @@ export default {
         const res = await mockRequestReset(this.form.email);
         this.sentTo = res.sentTo;
       } catch (e) {
-        this.error = e.message || "发送失败，请重试";
+        this.error = e.message || this.$t("auth.reset.failed");
       } finally {
         this.submitting = false;
       }

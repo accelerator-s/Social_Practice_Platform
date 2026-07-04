@@ -5,7 +5,7 @@
       <h1 class="headline">{{ $t("ui.library.headline") }}</h1>
     </header>
 
-    <BaseLoading v-if="loading" text="加载中…" />
+    <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
     <BaseEmpty v-else-if="!locations.length" :text="$t('ui.library.empty')" />
 
