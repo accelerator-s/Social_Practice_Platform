@@ -34,10 +34,19 @@ const ROUTES = [
   ["admin", "http://localhost:5175/admin/zh/reviews/projects/pr-7001", "项目审核详情"],
   ["admin", "http://localhost:5175/admin/zh/reviews/outcomes", "成果审核列表"],
   ["admin", "http://localhost:5175/admin/zh/reviews/outcomes/or-8001", "成果审核详情"],
-  ["admin", "http://localhost:5175/admin/zh/governance", "平台治理"],
   ["admin", "http://localhost:5175/admin/zh/records", "审核记录"],
-  ["showcase", "http://localhost:5176/", "组件画廊"],
-  ["showcase", "http://localhost:5176/scenarios", "场景预演"],
+  ["admin", "http://localhost:5175/admin/zh/manage/projects", "项目管理"],
+  ["admin", "http://localhost:5175/admin/zh/map-config", "首页地图配置"],
+  ["superadmin", "http://localhost:5176/superadmin/zh", "运维总览"],
+  ["superadmin", "http://localhost:5176/superadmin/zh/users", "用户管理列表"],
+  ["superadmin", "http://localhost:5176/superadmin/zh/users/u-1024", "用户详情"],
+  ["superadmin", "http://localhost:5176/superadmin/zh/governance", "行为异常检测"],
+  ["superadmin", "http://localhost:5176/superadmin/zh/monitoring", "流量监控"],
+  ["superadmin", "http://localhost:5176/superadmin/zh/alerts", "告警中心"],
+  ["superadmin", "http://localhost:5176/superadmin/zh/audit", "操作日志"],
+  ["superadmin", "http://localhost:5176/superadmin/zh/stats", "运行统计"],
+  ["showcase", "http://localhost:5177/", "组件画廊"],
+  ["showcase", "http://localhost:5177/scenarios", "场景预演"],
   // 英文抽检：确认 en 字典渲染、无缺键回退。
   ["portal", "http://localhost:5173/en", "首页(EN)"],
   ["portal", "http://localhost:5173/en/projects", "项目库(EN)"],
@@ -49,6 +58,12 @@ const ROUTES = [
 
 const THEMES = ["light", "dark"];
 const VIEWPORT = { width: 1366, height: 900 };
+
+// 可选：只巡检指定应用（逗号分隔），便于聚焦某控制台快速回归，例如
+// INSPECT_APPS=admin,superadmin node scripts/inspect.mjs；缺省则全量。
+const ONLY_APPS = process.env.INSPECT_APPS
+  ? new Set(process.env.INSPECT_APPS.split(",").map((s) => s.trim()))
+  : null;
 
 // 页面内诊断：返回排版/主题/元素完整性相关的可量化信号。
 function diagnose() {
@@ -250,14 +265,18 @@ for (const device of DEVICES) {
       hasTouch: device.mobile,
       colorScheme: theme === "dark" ? "dark" : "light",
     });
-    // 预置 localStorage.theme，让应用初始就按目标主题渲染（避免闪烁/默认跟随系统）；
-    // 同时写入 mock 登录 token，使受 requiresAuth 守卫的页面直接渲染而非跳登录。
+    // 预置 localStorage.theme，让应用初始就按目标主题渲染（避免闪烁/默认跟随系统）。
     await ctx.addInitScript((t) => {
       try {
         localStorage.setItem("theme", t);
-        localStorage.setItem("social-practice-auth-token", "mock-token");
       } catch (e) {}
     }, theme);
+    // 登录态与角色改用 cookie（按主机名共享、跨端口），种 mock token + superadmin 角色，
+    // 使受 requiresAuth / roles 守卫的 admin、superadmin 页面直接渲染而非被拦截。
+    await ctx.addCookies([
+      { name: "social-practice-auth-token", value: "mock-token", domain: "localhost", path: "/" },
+      { name: "social-practice-role", value: "superadmin", domain: "localhost", path: "/" },
+    ]);
 
     const page = await ctx.newPage();
     const pageErrors = [];
@@ -265,12 +284,30 @@ for (const device of DEVICES) {
     page.on("console", (m) => { if (m.type() === "error") pageErrors.push("console:" + m.text().slice(0, 160)); });
 
     for (const [app, url, label] of ROUTES) {
+      if (ONLY_APPS && !ONLY_APPS.has(app)) continue;
       const entry = { app, label, url, theme, device: device.name, ok: true, errors: [] };
       try {
-        await page.goto(url, { waitUntil: "networkidle", timeout: 20000 });
+        // 仅 portal 需等网络空闲（3D 地图异步加载 GeoJSON/纹理）；其余应用在 dev 下有 HMR
+        // 常驻 WebSocket，networkidle 永不触发会白等到超时，改用 domcontentloaded + 固定 settle。
+        const waitMode = app === "portal" ? "networkidle" : "domcontentloaded";
+        await page.goto(url, { waitUntil: waitMode, timeout: 20000 });
         await page.waitForTimeout(900); // 等异步 mock 数据(delay 200-500ms)与过渡完成。
         const diag = await page.evaluate(diagnose);
         Object.assign(entry, diag);
+        // 控制台壳把主内容放进内部滚动容器（overflow 隐藏），整页截图默认只到首屏；
+        // 截图前临时放开高度/overflow，让文档回到自然流，fullPage 才能拍全下方内容。诊断已在此前完成。
+        if (app === "admin" || app === "superadmin") {
+          await page.evaluate(() => {
+            const flat = (sel, extra) => {
+              const el = document.querySelector(sel);
+              if (el) Object.assign(el.style, { height: "auto", overflow: "visible" }, extra);
+            };
+            flat(".console");
+            flat(".console__body");
+            flat(".console__main");
+          });
+          await page.waitForTimeout(150);
+        }
         const safe = `${app}__${label}__${device.name}__${theme}`.replace(/[^\w\u4e00-\u9fa5]+/g, "_");
         const shot = path.join(OUT, safe + ".png");
         await page.screenshot({ path: shot, fullPage: true });

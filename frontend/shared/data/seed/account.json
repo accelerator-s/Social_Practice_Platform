@@ -8,6 +8,7 @@
     "college": "电子信息与电气工程学院",
     "grade": "2021 级",
     "emailVerified": true,
+    "role": "superadmin",
     "avatarColor": "#007b23",
     "bio": "热爱社会实践，参与过多次乡村振兴与红色教育项目。",
     "joinedAt": "2023-09-01"

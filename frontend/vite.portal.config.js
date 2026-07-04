@@ -13,6 +13,7 @@ export default defineConfig(
     proxy: {
       "/unauth": { target: "http://localhost:5174", changeOrigin: true },
       "/admin": { target: "http://localhost:5175", changeOrigin: true },
+      "/superadmin": { target: "http://localhost:5176", changeOrigin: true },
     },
   })
 );

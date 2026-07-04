@@ -1,25 +1,11 @@
 <!-- 项目审核列表：待审与已审项目，按状态筛选，点击进入详情审核。
      数据读本地 seed。 -->
 <template>
-  <div class="prl">
-    <PaperBackdrop />
-    <AdminHeader />
-    <main class="prl__main">
+  <div class="prl__main">
       <HeadingSeparator :caption="$t('admin.projectReview.caption')" />
       <h1 class="prl__title">{{ $t("admin.projectReview.title") }}</h1>
 
-      <nav class="prl__filters" role="tablist">
-        <button
-          v-for="f in filters"
-          :key="f.value"
-          type="button"
-          class="prl__filter"
-          :class="{ 'is-active': f.value === filter }"
-          @click="filter = f.value"
-        >
-          {{ f.label }}
-        </button>
-      </nav>
+      <BaseTabs v-model="filter" :items="filters" class="prl__tabs" />
 
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
@@ -39,18 +25,16 @@
           </li>
         </ul>
       </template>
-    </main>
   </div>
 </template>
 
 <script>
 import { fetchProjectReviews } from "@shared/data/review.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
-import AdminHeader from "../../components/shell/AdminHeader.vue";
+import BaseTabs from "@shared/components/ui/BaseTabs.vue";
 import ReviewStatusTag from "../../components/shell/ReviewStatusTag.vue";
 
 const FILTERS = [
@@ -63,12 +47,11 @@ const FILTERS = [
 export default {
   name: "ProjectReviewList",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseCard,
     BaseEmpty,
     BaseLoading,
-    AdminHeader,
+    BaseTabs,
     ReviewStatusTag,
   },
   data() {
@@ -103,13 +86,7 @@ export default {
 </script>
 
 <style scoped>
-.prl {
-  position: relative;
-  min-height: 100%;
-}
 .prl__main {
-  position: relative;
-  z-index: 1;
   max-width: 52rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
@@ -119,30 +96,8 @@ export default {
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
-.prl__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+.prl__tabs {
   margin-top: 1.4rem;
-  border-bottom: 1px solid var(--border);
-}
-.prl__filter {
-  font-family: inherit;
-  font-size: 0.9rem;
-  padding: 0.5rem 0.9rem;
-  border: none;
-  background: transparent;
-  color: color-mix(in srgb, var(--ink) 70%, transparent);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
-}
-.prl__filter:hover {
-  color: var(--pencil);
-}
-.prl__filter.is-active {
-  color: var(--pencil);
-  border-bottom-color: var(--pencil);
 }
 .prl__list {
   margin-top: 1.4rem;
@@ -176,10 +131,5 @@ export default {
   font-size: 0.78rem;
   opacity: 0.55;
   margin-top: 0.5rem;
-}
-@media (prefers-reduced-motion: reduce) {
-  .prl__filter {
-    transition: none;
-  }
 }
 </style>

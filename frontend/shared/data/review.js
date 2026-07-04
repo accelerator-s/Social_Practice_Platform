@@ -44,12 +44,6 @@ export async function fetchReviewRecords() {
   return clone(reviewSeed.records);
 }
 
-/** 平台治理数据（模拟）：被标记的用户 / 内容。 */
-export async function fetchGovernance() {
-  await delay();
-  return clone(reviewSeed.governance);
-}
-
 /** 审核首页统计（模拟）。 */
 export async function fetchReviewStats() {
   await delay(200);

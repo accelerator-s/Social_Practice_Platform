@@ -5,18 +5,20 @@ import Vue from "vue";
 import zhCommon from "./zh/common.js";
 import zhPortal from "./zh/portal.js";
 import zhAdmin from "./zh/admin.js";
+import zhSuperadmin from "./zh/superadmin.js";
 import zhAuth from "./zh/auth.js";
 
 import enCommon from "./en/common.js";
 import enPortal from "./en/portal.js";
 import enAdmin from "./en/admin.js";
+import enSuperadmin from "./en/superadmin.js";
 import enAuth from "./en/auth.js";
 
 Vue.use(VueI18n);
 
 // 各域顶层键互不重叠，浅合并即可。
-const zh = { ...zhCommon, ...zhPortal, ...zhAdmin, ...zhAuth };
-const en = { ...enCommon, ...enPortal, ...enAdmin, ...enAuth };
+const zh = { ...zhCommon, ...zhPortal, ...zhAdmin, ...zhSuperadmin, ...zhAuth };
+const en = { ...enCommon, ...enPortal, ...enAdmin, ...enSuperadmin, ...enAuth };
 
 export const SUPPORTED_LOCALES = ["zh", "en"];
 export const DEFAULT_LOCALE = "zh";

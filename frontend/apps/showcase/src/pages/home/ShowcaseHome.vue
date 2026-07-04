@@ -13,6 +13,7 @@
         </p>
       </header>
 
+      <AuthSection />
       <ButtonsSection />
       <CardsSection />
       <TagsSection />
@@ -30,6 +31,7 @@
 import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import ShowcaseNav from "../../components/gallery/ShowcaseNav.vue";
+import AuthSection from "../../components/gallery/AuthSection.vue";
 import ButtonsSection from "../../components/gallery/ButtonsSection.vue";
 import CardsSection from "../../components/gallery/CardsSection.vue";
 import TagsSection from "../../components/gallery/TagsSection.vue";
@@ -46,6 +48,7 @@ export default {
     PaperBackdrop,
     HeadingSeparator,
     ShowcaseNav,
+    AuthSection,
     ButtonsSection,
     CardsSection,
     TagsSection,

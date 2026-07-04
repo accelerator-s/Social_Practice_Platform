@@ -29,6 +29,12 @@ export default {
       open: "Open menu",
       close: "Close menu",
     },
+    console: {
+      backToPortal: "Back to portal",
+      toAdmin: "Review console",
+      toSuperadmin: "Ops console",
+      nav: "Console navigation",
+    },
     loading: "Loading",
     pagination: {
       label: "Pagination",

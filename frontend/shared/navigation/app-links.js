@@ -4,6 +4,7 @@ const APP_BASES = {
   portal: "/",
   unauth: "/unauth/",
   admin: "/admin/",
+  superadmin: "/superadmin/",
 };
 
 function cleanPath(path = "/") {
@@ -29,6 +30,9 @@ export function goToApp(appName, path = "/") {
 const CROSS_APP = {
   portalHome: (locale) => appUrl("portal", `/${locale}`),
   login: (locale) => appUrl("unauth", `/${locale}/login`),
+  adminHome: (locale) => appUrl("admin", `/${locale}`),
+  superadminHome: (locale) => appUrl("superadmin", `/${locale}`),
+  forbidden: (locale) => appUrl("portal", `/${locale}/403`),
 };
 
 export function crossAppUrl(key, { locale } = {}) {

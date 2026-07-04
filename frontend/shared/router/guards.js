@@ -5,9 +5,9 @@ import { isAuthenticated } from "@shared/data/account.js";
 import { ROUTE } from "@shared/router/route-names.js";
 
 // 统一的路由前置守卫：语言校验 → 登录校验 → 角色校验。
-// getRole 可选（当前无角色数据，默认空，meta.roles 分支保持休眠，
-// 待接入角色后即生效，不臆造 seed）。
-export function registerGuards(router, { i18n, getRole = () => null } = {}) {
+// getRole 读取当前用户角色；onForbidden 可选，越权时的落点：
+// 缺省走 portal 本地 403；控制台（admin/superadmin）无本地 403，注入跨应用回落。
+export function registerGuards(router, { i18n, getRole = () => null, onForbidden } = {}) {
   router.beforeEach((to, from, next) => {
     const locale = resolveLocale(to.params.locale);
 
@@ -31,7 +31,12 @@ export function registerGuards(router, { i18n, getRole = () => null } = {}) {
     }
 
     if (to.meta.roles && !to.meta.roles.includes(getRole())) {
-      next({ name: ROUTE.portal.forbidden, params: { locale } });
+      if (onForbidden) {
+        onForbidden({ locale });
+        next(false);
+      } else {
+        next({ name: ROUTE.portal.forbidden, params: { locale } });
+      }
       return;
     }
 

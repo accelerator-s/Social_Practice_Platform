@@ -1,0 +1,19 @@
+{
+  "managedProjects": [
+    { "id": "mp-1001", "name": "延安红色教育实践", "owner": "林知行", "province": "陕西省", "status": "online" },
+    { "id": "mp-1002", "name": "湘西苗寨非遗调研", "owner": "沈牧云", "province": "湖南省", "status": "online" },
+    { "id": "mp-1003", "name": "黄河滩区生态观测", "owner": "周予安", "province": "山东省", "status": "online" },
+    { "id": "mp-1004", "name": "川西高原支教行动", "owner": "陈未央", "province": "四川省", "status": "offline" },
+    { "id": "mp-1005", "name": "闽南侨乡口述史采集", "owner": "叶知秋", "province": "福建省", "status": "online" },
+    { "id": "mp-1006", "name": "皖南古村落测绘", "owner": "顾行之", "province": "安徽省", "status": "online" }
+  ],
+  "mapProvinces": [
+    { "province": "陕西省", "count": 3, "shown": true },
+    { "province": "湖南省", "count": 2, "shown": true },
+    { "province": "山东省", "count": 2, "shown": true },
+    { "province": "四川省", "count": 4, "shown": true },
+    { "province": "福建省", "count": 1, "shown": false },
+    { "province": "安徽省", "count": 2, "shown": true },
+    { "province": "贵州省", "count": 1, "shown": false }
+  ]
+}

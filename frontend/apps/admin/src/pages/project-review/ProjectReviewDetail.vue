@@ -2,10 +2,7 @@
      四部分作为一个整体审核，任一部分不合格即整体驳回，驳回须填意见。
      裁决只改内存，刷新后还原。 -->
 <template>
-  <div class="prd">
-    <PaperBackdrop />
-    <AdminHeader />
-    <main class="prd__main">
+  <div class="prd__main">
       <router-link class="prd__back" :to="$loc({ name: $routes.admin.projects.list })">
         {{ $t("admin.projectReviewDetail.back") }}
       </router-link>
@@ -74,7 +71,6 @@
         </section>
         <p v-else class="prd__done">{{ $t("admin.projectReviewDetail.done", { status: statusLabel }) }}</p>
       </template>
-    </main>
 
     <BaseDialog :open="showResult" :title="resultTitle" size="sm" @close="onResultClose">
       {{ resultBody }}
@@ -87,14 +83,12 @@
 
 <script>
 import { fetchProjectReview, submitReviewDecision } from "@shared/data/review.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BaseTextarea from "@shared/components/ui/form/BaseTextarea.vue";
-import AdminHeader from "../../components/shell/AdminHeader.vue";
 import ReviewStatusTag from "../../components/shell/ReviewStatusTag.vue";
 
 const STATUS_LABEL_KEYS = { approved: "statusApproved", rejected: "statusRejected" };
@@ -102,14 +96,12 @@ const STATUS_LABEL_KEYS = { approved: "statusApproved", rejected: "statusRejecte
 export default {
   name: "ProjectReviewDetail",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseButton,
     BaseDialog,
     BaseEmpty,
     BaseLoading,
     BaseTextarea,
-    AdminHeader,
     ReviewStatusTag,
   },
   data() {
@@ -168,13 +160,7 @@ export default {
 </script>
 
 <style scoped>
-.prd {
-  position: relative;
-  min-height: 100%;
-}
 .prd__main {
-  position: relative;
-  z-index: 1;
   max-width: 44rem;
   margin: 0 auto;
   padding: 2rem 2rem 4rem;

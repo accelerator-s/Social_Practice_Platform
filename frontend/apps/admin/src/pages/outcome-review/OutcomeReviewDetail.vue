@@ -1,10 +1,7 @@
 <!-- 成果审核详情：预览、说明、关联项目，以及审核意见与裁决。
      裁决只改内存，刷新后还原。 -->
 <template>
-  <div class="ord">
-    <PaperBackdrop />
-    <AdminHeader />
-    <main class="ord__main">
+  <div class="ord__main">
       <router-link class="ord__back" :to="$loc({ name: $routes.admin.outcomes.list })">
         {{ $t("admin.outcomeReviewDetail.back") }}
       </router-link>
@@ -64,7 +61,6 @@
         </section>
         <p v-else class="ord__done">{{ $t("admin.outcomeReviewDetail.done", { status: statusLabel }) }}</p>
       </template>
-    </main>
 
     <BaseDialog :open="showResult" :title="resultTitle" size="sm" @close="onResultClose">
       {{ resultBody }}
@@ -77,14 +73,12 @@
 
 <script>
 import { fetchOutcomeReview, submitReviewDecision } from "@shared/data/review.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BaseTextarea from "@shared/components/ui/form/BaseTextarea.vue";
-import AdminHeader from "../../components/shell/AdminHeader.vue";
 import ReviewStatusTag from "../../components/shell/ReviewStatusTag.vue";
 
 const STATUS_LABEL_KEYS = { approved: "statusApproved", rejected: "statusRejected" };
@@ -92,14 +86,12 @@ const STATUS_LABEL_KEYS = { approved: "statusApproved", rejected: "statusRejecte
 export default {
   name: "OutcomeReviewDetail",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseButton,
     BaseDialog,
     BaseEmpty,
     BaseLoading,
     BaseTextarea,
-    AdminHeader,
     ReviewStatusTag,
   },
   data() {
@@ -163,13 +155,7 @@ export default {
 </script>
 
 <style scoped>
-.ord {
-  position: relative;
-  min-height: 100%;
-}
 .ord__main {
-  position: relative;
-  z-index: 1;
   max-width: 44rem;
   margin: 0 auto;
   padding: 2rem 2rem 4rem;

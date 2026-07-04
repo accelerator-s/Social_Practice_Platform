@@ -1,10 +1,7 @@
 <!-- 审核首页：待审项目、待审成果、已审历史与数量统计概览。
      数据读本地 seed，审核动作仅改内存，刷新后还原。 -->
 <template>
-  <div class="rv-dash">
-    <PaperBackdrop />
-    <AdminHeader />
-    <main class="rv-dash__main">
+  <div class="rv-dash__main">
       <HeadingSeparator :caption="$t('admin.dashboard.caption')" />
       <h1 class="rv-dash__title">{{ $t("admin.dashboard.title") }}</h1>
       <p class="rv-dash__note">
@@ -74,7 +71,6 @@
           </ul>
         </section>
       </template>
-    </main>
   </div>
 </template>
 
@@ -84,25 +80,21 @@ import {
   fetchProjectReviews,
   fetchOutcomeReviews,
 } from "@shared/data/review.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
-import AdminHeader from "../../components/shell/AdminHeader.vue";
 import ReviewStatusTag from "../../components/shell/ReviewStatusTag.vue";
 
 export default {
   name: "ReviewDashboard",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseCard,
     BaseGrid,
     BaseEmpty,
     BaseLoading,
-    AdminHeader,
     ReviewStatusTag,
   },
   data() {
@@ -149,13 +141,7 @@ export default {
 </script>
 
 <style scoped>
-.rv-dash {
-  position: relative;
-  min-height: 100%;
-}
 .rv-dash__main {
-  position: relative;
-  z-index: 1;
   max-width: 56rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;

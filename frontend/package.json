@@ -9,14 +9,17 @@
     "dev:portal": "vite --config vite.portal.config.js",
     "dev:unauth": "vite --config vite.unauth.config.js",
     "dev:admin": "vite --config vite.admin.config.js",
+    "dev:superadmin": "vite --config vite.superadmin.config.js",
     "dev:showcase": "vite --config vite.showcase.config.js",
-    "build": "npm run build:portal && npm run build:unauth && npm run build:admin",
+    "build": "npm run build:portal && npm run build:unauth && npm run build:admin && npm run build:superadmin",
     "build:portal": "vite build --config vite.portal.config.js",
     "build:unauth": "vite build --config vite.unauth.config.js",
     "build:admin": "vite build --config vite.admin.config.js",
+    "build:superadmin": "vite build --config vite.superadmin.config.js",
     "preview:portal": "vite preview --config vite.portal.config.js",
     "preview:unauth": "vite preview --config vite.unauth.config.js",
     "preview:admin": "vite preview --config vite.admin.config.js",
+    "preview:superadmin": "vite preview --config vite.superadmin.config.js",
     "preview:showcase": "vite preview --config vite.showcase.config.js"
   },
   "dependencies": {

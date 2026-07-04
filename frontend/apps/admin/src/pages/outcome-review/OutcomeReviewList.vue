@@ -1,25 +1,11 @@
 <!-- 成果审核列表（模拟）—— 待审 / 已审成果，按状态筛选。点击进入详情审核。
      读本地 seed，不连后端。 -->
 <template>
-  <div class="orl">
-    <PaperBackdrop />
-    <AdminHeader />
-    <main class="orl__main">
+  <div class="orl__main">
       <HeadingSeparator :caption="$t('admin.outcomeReview.caption')" />
       <h1 class="orl__title">{{ $t("admin.outcomeReview.title") }}</h1>
 
-      <nav class="orl__filters" role="tablist">
-        <button
-          v-for="f in filters"
-          :key="f.value"
-          type="button"
-          class="orl__filter"
-          :class="{ 'is-active': f.value === filter }"
-          @click="filter = f.value"
-        >
-          {{ f.label }}
-        </button>
-      </nav>
+      <BaseTabs v-model="filter" :items="filters" class="orl__tabs" />
 
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
@@ -45,19 +31,17 @@
           </BaseCard>
         </BaseGrid>
       </template>
-    </main>
   </div>
 </template>
 
 <script>
 import { fetchOutcomeReviews } from "@shared/data/review.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
-import AdminHeader from "../../components/shell/AdminHeader.vue";
+import BaseTabs from "@shared/components/ui/BaseTabs.vue";
 import ReviewStatusTag from "../../components/shell/ReviewStatusTag.vue";
 
 const FILTERS = [
@@ -70,13 +54,12 @@ const FILTERS = [
 export default {
   name: "OutcomeReviewList",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseCard,
     BaseGrid,
     BaseEmpty,
     BaseLoading,
-    AdminHeader,
+    BaseTabs,
     ReviewStatusTag,
   },
   data() {
@@ -114,13 +97,7 @@ export default {
 </script>
 
 <style scoped>
-.orl {
-  position: relative;
-  min-height: 100%;
-}
 .orl__main {
-  position: relative;
-  z-index: 1;
   max-width: 56rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
@@ -130,31 +107,9 @@ export default {
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
-.orl__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+.orl__tabs {
   margin-top: 1.4rem;
   margin-bottom: 1.6rem;
-  border-bottom: 1px solid var(--border);
-}
-.orl__filter {
-  font-family: inherit;
-  font-size: 0.9rem;
-  padding: 0.5rem 0.9rem;
-  border: none;
-  background: transparent;
-  color: color-mix(in srgb, var(--ink) 70%, transparent);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
-}
-.orl__filter:hover {
-  color: var(--pencil);
-}
-.orl__filter.is-active {
-  color: var(--pencil);
-  border-bottom-color: var(--pencil);
 }
 .orl__cover {
   height: 9rem;
@@ -180,10 +135,5 @@ export default {
   font-size: 0.8rem;
   opacity: 0.6;
   margin-top: 0.4rem;
-}
-@media (prefers-reduced-motion: reduce) {
-  .orl__filter {
-    transition: none;
-  }
 }
 </style>

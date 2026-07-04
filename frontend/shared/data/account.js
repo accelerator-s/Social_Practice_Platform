@@ -8,10 +8,18 @@ function delay(ms = 400) {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AUTH_TOKEN_KEY = "social-practice-auth-token";
 const ACCOUNT_EMAIL_KEY = "social-practice-account-email";
+// 角色覆盖：默认取种子里的 role，showcase 可写此键在本地切换身份以验证控制台门禁。
+const ROLE_KEY = "social-practice-role";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
+// 身份态用 cookie 而非 localStorage：cookie 按主机名（忽略端口）共享，
+// 各应用独立 dev server（不同端口）与生产同域都能读到同一份登录态与角色。
+// path=/ 让 /admin/、/superadmin/ 等前缀都可见。
 function readStorage(key) {
   try {
-    return window.localStorage.getItem(key);
+    const prefix = `${encodeURIComponent(key)}=`;
+    const hit = document.cookie.split("; ").find((c) => c.startsWith(prefix));
+    return hit ? decodeURIComponent(hit.slice(prefix.length)) : "";
   } catch (e) {
     return "";
   }
@@ -19,13 +27,15 @@ function readStorage(key) {
 
 function writeStorage(key, value) {
   try {
-    window.localStorage.setItem(key, value);
+    document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(
+      value
+    )}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
   } catch (e) {}
 }
 
 function removeStorage(key) {
   try {
-    window.localStorage.removeItem(key);
+    document.cookie = `${encodeURIComponent(key)}=; path=/; max-age=0; SameSite=Lax`;
   } catch (e) {}
 }
 
@@ -34,12 +44,28 @@ function currentUser() {
   return {
     ...accountSeed.user,
     email,
+    role: getRole(),
     emailVerified: email === accountSeed.user.email ? accountSeed.user.emailVerified : true,
   };
 }
 
 export function isAuthenticated() {
   return !!readStorage(AUTH_TOKEN_KEY);
+}
+
+export function getRole() {
+  return readStorage(ROLE_KEY) || accountSeed.user.role || null;
+}
+
+export function setRole(role) {
+  if (role) writeStorage(ROLE_KEY, role);
+  else removeStorage(ROLE_KEY);
+}
+
+// 供 showcase 直接设置登录态：on=true 写占位 token，on=false 清除。
+export function setAuthToken(on) {
+  if (on) writeStorage(AUTH_TOKEN_KEY, "mock-token");
+  else removeStorage(AUTH_TOKEN_KEY);
 }
 
 export async function fetchCurrentUser() {

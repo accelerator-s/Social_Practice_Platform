@@ -1,25 +1,11 @@
 <!-- 审核记录（模拟）—— 已完成的项目 / 成果审核历史，按类型筛选。只读展示。
      读本地 seed，不连后端。 -->
 <template>
-  <div class="rec">
-    <PaperBackdrop />
-    <AdminHeader />
-    <main class="rec__main">
+  <div class="rec__main">
       <HeadingSeparator :caption="$t('admin.records.caption')" />
       <h1 class="rec__title">{{ $t("admin.records.title") }}</h1>
 
-      <nav class="rec__filters" role="tablist">
-        <button
-          v-for="f in filters"
-          :key="f.value"
-          type="button"
-          class="rec__filter"
-          :class="{ 'is-active': f.value === filter }"
-          @click="filter = f.value"
-        >
-          {{ f.label }}
-        </button>
-      </nav>
+      <BaseTabs v-model="filter" :items="filters" class="rec__tabs" />
 
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
@@ -42,17 +28,15 @@
           </li>
         </ul>
       </template>
-    </main>
   </div>
 </template>
 
 <script>
 import { fetchReviewRecords } from "@shared/data/review.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
-import AdminHeader from "../../components/shell/AdminHeader.vue";
+import BaseTabs from "@shared/components/ui/BaseTabs.vue";
 import ReviewStatusTag from "../../components/shell/ReviewStatusTag.vue";
 
 const FILTERS = [
@@ -65,11 +49,10 @@ const KIND_LABEL_KEYS = { project: "kindProject", outcome: "kindOutcome" };
 export default {
   name: "ReviewRecords",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
     BaseEmpty,
     BaseLoading,
-    AdminHeader,
+    BaseTabs,
     ReviewStatusTag,
   },
   data() {
@@ -105,13 +88,7 @@ export default {
 </script>
 
 <style scoped>
-.rec {
-  position: relative;
-  min-height: 100%;
-}
 .rec__main {
-  position: relative;
-  z-index: 1;
   max-width: 52rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
@@ -121,30 +98,8 @@ export default {
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
-.rec__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+.rec__tabs {
   margin-top: 1.4rem;
-  border-bottom: 1px solid var(--border);
-}
-.rec__filter {
-  font-family: inherit;
-  font-size: 0.9rem;
-  padding: 0.5rem 0.9rem;
-  border: none;
-  background: transparent;
-  color: color-mix(in srgb, var(--ink) 70%, transparent);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
-}
-.rec__filter:hover {
-  color: var(--pencil);
-}
-.rec__filter.is-active {
-  color: var(--pencil);
-  border-bottom-color: var(--pencil);
 }
 .rec__list {
   margin-top: 1.4rem;
@@ -196,10 +151,5 @@ export default {
 .rec__at {
   margin-top: 0.2rem;
   opacity: 0.8;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rec__filter {
-    transition: none;
-  }
 }
 </style>

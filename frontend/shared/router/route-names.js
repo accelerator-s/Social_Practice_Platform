@@ -43,8 +43,23 @@ export const ROUTE = {
       list: "admin.outcomes.list",
       detail: "admin.outcomes.detail",
     },
-    governance: "admin.governance",
     records: "admin.records",
+    manage: {
+      projects: "admin.manage.projects",
+    },
+    mapConfig: "admin.mapConfig",
+  },
+  superadmin: {
+    dashboard: "superadmin.dashboard",
+    users: {
+      list: "superadmin.users.list",
+      detail: "superadmin.users.detail",
+    },
+    governance: "superadmin.governance",
+    monitoring: "superadmin.monitoring",
+    alerts: "superadmin.alerts",
+    audit: "superadmin.audit",
+    stats: "superadmin.stats",
   },
   showcase: {
     home: "showcase.home",

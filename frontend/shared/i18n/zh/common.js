@@ -29,6 +29,12 @@ export default {
       open: "打开菜单",
       close: "关闭菜单",
     },
+    console: {
+      backToPortal: "返回平台首页",
+      toAdmin: "审核后台",
+      toSuperadmin: "运维控制台",
+      nav: "控制台导航",
+    },
     loading: "加载中",
     pagination: {
       label: "分页",

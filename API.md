@@ -2,7 +2,9 @@
 
 路由名唯一来源是 `frontend/shared/router/route-names.js` 的 `ROUTE` 常量，命名为 `命名空间.资源.动作`。
 
-URL 结构统一为 **`{应用部署前缀}/:locale/{页面路径}`**：语言段 `:locale` 永远紧跟在各应用自己的 base 之后。portal 的 base 是 `/`，所以语言段是整条 URL 的首段（`/:locale/...`）；unauth、admin 的 base 分别是 `/unauth/`、`/admin/`，语言段排在该前缀之后（`/unauth/:locale/...`、`/admin/:locale/...`）。
+URL 结构统一为 **`{应用部署前缀}/:locale/{页面路径}`**：语言段 `:locale` 永远紧跟在各应用自己的 base 之后。portal 的 base 是 `/`，所以语言段是整条 URL 的首段（`/:locale/...`）；unauth、admin、superadmin 的 base 分别是 `/unauth/`、`/admin/`、`/superadmin/`，语言段排在该前缀之后（`/unauth/:locale/...`、`/admin/:locale/...`、`/superadmin/:locale/...`）。
+
+管理端分两层：普通管理员在 admin 应用（业务侧：审核、项目管理、地图配置），超级管理员额外可进独立的 superadmin 运维控制台（用户治理、监控告警、审计统计）。admin 路由要求角色 `admin` 或 `superadmin`，superadmin 路由要求角色 `superadmin`；角色门禁只做前端体验层，真正强制在后端。
 
 `:locale` 取值为 ASCII（当前 `zh` / `en`，默认 `zh`），由 `guards.js` 校验，非法值（如 `fr`）在同名路由内被改写为默认语言。下表路径中的 `:locale` 代入 `zh` 或 `en` 即为实际地址（如 `/zh/projects`、`/en/projects`、`/admin/en/records`）。重定向与跨应用跳转都跟随用户当前/记住的语言，不写死 `zh`。
 
@@ -13,6 +15,7 @@ URL 结构统一为 **`{应用部署前缀}/:locale/{页面路径}`**：语言�
 | portal | `frontend/dist/portal` | `/` | `http://localhost:5173` |
 | unauth | `frontend/dist/unauth` | `/unauth/` | `http://localhost:5174` |
 | admin | `frontend/dist/admin` | `/admin/` | `http://localhost:5175` |
+| superadmin | `frontend/dist/superadmin` | `/superadmin/` | `http://localhost:5176` |
 
 ## Portal
 
@@ -57,9 +60,29 @@ URL 结构统一为 **`{应用部署前缀}/:locale/{页面路径}`**：语言�
 | GET | `/admin/:locale/reviews/projects/:projectId` | `admin.projects.detail` | 项目审核详情 |
 | GET | `/admin/:locale/reviews/outcomes` | `admin.outcomes.list` | 成果审核列表 |
 | GET | `/admin/:locale/reviews/outcomes/:outcomeId` | `admin.outcomes.detail` | 成果审核详情 |
-| GET | `/admin/:locale/governance` | `admin.governance` | 平台治理 |
 | GET | `/admin/:locale/records` | `admin.records` | 审核记录 |
+| GET | `/admin/:locale/manage/projects` | `admin.manage.projects` | 项目管理 |
+| GET | `/admin/:locale/map-config` | `admin.mapConfig` | 首页地图配置 |
 | GET | `/admin/*` | - | 重定向到 `/admin/:locale`（偏好语言） |
+
+admin 全部业务路由标 `meta.requiresAuth` 且 `roles: ["admin", "superadmin"]`；未登录跨应用跳登录页，角色不符由守卫跨应用回落到 portal 的 `/:locale/403`。
+
+## Superadmin
+
+超级管理员专属运维控制台，全部路由 `meta.requiresAuth` 且 `roles: ["superadmin"]`。
+
+| 方法 | 路由 | 路由名 | 页面 |
+| --- | --- | --- | --- |
+| GET | `/superadmin/` | - | 重定向到 `/superadmin/:locale`（偏好语言） |
+| GET | `/superadmin/:locale` | `superadmin.dashboard` | 运维总览 |
+| GET | `/superadmin/:locale/users` | `superadmin.users.list` | 用户管理列表 |
+| GET | `/superadmin/:locale/users/:userId` | `superadmin.users.detail` | 用户详情 |
+| GET | `/superadmin/:locale/governance` | `superadmin.governance` | 行为异常检测 |
+| GET | `/superadmin/:locale/monitoring` | `superadmin.monitoring` | 流量监控 |
+| GET | `/superadmin/:locale/alerts` | `superadmin.alerts` | 告警中心 |
+| GET | `/superadmin/:locale/audit` | `superadmin.audit` | 操作日志 |
+| GET | `/superadmin/:locale/stats` | `superadmin.stats` | 运行统计 |
+| GET | `/superadmin/*` | - | 重定向到 `/superadmin/:locale`（偏好语言） |
 
 ## 参数
 
@@ -69,13 +92,16 @@ URL 结构统一为 **`{应用部署前缀}/:locale/{页面路径}`**：语言�
 | `:projectId` | 项目的业务 ID。 |
 | `:resultId` | 公开成果的业务 ID。 |
 | `:outcomeId` | 待审核成果的业务 ID。 |
+| `:userId` | 运维控制台里用户的业务 ID。 |
 
 ## 跨应用跳转
 
-跨包跳转由 `frontend/shared/navigation/app-links.js` 的 `crossAppUrl` / `goToAppRoute` 生成，只传逻辑目标 + 当前语言，`:locale` 随跳转保留（代入 `zh` 即 `/unauth/zh/login`、`/zh`，英文环境即 `/unauth/en/login`、`/en`）。目前只有两个跨应用目标：`portalHome` 与 `login`。
+跨包跳转由 `frontend/shared/navigation/app-links.js` 的 `crossAppUrl` / `goToAppRoute` 生成，只传逻辑目标 + 当前语言，`:locale` 随跳转保留（代入 `zh` 即 `/unauth/zh/login`、`/zh`，英文环境即 `/unauth/en/login`、`/en`）。
 
 | 来源动作 | 逻辑目标 | 目标路径 |
 | --- | --- | --- |
-| portal 退出登录 | `login` | `/unauth/:locale/login` |
-| unauth 登录成功 | `portalHome` | `/:locale` |
-| admin 返回平台首页 | `portalHome` | `/:locale` |
+| portal / 控制台退出登录 | `login` | `/unauth/:locale/login` |
+| unauth 登录成功、控制台返回平台首页 | `portalHome` | `/:locale` |
+| 超级管理员切到 admin 控制台 | `adminHome` | `/admin/:locale` |
+| 超级管理员切到 superadmin 控制台 | `superadminHome` | `/superadmin/:locale` |
+| 角色不符被门禁拦截 | `forbidden` | `/:locale/403` |
