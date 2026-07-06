@@ -1,149 +1,67 @@
-# 交我实践，知行山海 · 社会实践平台（前端）
+# 交我实践，知行山海 · 社会实践平台
 
-社会实践平台的前端用 Vue 2 + Vite 构建，按使用场景拆成应用入口：
+面向上海交通大学社会实践的交互式平台。
 
-- **portal** — 面向公众与普通学生：3D 中国地图首页、项目库、项目详情、成果库、活动报名、用户中心、通知中心、我的项目、项目管理、四步项目编辑、招募、成员、成果管理。只有 portal 加载 Three.js 3D 地图。
-- **unauth** — 独立账号入口包：登录、注册、找回密码，部署在 `/unauth/` 前缀下。
-- **admin** — 面向普通管理员：审核首页、项目审核、成果审核、审核记录、项目管理、首页地图配置，部署在 `/admin/` 前缀下。
-- **superadmin** — 面向超级管理员的独立运维控制台：运维总览、用户管理、行为异常检测、流量监控、告警中心、操作日志、运行统计，部署在 `/superadmin/` 前缀下。
-- **showcase** — 仅本地开发使用：组件画廊与各角色/状态的总览，含一处身份/角色调节以验证控制台门禁，不参与正式构建。
+## 项目性质
 
-管理端分两层：普通管理员（角色 `admin`）只进 admin；超级管理员（角色 `superadmin`）在 admin 之外还能进 superadmin，并可在两个控制台之间切换。两个控制台改用「顶栏 + 左侧分组选项卡」的壳布局，角色门禁只做前端体验层，真正强制在后端。
+- 面向公众与学生的社会实践门户：3D 中国地图首页、项目库、项目详情、公开成果库、活动报名。
+- 面向项目参与者的工作台：我的项目、项目管理、四步项目编辑、招募与成员、成果管理。
+- 面向管理者的两级控制台：普通管理员负责审核与运营，超级管理员额外负责用户治理、监控告警与审计统计。
+- 页面文案支持中英双语，默认中文；路由统一挂在 `/:locale/...` 下。
 
-应用共用 `shared/` 下的视觉、UI 组件、主题、数据层与图标。除 portal 外的应用不加载 Three.js，但用相同的纸面/墨绿/手绘风格保持一致。
+## 组成
 
-页面文案支持中英双语，字典在 `shared/i18n/{zh,en}/` 下按域拆分。顶部导航有语言切换按钮（随亮暗主题适配），选择的语言存入 `localStorage`，默认中文。路由统一挂在 `/:locale/...` 结构下，语言段用 ASCII（当前为 `zh` / `en`）。
+仓库分前后端两部分，各自独立构建、独立部署：
 
-## 环境要求
+- **`frontend/`** — 浏览器侧代码，Vue 2 + Vite，按使用场景拆成 portal / unauth / admin / superadmin 四个正式应用（外加仅本地开发用的 showcase）。只有 portal 加载 Three.js 3D 地图。详见 `frontend/README.md`。
+- **`backend/`** — 服务端，Java 21 + Spring Boot 4.0.7 + Maven Wrapper 3.9.16 + MySQL 8.4 LTS，提供接口、鉴权与持久化。详见 `backend/README.md`。
+- **`API.md`** — 前端路由与应用入口的接口约定，是前后端对齐路径与前缀的依据。
 
-- Node.js 18+（已在 Node 22 / npm 10 验证）
-- 现代浏览器（portal 的 3D 地图需要 WebGL）
+## 技术栈
 
-## 安装依赖
-
-```bash
-cd frontend
-npm install
-```
-
-## 启动方式
-
-```bash
-npm run dev:portal      # http://localhost:5173/zh
-npm run dev:unauth      # http://localhost:5174/unauth/zh/login
-npm run dev:admin       # http://localhost:5175/admin/zh
-npm run dev:superadmin         # http://localhost:5176/superadmin/zh
-npm run dev:showcase    # http://localhost:5177/
-```
-
-`npm run dev` 等同于 `npm run dev:portal`。
-
-页面路由统一挂在 `/:locale/...` 下，语言段用 ASCII（`zh` / `en`，默认 `zh`）。各入口根路径（portal 的 `/`、`/unauth/`、`/admin/`、`/superadmin/`）都会重定向到带语言段的首页，语言取 `localStorage` 中记住的偏好、缺省为 `zh`：例如首次访问 `/` → `/zh`，`/unauth/` → `/unauth/zh/login`；切到英文后再访问则落到 `/en`、`/unauth/en/login`。非法语言段（如 `/fr/...`）由守卫在同名路由内改写为默认语言。
-
-`showcase` 把调试用的两类视图集中在一处，顶部可在两页之间切换，也能随时切换亮/暗主题：
-
-- **组件画廊**（`/`）：一张长页，把全部共享 UI 组件和它们的各种状态集中罗列出来，方便一次性检阅外观。
-- **场景预演**（`/scenarios`）：复用项目面板，可在负责人 / 队员身份之间切换，并可把预览约束到 360 / 390 / 768 / 1024 / 1440px 等视口宽度检查布局。
-
-组件画廊里另有一处「Auth & Roles」调节：在未登录 / 普通用户 / 普通管理员 / 超级管理员之间切换当前身份（写本地登录态与角色覆盖），再打开 admin / superadmin 控制台即可验证登录与角色门禁。
-
-```bash
-npm run dev:showcase    # http://localhost:5177/
-```
-
-showcase 只在本地开发使用，不进入正式构建。
-
-## 构建与预览
-
-每个正式应用单独构建到 `dist/<应用名>`：
-
-```bash
-npm run build:portal     # 输出到 dist/portal
-npm run build:unauth     # 输出到 dist/unauth
-npm run build:admin      # 输出到 dist/admin
-npm run build:superadmin        # 输出到 dist/superadmin
-
-npm run build            # 一次构建正式应用：portal + unauth + admin + superadmin（不含 showcase）
-```
-
-预览已构建的产物（Vite 静态预览服务器，无需 Nginx）：
-
-```bash
-npm run preview:portal
-npm run preview:unauth
-npm run preview:admin
-npm run preview:superadmin
-```
-
-正式三应用的预览端口与其开发端口一致：portal 为 5173，unauth 为 5174，admin 为 5175；superadmin 的预览端口为 4176（开发端口 5176 让位给正式连续段）。unauth、admin、superadmin 的预览访问路径仍带 `/unauth/`、`/admin/`、`/superadmin/` 前缀。showcase 仅本地开发，预览端口为 4177。
-
-## 部署方式
-
-正式应用各自构建为独立目录，在部署层（如 Nginx / 网关）按路径前缀挂载到同一域名：
-
-- `/` → `dist/portal`
-- `/unauth/` → `dist/unauth`
-- `/admin/` → `dist/admin`
-- `/superadmin/` → `dist/superadmin`
-
-四个入口是独立构建产物，不共享入口脚本。部署层按路径前缀把它们挂到同一域名下。
-
-跨包跳转由 `shared/navigation/app-links.js` 统一生成，默认同域路径为：
-
-```
-portal: /
-unauth: /unauth/
-admin: /admin/
-superadmin: /superadmin/
-```
-
-因此 build 产物默认就是同一个域名下跳转，且 `:locale` 随跳转保留（下面用 `zh` 举例，英文环境同理为 `/en/...`）：portal 的退出登录进入 `/unauth/:locale/login`，unauth 登录成功进入 `/:locale`，控制台的“返回平台首页”进入 `/:locale`，超级管理员在两个控制台之间切换进入 `/admin/:locale`、`/superadmin/:locale`，角色不符被门禁拦截时回落到 portal 的 `/:locale/403`。修改密码是 portal 内部路由 `/:locale/account/password`，不跨应用。跨包跳转只传逻辑目标（`login` / `portalHome` / `adminHome` / `superadminHome` / `forbidden`）+ 当前语言，由 `crossAppUrl` / `goToAppRoute` 生成，不写死 `/zh`。
-
-## 数据层与后端切换
-
-数据访问集中在 `shared/data/`，支持「本地 JSON / 后端 API」双模式，由环境变量切换：
-
-- **当前默认**：`VITE_USE_API=false`，直接读取 `shared/data/seed/*.json` 的演示数据。
-- **接入后端**：在 `.env` 设置
-
-  ```
-  VITE_USE_API=true
-  ```
-
-  后端在站点根目录提供接口，并按 `shared/data/schema.js` 定义的形状返回 JSON，页面与 3D 引擎无需改动。
+| 层 | 技术 |
+| --- | --- |
+| 前端 | Vue 2.6 · vue-router 3 · vue-i18n 8 · vue-meta 2 · Three.js 0.128 · GSAP 3 · Vite 4 |
+| 后端 | Java 21 · Spring Boot 4.0.7 · Maven Wrapper 3.9.16 |
+| 数据库 | MySQL 8.4 LTS |
 
 ## 目录结构
 
 ```
-frontend/
-├─ apps/
-│  ├─ portal/           # 公共页面 + 账户 + 学生功能（含 3D 地图）
-│  ├─ unauth/           # 登录 / 注册 / 找回密码
-│  ├─ admin/            # 普通管理后台：审核、项目管理、地图配置
-│  ├─ superadmin/              # 超级管理员运维控制台：用户治理、监控告警、审计统计
-│  └─ showcase/         # 组件画廊（仅本地开发）
-├─ shared/
-│  ├─ components/       # UI 组件、应用壳、导航、内容块、地图浮层等
-│  ├─ three/            # 3D 引擎（仅 portal 引用）
-│  ├─ data/             # schema + api + 各 seed JSON
-│  ├─ styles/           # 全局样式与主题变量
-│  ├─ i18n/             # 中英双语字典（zh / en，按域拆分）
-│  ├─ router/           # 路由名常量、locale 助手、守卫、导航插件
-│  ├─ resources/icons/  # SVG 图标
-│  └─ theme.js          # 亮/暗主题
-├─ build/
-│  └─ vite.shared.js          # 公共 Vite 配置工厂
-├─ public/              # 字体 / GeoJSON 省界 / 图片
-└─ vite.{portal,unauth,admin,superadmin,showcase}.config.js
+Social_Practice_Platform/
+├─ frontend/        # 前端多应用（Vue 2 + Vite）
+├─ backend/         # 后端服务（Java 21 + Spring Boot）
+├─ API.md           # 前端路由 / 接口约定
+└─ README.md        # 本文件
 ```
 
-## 代码规范
+## 部署方式
 
-- 单个源文件原则上不超过 750 行，超出按职责拆分为组件、模块或样式文件。
-- `pages/` 下只放页面目录，`components/` 下只放分类目录，同一层级不混放文件与目录。
-- 入口文件只负责组装与挂载，不承载业务逻辑。
-- 路由名唯一来源是 `shared/router/route-names.js` 的 `ROUTE` 常量（`命名空间.资源.动作`），组件里不硬编码路由名字符串；具名跳转用 `$loc` 保留当前语言，跨包跳转走 `crossAppUrl` / `goToAppRoute`。
+前后端分离部署，前端为静态产物，后端为独立服务，二者通过同域接口对接。
 
-## 技术栈
+**前端**：四个正式应用各自构建到 `frontend/dist/<应用名>`，在部署层（Nginx / 网关）按路径前缀挂到同一域名：
 
-Vue 2.6 · vue-router 3 · vue-i18n 8 · vue-meta 2 · Three.js 0.128 · GSAP 3，构建用 Vite 4 + `vite-plugin-vue2` + `vite-plugin-glsl`。
+```
+/            → dist/portal
+/unauth/     → dist/unauth
+/admin/      → dist/admin
+/superadmin/ → dist/superadmin
+```
+
+构建命令：
+
+```bash
+cd frontend
+npm install
+npm run build        # 一次构建 portal + unauth + admin + superadmin（不含 showcase）
+```
+
+**后端**：用自带的 Maven Wrapper 打包并运行，连接 MySQL 8.4：
+
+```bash
+cd backend
+./mvnw clean package
+java -jar target/*.jar
+```
+
+**前后端连接**：后端在站点根目录提供接口，返回 JSON 的形状遵循 `frontend/shared/data/schema.js`。前端默认读本地演示数据（`VITE_USE_API=false`）；接入后端时在 `frontend/.env` 设 `VITE_USE_API=true` 即可，页面无需改动。管理端角色门禁在前端只做体验层，真正的权限校验在后端强制执行。
