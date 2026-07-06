@@ -8,5 +8,8 @@ export default defineConfig(
     base: "/admin/",
     port: 5175,
     previewPort: 5175,
+    proxy: {
+      "/api": { target: "http://localhost:8080", changeOrigin: true },
+    },
   })
 );

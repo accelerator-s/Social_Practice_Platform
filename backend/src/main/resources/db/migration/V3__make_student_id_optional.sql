@@ -1,0 +1,1 @@
+alter table users modify column student_id varchar(32) null;

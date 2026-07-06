@@ -1,15 +1,15 @@
-// English (en) — unauth sign-in / register / password-reset page copy.
+// English (en) - unauth sign-in / register / password-reset page copy.
 export default {
   auth: {
     app: {
-      title: "Sign In · Social Practice Platform",
+      title: "Sign In - Social Practice Platform",
     },
     login: {
       aria: "Sign In",
       title: "Sign In",
       subtitle: "Welcome back to the Social Practice Platform",
-      accountLabel: "Account / Student ID / Email",
-      accountPlaceholder: "Enter your account / student ID / email",
+      accountLabel: "Email",
+      accountPlaceholder: "Enter your email",
       passwordLabel: "Password",
       passwordPlaceholder: "Enter your password",
       remember: "Remember me",

@@ -1,0 +1,59 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: social-practice-backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/social_practice?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true}
+    username: ${DB_USERNAME:social_practice_app}
+    password: "${DB_PASSWORD:}"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Shanghai
+  mail:
+    host: ${MAIL_HOST:smtp-mail.outlook.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: "${MAIL_PASSWORD:}"
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          ssl:
+            enable: ${MAIL_SMTP_SSL_ENABLE:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:true}
+            required: ${MAIL_SMTP_STARTTLS_REQUIRED:true}
+          connectiontimeout: ${MAIL_SMTP_CONNECTION_TIMEOUT:10000}
+          timeout: ${MAIL_SMTP_TIMEOUT:10000}
+          writetimeout: ${MAIL_SMTP_WRITE_TIMEOUT:10000}
+
+app:
+  auth:
+    token-cookie-name: social-practice-auth-token
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}
+    token-ttl: PT720H
+  bootstrap:
+    enabled: ${APP_BOOTSTRAP_ENABLED:false}
+    email: ${APP_BOOTSTRAP_EMAIL:admin@sjtu.edu.cn}
+    password: ${APP_BOOTSTRAP_PASSWORD:123456}
+    name: ${APP_BOOTSTRAP_NAME:平台管理员}
+    student-id: ${APP_BOOTSTRAP_STUDENT_ID:0000000000}
+  email:
+    verification:
+      code-ttl: ${APP_EMAIL_VERIFICATION_CODE_TTL:PT15M}
+      dev-code-response: ${APP_EMAIL_DEV_CODE_RESPONSE:false}
+    smtp:
+      enabled: ${APP_EMAIL_SMTP_ENABLED:false}
+      from: ${APP_EMAIL_FROM:${MAIL_USERNAME:}}

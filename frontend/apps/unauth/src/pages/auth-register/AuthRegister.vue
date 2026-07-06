@@ -91,7 +91,8 @@ export default {
       this.submitting = true;
       this.error = "";
       try {
-        await mockRegister(this.form);
+        const result = await mockRegister(this.form);
+        this.code = result.devVerificationCode || "";
         this.step = "verify";
       } catch (e) {
         this.error = e.message || this.$t("auth.register.failed");
@@ -103,7 +104,7 @@ export default {
       this.submitting = true;
       this.codeError = "";
       try {
-        await mockVerifyEmail(this.code);
+        await mockVerifyEmail({ email: this.form.email, code: this.code });
         this.done = true;
       } catch (e) {
         this.codeError = e.message || this.$t("auth.register.codeError");

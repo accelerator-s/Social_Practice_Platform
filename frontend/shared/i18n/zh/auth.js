@@ -1,15 +1,15 @@
-// 中文（zh）— unauth 登录 / 注册 / 找回密码页面文案。
+// 中文（zh）- unauth 登录 / 注册 / 找回密码页面文案。
 export default {
   auth: {
     app: {
-      title: "登录 · 社会实践平台",
+      title: "登录 - 社会实践平台",
     },
     login: {
       aria: "登录",
       title: "登录",
       subtitle: "欢迎回到社会实践平台",
-      accountLabel: "账号 / 学号 / 邮箱",
-      accountPlaceholder: "请输入账号 / 学号 / 邮箱",
+      accountLabel: "邮箱",
+      accountPlaceholder: "请输入邮箱",
       passwordLabel: "密码",
       passwordPlaceholder: "请输入密码",
       remember: "记住我",

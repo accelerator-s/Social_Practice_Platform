@@ -5,16 +5,39 @@ function delay(ms = 400) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const USE_API = import.meta.env.VITE_USE_API === "true";
+const API_BASE = "/api";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SJTU_EMAIL_RE = /^[^\s@]+@sjtu\.edu\.cn$/i;
 const AUTH_TOKEN_KEY = "social-practice-auth-token";
 const ACCOUNT_EMAIL_KEY = "social-practice-account-email";
-// 角色覆盖：默认取种子里的 role，showcase 可写此键在本地切换身份以验证控制台门禁。
+// Role cache is only for client-side UX gates; backend authorization uses the server session.
 const ROLE_KEY = "social-practice-role";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
-// 身份态用 cookie 而非 localStorage：cookie 按主机名（忽略端口）共享，
-// 各应用独立 dev server（不同端口）与生产同域都能读到同一份登录态与角色。
-// path=/ 让 /admin/、/superadmin/ 等前缀都可见。
+function apiPath(path) {
+  return `${API_BASE}${path}`;
+}
+
+async function http(path, options) {
+  const res = await fetch(path, {
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  if (!res.ok) {
+    let body = null;
+    try {
+      body = await res.json();
+    } catch (e) {}
+    const error = new Error((body && body.message) || `API ${res.status} ${path}`);
+    error.status = res.status;
+    error.body = body;
+    throw error;
+  }
+  return res.json();
+}
+
 function readStorage(key) {
   try {
     const prefix = `${encodeURIComponent(key)}=`;
@@ -50,11 +73,11 @@ function currentUser() {
 }
 
 export function isAuthenticated() {
-  return !!readStorage(AUTH_TOKEN_KEY);
+  return USE_API ? !!readStorage(ROLE_KEY) : !!readStorage(AUTH_TOKEN_KEY);
 }
 
 export function getRole() {
-  return readStorage(ROLE_KEY) || accountSeed.user.role || null;
+  return readStorage(ROLE_KEY) || (USE_API ? null : accountSeed.user.role || null);
 }
 
 export function setRole(role) {
@@ -62,13 +85,22 @@ export function setRole(role) {
   else removeStorage(ROLE_KEY);
 }
 
-// 供 showcase 直接设置登录态：on=true 写占位 token，on=false 清除。
 export function setAuthToken(on) {
   if (on) writeStorage(AUTH_TOKEN_KEY, "mock-token");
   else removeStorage(AUTH_TOKEN_KEY);
 }
 
 export async function fetchCurrentUser() {
+  if (USE_API) {
+    try {
+      const user = await http(apiPath("/account/me"));
+      setRole(user.role);
+      return user;
+    } catch (e) {
+      if (e.status === 401) setRole(null);
+      throw e;
+    }
+  }
   await delay();
   return currentUser();
 }
@@ -79,15 +111,32 @@ export async function fetchAccountStats() {
 }
 
 export async function mockLogin({ account, password } = {}) {
+  if (USE_API) {
+    const result = await http(apiPath("/auth/login"), {
+      method: "POST",
+      body: JSON.stringify({ account, password }),
+    });
+    if (result && result.user) setRole(result.user.role);
+    return result;
+  }
+
   await delay(600);
   if (!account || !password) {
-    throw new Error("请输入账号与密码");
+    throw new Error("请输入邮箱与密码");
   }
   writeStorage(AUTH_TOKEN_KEY, "mock-token");
   return { ok: true, token: "mock-token", user: currentUser() };
 }
 
 export async function mockLogout() {
+  if (USE_API) {
+    try {
+      return await http(apiPath("/auth/logout"), { method: "POST" });
+    } finally {
+      setRole(null);
+    }
+  }
+
   await delay(200);
   removeStorage(AUTH_TOKEN_KEY);
   return { ok: true };
@@ -123,15 +172,36 @@ export async function mockChangePassword({
   return { ok: true };
 }
 
-export async function mockRegister({ name, email, password, confirm } = {}) {
+export async function mockRegister({ name, studentId, email, password, confirm } = {}) {
+  const payload = { name, email, password, confirm };
+  if (studentId) payload.studentId = studentId;
+
+  if (USE_API) {
+    return http(apiPath("/auth/register"), {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
   await delay(600);
   if (!name || !email || !password) throw new Error("请完整填写注册信息");
   if (!EMAIL_RE.test(email)) throw new Error("邮箱格式不正确");
+  if (!SJTU_EMAIL_RE.test(email)) throw new Error("请使用上海交通大学邮箱");
   if (password !== confirm) throw new Error("两次输入的密码不一致");
-  return { ok: true, email, emailVerified: false };
+  return { ok: true, email, emailVerified: false, devVerificationCode: "123456" };
 }
 
-export async function mockVerifyEmail(code) {
+export async function mockVerifyEmail(payload) {
+  const email = typeof payload === "object" && payload ? payload.email : readStorage(ACCOUNT_EMAIL_KEY);
+  const code = typeof payload === "object" && payload ? payload.code : payload;
+
+  if (USE_API) {
+    return http(apiPath("/auth/email/verify"), {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    });
+  }
+
   await delay(500);
   if (!/^\d{6}$/.test(String(code || ""))) {
     throw new Error("请输入 6 位数字验证码");
@@ -158,3 +228,5 @@ export async function fetchUnreadCount() {
   await delay(200);
   return notificationsSeed.filter((notification) => !notification.read).length;
 }
+
+export { USE_API };
