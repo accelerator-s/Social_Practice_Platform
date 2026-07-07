@@ -2,7 +2,7 @@
 //
 // 现状：USE_API=false，直接读本地 seed JSON（demo 数据）。
 // 接后端：把 .env 里 VITE_USE_API 设为 true，后端按 schema.js 的形状
-//        在站点根目录提供 JSON 接口即可，页面与 3D 引擎无需改动。
+//        在 /api 前缀下提供 JSON 接口即可，页面与 3D 引擎无需改动。
 //
 // 管理面板写入的「地点 / 活动 / 成果」最终就是这里返回的数据。
 
@@ -13,6 +13,11 @@ import activitiesSeed from "./seed/activities.json";
 import resultsSeed from "./seed/results.json";
 
 const USE_API = import.meta.env.VITE_USE_API === "true";
+const API_BASE = "/api";
+
+function apiPath(path) {
+  return `${API_BASE}${path}`;
+}
 
 async function http(path, options) {
   const res = await fetch(path, {
@@ -25,14 +30,14 @@ async function http(path, options) {
 
 /** @returns {Promise<import('./schema.js').Location[]>} */
 export async function fetchLocations() {
-  const raw = USE_API ? await http("/locations") : locationsSeed;
+  const raw = USE_API ? await http(apiPath("/locations")) : locationsSeed;
   return raw.map(createLocation);
 }
 
 /** @param {string} id @returns {Promise<import('./schema.js').Location|null>} */
 export async function fetchLocation(id) {
   if (USE_API) {
-    const raw = await http(`/locations/${encodeURIComponent(id)}`);
+    const raw = await http(apiPath(`/locations/${encodeURIComponent(id)}`));
     return raw ? createLocation(raw) : null;
   }
   const found = locationsSeed.find((l) => l.id === id);
@@ -42,7 +47,7 @@ export async function fetchLocation(id) {
 /** @param {string} locationId @returns {Promise<import('./schema.js').Activity[]>} */
 export async function fetchActivities(locationId) {
   const raw = USE_API
-    ? await http(`/locations/${encodeURIComponent(locationId)}/activities`)
+    ? await http(apiPath(`/locations/${encodeURIComponent(locationId)}/activities`))
     : activitiesSeed.filter((a) => a.locationId === locationId);
   return raw.map(createActivity);
 }
@@ -60,7 +65,7 @@ export async function fetchAllActivities(locationIds = []) {
       const groups = await Promise.all(ids.map((id) => fetchActivities(id)));
       return groups.flat();
     }
-    const raw = await http("/activities");
+    const raw = await http(apiPath("/activities"));
     return raw.map(createActivity);
   }
   return activitiesSeed.map(createActivity);
@@ -69,7 +74,7 @@ export async function fetchAllActivities(locationIds = []) {
 /** @param {string} locationId @returns {Promise<import('./schema.js').Result[]>} */
 export async function fetchResults(locationId) {
   const raw = USE_API
-    ? await http(`/locations/${encodeURIComponent(locationId)}/results`)
+    ? await http(apiPath(`/locations/${encodeURIComponent(locationId)}/results`))
     : resultsSeed.filter((r) => r.locationId === locationId);
   return raw.map(createResult);
 }
@@ -79,7 +84,7 @@ export async function fetchResults(locationId) {
  * @returns {Promise<import('./schema.js').Result[]>}
  */
 export async function fetchAllResults() {
-  const raw = USE_API ? await http("/results") : resultsSeed;
+  const raw = USE_API ? await http(apiPath("/results")) : resultsSeed;
   return raw
     .map(createResult)
     .sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -88,7 +93,7 @@ export async function fetchAllResults() {
 /** @param {string} id @returns {Promise<import('./schema.js').Result|null>} */
 export async function fetchResult(id) {
   if (USE_API) {
-    const raw = await http(`/results/${encodeURIComponent(id)}`);
+    const raw = await http(apiPath(`/results/${encodeURIComponent(id)}`));
     return raw ? createResult(raw) : null;
   }
   const found = resultsSeed.find((r) => r.id === id);
@@ -102,7 +107,7 @@ export async function fetchResult(id) {
  */
 export async function submitRegistration(activityId, payload) {
   if (USE_API) {
-    return http(`/activities/${encodeURIComponent(activityId)}/register`, {
+    return http(apiPath(`/activities/${encodeURIComponent(activityId)}/register`), {
       method: "POST",
       body: JSON.stringify(payload),
     });

@@ -118,7 +118,7 @@ workspace/
 
 ## 待开发的模块与组件
 
-按业务域分模块，接口全部挂在 `/api` 前缀下，与前端各应用的静态路径前缀（`/`、`/admin/`、`/superadmin/`）分开。前端 `api.js` 现在直接请求根路径（`/locations`、`/results` 等），接后端时改为 `/api/...`。实体字段以 `frontend/shared/data/schema.js` 和 `frontend/shared/data/seed/*.json` 为准，响应 DTO 与之对齐。
+按业务域分模块，接口全部挂在 `/api` 前缀下，与前端各应用的静态路径前缀（`/`、`/admin/`、`/superadmin/`）分开。前端 `shared/data/api.js`、`account.js` 均已按 `/api/...` 请求，portal 的 vite dev proxy 已把 `/api` 转发到 `:8080`。实体字段以 `frontend/shared/data/schema.js` 和 `frontend/shared/data/seed/*.json` 为准，响应 DTO 与之对齐。
 
 每个模块内部一律按 controller / service / repository / domain / dto 五个文件夹组织，下面列出的类分别落到对应层。路径已定，可直接作为前后端对接契约。
 
