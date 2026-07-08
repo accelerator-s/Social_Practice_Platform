@@ -3,7 +3,8 @@
     {
       "id": "wp-3001",
       "name": "黔东南苗寨非遗调研",
-      "province": "贵州",
+      "province": "贵州省",
+      "centroid": [107.98, 26.58],
       "category": 1,
       "status": "ongoing",
       "memberRole": "owner",
@@ -30,7 +31,8 @@
     {
       "id": "wp-3002",
       "name": "井冈山红色教育实践",
-      "province": "江西",
+      "province": "江西省",
+      "centroid": [114.29, 26.75],
       "category": 0,
       "status": "completed",
       "memberRole": "member",

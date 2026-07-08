@@ -41,5 +41,10 @@ export async function saveMyProject(payload = {}) {
   if (!payload.name || !payload.summary) {
     throw new Error("请填写项目名称与简介");
   }
-  return { ok: true, id: payload.id };
+  return {
+    ok: true,
+    id: payload.id,
+    centroid: payload.centroid || null,
+    province: payload.province || "",
+  };
 }

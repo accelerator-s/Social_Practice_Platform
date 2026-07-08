@@ -28,6 +28,8 @@ java -jar target/*.jar      # 运行打好的 jar
 
 数据库连接、端口等通过 `application.yml` 与环境变量配置，敏感信息（账号、密码、密钥）不写入仓库，用环境变量或本地未纳管的配置覆盖。
 
+高德地图安全密钥存后端：设环境变量 `APP_AMAP_SECURITY_CODE`（可放 `backend/.env`）。前端 JSAPI 通过 `serviceHost` 把服务请求打到 `/api/amap/**`，由 `AmapProxyController` 追加该密钥再转发到高德，密钥不下发浏览器；该代理需登录访问。
+
 ## 目录结构
 
 按业务域分模块（package-by-feature），每个模块内部一律分 controller / service / repository / domain / dto 五个文件夹——即使某层只有一个类也建对应文件夹，让所有模块结构一致；子业务多的模块在层内再按业务细分。`support` 是跨模块的基础设施，`user` 是被多个模块共用的账号实体。基础包名 `com.sjtu` 可按实际调整。

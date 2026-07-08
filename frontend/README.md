@@ -112,6 +112,14 @@ superadmin: /superadmin/
 
   后端在站点根目录提供接口，并按 `shared/data/schema.js` 定义的形状返回 JSON，页面与 3D 引擎无需改动。
 
+## 地图密钥
+
+工作区项目地点选择用高德 Web 端 JSAPI。前端 `frontend/.env` 只配一项：
+
+- `VITE_AMAP_KEY`：Web 端 JSAPI key。会随 bundle 下发到浏览器，属公开项，防盗用靠高德控制台的**域名白名单**，不是靠隐藏；未配置时地点选择组件降级为占位提示，不影响其它页面。
+
+安全密钥（securityJsCode）**不放前端**：存后端配置，由后端代理接口在转发高德服务请求时追加 `jscode`，前端加载 JSAPI 时通过 `serviceHost` 指向该代理走代理方式，密钥不下发到浏览器。代理接口与前端 `serviceHost` 接线随地点选择组件一并实现。
+
 ## 目录结构
 
 ```

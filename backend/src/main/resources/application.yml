@@ -51,6 +51,9 @@ app:
       rate-limit-retention: ${APP_AUTH_CLEANUP_RATE_LIMIT_RETENTION:PT48H}
       expired-session-retention: ${APP_AUTH_CLEANUP_EXPIRED_SESSION_RETENTION:PT24H}
       revoked-session-retention: ${APP_AUTH_CLEANUP_REVOKED_SESSION_RETENTION:PT168H}
+  amap:
+    security-code: ${APP_AMAP_SECURITY_CODE:}
+    rest-host: ${APP_AMAP_REST_HOST:https://restapi.amap.com}
   bootstrap:
     enabled: ${APP_BOOTSTRAP_ENABLED:false}
     email: ${APP_BOOTSTRAP_EMAIL:admin@sjtu.edu.cn}

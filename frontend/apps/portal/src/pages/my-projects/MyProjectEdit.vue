@@ -49,6 +49,14 @@
             <BaseFormItem :label="$t('portal.myProjectEdit.summary')" name="summary" required for-id="edit-summary">
               <BaseTextarea id="edit-summary" v-model="form.summary" :rows="4" :invalid="invalid('summary')" />
             </BaseFormItem>
+            <BaseFormItem :label="$t('portal.myProjectEdit.location')" name="location">
+              <p class="edit__field-hint">{{ $t("portal.myProjectEdit.locationHint") }}</p>
+              <LocationPicker
+                :centroid="form.centroid"
+                :province="form.province"
+                @change="onLocationChange"
+              />
+            </BaseFormItem>
             <p v-if="saved" class="edit__ok">{{ $t("portal.myProjectEdit.saved") }}</p>
             <p v-if="error" class="edit__err">{{ error }}</p>
             <BaseButton type="submit" :loading="saving">{{ $t("portal.myProjectEdit.saveIntro") }}</BaseButton>
@@ -90,6 +98,7 @@ import { required } from "@shared/components/ui/form/validators.js";
 import MembersPanel from "../../components/my-projects/manage/MembersPanel.vue";
 import OutcomesPanel from "../../components/my-projects/manage/OutcomesPanel.vue";
 import SchedulePanel from "../../components/my-projects/manage/SchedulePanel.vue";
+import LocationPicker from "../../components/my-projects/manage/LocationPicker.vue";
 
 const STEPS = [
   { labelKey: "portal.myProjectEdit.stepIntro", value: "intro" },
@@ -112,13 +121,14 @@ export default {
     MembersPanel,
     OutcomesPanel,
     SchedulePanel,
+    LocationPicker,
   },
   data() {
     return {
       project: null,
       loading: true,
       stepIndex: 0,
-      form: { name: "", summary: "" },
+      form: { name: "", summary: "", centroid: null, province: "" },
       rules: { name: [required()], summary: [required()] },
       saving: false,
       saved: false,
@@ -146,8 +156,14 @@ export default {
       if (this.project) {
         this.form.name = this.project.name;
         this.form.summary = this.project.summary;
+        this.form.centroid = this.project.centroid || null;
+        this.form.province = this.project.province || "";
       }
       this.loading = false;
+    },
+    onLocationChange(loc) {
+      this.form.centroid = loc.centroid;
+      this.form.province = loc.province;
     },
     invalid(field) {
       return !!this.$refs.form && !!this.$refs.form.errors[field];
@@ -243,6 +259,12 @@ export default {
 }
 .edit__panel {
   margin-top: 1.6rem;
+}
+.edit__field-hint {
+  font-size: 0.8rem;
+  opacity: 0.6;
+  margin-bottom: 0.6rem;
+  line-height: 1.5;
 }
 .edit__ok {
   font-size: 0.85rem;

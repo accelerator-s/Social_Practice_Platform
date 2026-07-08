@@ -1,5 +1,5 @@
-<!-- 首页地图配置：选择在首页 3D 地图上高亮呈现的省份。
-     配置读本地 seed，展示切换与保存仅改内存，刷新后还原。 -->
+<!-- 首页地图配置：勾选要在首页 3D 地图展示的已发布项目，并策展其展示内容。
+     读本地 seed，上图与展示层编辑仅改内存，刷新后还原。 -->
 <template>
   <div class="mc__main">
     <HeadingSeparator :caption="$t('admin.mapConfig.caption')" />
@@ -9,22 +9,36 @@
     <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
     <template v-else>
-      <h2 class="mc__sec-title">{{ $t("admin.mapConfig.provincesTitle") }}</h2>
-      <BaseEmpty v-if="!provinces.length" :text="$t('admin.mapConfig.empty')" icon="alert" />
+      <div class="mc__sec-head">
+        <h2 class="mc__sec-title">{{ $t("admin.mapConfig.projectsTitle") }}</h2>
+        <span class="mc__count">{{ $t("admin.mapConfig.selectedCount", { n: onMapCount }) }}</span>
+      </div>
+
+      <BaseEmpty v-if="!projects.length" :text="$t('admin.mapConfig.empty')" icon="alert" />
       <ul v-else class="mc__list">
-        <li v-for="p in provinces" :key="p.province">
+        <li v-for="p in projects" :key="p.id">
           <BaseCard pad="md" radius="4px">
             <div class="mc__row">
               <div class="mc__id">
-                <span class="mc__name">{{ p.province }}</span>
+                <span class="mc__name">{{ p.name }}</span>
+                <span class="mc__meta">{{ p.owner }} · {{ p.province }}</span>
               </div>
-              <BaseTag :variant="p.shown ? 'surface' : 'solid'">
-                {{ p.shown ? $t("admin.mapConfig.shown") : $t("admin.mapConfig.hidden") }}
+              <BaseTag :variant="p.onHomepage ? 'surface' : 'solid'">
+                {{ p.onHomepage ? $t("admin.mapConfig.onMap") : $t("admin.mapConfig.offMap") }}
               </BaseTag>
-              <BaseButton variant="outline" size="sm" @click="p.shown = !p.shown">
-                {{ p.shown ? $t("admin.mapConfig.hide") : $t("admin.mapConfig.show") }}
+              <BaseButton variant="outline" size="sm" @click="p.onHomepage = !p.onHomepage">
+                {{ p.onHomepage ? $t("admin.mapConfig.removeFromMap") : $t("admin.mapConfig.addToMap") }}
+              </BaseButton>
+              <BaseButton variant="outline" size="sm" @click="toggleExpand(p.id)">
+                {{ expanded.includes(p.id) ? $t("admin.mapConfig.collapse") : $t("admin.mapConfig.expand") }}
               </BaseButton>
             </div>
+
+            <ProjectDisplayEditor
+              v-if="expanded.includes(p.id)"
+              :project="p"
+              @change="p.display = $event"
+            />
           </BaseCard>
         </li>
       </ul>
@@ -44,7 +58,7 @@
 </template>
 
 <script>
-import { fetchMapProvinces } from "@shared/data/admin.js";
+import { fetchPublishedProjects, saveProjectConfig } from "@shared/data/admin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -52,6 +66,7 @@ import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
+import ProjectDisplayEditor from "../../components/map-config/ProjectDisplayEditor.vue";
 
 export default {
   name: "MapConfig",
@@ -63,9 +78,15 @@ export default {
     BaseDialog,
     BaseEmpty,
     BaseLoading,
+    ProjectDisplayEditor,
   },
   data() {
-    return { provinces: [], loading: true, showResult: false };
+    return { projects: [], loading: true, showResult: false, expanded: [] };
+  },
+  computed: {
+    onMapCount() {
+      return this.projects.filter((p) => p.onHomepage).length;
+    },
   },
   created() {
     this.load();
@@ -73,10 +94,18 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.provinces = await fetchMapProvinces();
+      this.projects = await fetchPublishedProjects();
       this.loading = false;
     },
-    save() {
+    toggleExpand(id) {
+      const i = this.expanded.indexOf(id);
+      if (i === -1) this.expanded.push(id);
+      else this.expanded.splice(i, 1);
+    },
+    async save() {
+      await Promise.all(
+        this.projects.map((p) => saveProjectConfig(p.id, { onHomepage: p.onHomepage, display: p.display }))
+      );
       this.showResult = true;
     },
   },
@@ -100,10 +129,20 @@ export default {
   opacity: 0.6;
   line-height: 1.6;
 }
-.mc__sec-title {
-  font-size: 1.2rem;
+.mc__sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
   margin-top: 2rem;
   margin-bottom: 1rem;
+}
+.mc__sec-title {
+  font-size: 1.2rem;
+}
+.mc__count {
+  font-size: 0.82rem;
+  opacity: 0.6;
 }
 .mc__list {
   display: flex;
@@ -119,12 +158,16 @@ export default {
 }
 .mc__id {
   display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: 0.2rem;
   margin-right: auto;
 }
 .mc__name {
   font-size: 1.05rem;
+}
+.mc__meta {
+  font-size: 0.78rem;
+  opacity: 0.55;
 }
 .mc__actions {
   margin-top: 1.8rem;

@@ -43,6 +43,7 @@ public class SecurityConfig {
             .requestMatchers("/api/superadmin/**").hasRole("SUPERADMIN")
             .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERADMIN")
             .requestMatchers("/api/account/**", "/api/me/**", "/api/registrations/**").authenticated()
+            .requestMatchers("/api/amap/**").authenticated()
             .anyRequest().permitAll()
         );
         http.exceptionHandling(exceptions -> exceptions

@@ -23,6 +23,7 @@
     "preview:showcase": "vite preview --config vite.showcase.config.js"
   },
   "dependencies": {
+    "@amap/amap-jsapi-loader": "^1.0.1",
     "gsap": "^3.13.0",
     "howler": "2.2.0",
     "three": "0.128.0",
