@@ -7,6 +7,7 @@ import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthProperties;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PasswordPolicyService;
+import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import com.sjtu.support.security.RateLimitService;
 import com.sjtu.support.security.TokenService;
@@ -51,12 +52,12 @@ public class AccountService {
     }
 
     public UserResponse currentUser(AuthenticatedUser currentUser) {
-        permissions.requireAuthenticated(currentUser);
+        permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_READ_SELF);
         return UserResponse.from(currentUser.user());
     }
 
     public AccountStatsResponse stats(AuthenticatedUser currentUser) {
-        permissions.requireAuthenticated(currentUser);
+        permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_READ_SELF);
         return AccountStatsResponse.empty();
     }
 
@@ -66,7 +67,7 @@ public class AccountService {
         AccountPasswordUpdateRequest request,
         HttpServletRequest servletRequest
     ) {
-        permissions.requireAuthenticated(currentUser);
+        permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_UPDATE_SELF);
         String ip = servletRequest.getRemoteAddr();
         rateLimits.checkPasswordChangeAllowed(ip, currentUser.id());
 

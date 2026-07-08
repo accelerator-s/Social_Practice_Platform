@@ -11,18 +11,18 @@ public final class PermissionCatalog {
 
     public static List<String> forRole(Role role) {
         List<String> permissions = new ArrayList<>();
-        permissions.add("account:read:self");
-        permissions.add("account:update:self");
-        permissions.add("registration:create");
-        permissions.add("registration:read:self");
+        permissions.add(PermissionKeys.ACCOUNT_READ_SELF);
+        permissions.add(PermissionKeys.ACCOUNT_UPDATE_SELF);
+        permissions.add(PermissionKeys.REGISTRATION_CREATE);
+        permissions.add(PermissionKeys.REGISTRATION_READ_SELF);
 
         if (role == Role.ADMIN || role == Role.SUPERADMIN) {
-            permissions.add("admin:access");
-            permissions.add("account:read:any");
+            permissions.add(PermissionKeys.ADMIN_ACCESS);
+            permissions.add(PermissionKeys.ACCOUNT_READ_ANY);
         }
         if (role == Role.SUPERADMIN) {
-            permissions.add("superadmin:access");
-            permissions.add("admin:manage");
+            permissions.add(PermissionKeys.SUPERADMIN_ACCESS);
+            permissions.add(PermissionKeys.ADMIN_MANAGE);
         }
         return List.copyOf(permissions);
     }

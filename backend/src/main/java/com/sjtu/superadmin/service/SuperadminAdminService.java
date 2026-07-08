@@ -2,6 +2,7 @@ package com.sjtu.superadmin.service;
 
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
+import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
@@ -26,7 +27,7 @@ public class SuperadminAdminService {
 
     @Transactional(readOnly = true)
     public List<UserResponse> listAdmins(AuthenticatedUser currentUser) {
-        permissions.requireSuperadmin(currentUser);
+        permissions.requirePermission(currentUser, PermissionKeys.ADMIN_MANAGE);
         return users.findByRoleOrderByIdAsc(Role.ADMIN)
             .stream()
             .map(UserResponse::from)
@@ -35,7 +36,7 @@ public class SuperadminAdminService {
 
     @Transactional
     public UserResponse promoteAdmin(AuthenticatedUser currentUser, Long userId) {
-        permissions.requireSuperadmin(currentUser);
+        permissions.requirePermission(currentUser, PermissionKeys.ADMIN_MANAGE);
         User user = findUser(userId);
         if (user.getRole() == Role.SUPERADMIN) {
             throw new BusinessException(HttpStatus.CONFLICT, "USER_IS_SUPERADMIN", "\u8be5\u7528\u6237\u5df2\u662f\u8d85\u7ea7\u7ba1\u7406\u5458");
@@ -54,7 +55,7 @@ public class SuperadminAdminService {
 
     @Transactional
     public UserResponse revokeAdmin(AuthenticatedUser currentUser, Long userId) {
-        permissions.requireSuperadmin(currentUser);
+        permissions.requirePermission(currentUser, PermissionKeys.ADMIN_MANAGE);
         User user = findUser(userId);
         if (user.getRole() == Role.SUPERADMIN) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "CANNOT_REVOKE_SUPERADMIN", "\u4e0d\u80fd\u64a4\u9500\u8d85\u7ea7\u7ba1\u7406\u5458");
