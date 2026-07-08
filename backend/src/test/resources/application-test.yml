@@ -12,5 +12,11 @@ spring:
     open-in-view: false
 
 app:
+  auth:
+    cleanup:
+      enabled: false
   bootstrap:
     enabled: false
+  email:
+    smtp:
+      enabled: false

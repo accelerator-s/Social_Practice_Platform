@@ -1,7 +1,9 @@
 package com.sjtu.user.dto;
 
+import com.sjtu.support.security.PermissionCatalog;
 import com.sjtu.user.domain.User;
 import java.time.LocalDate;
+import java.util.List;
 
 public record UserResponse(
     Long id,
@@ -13,7 +15,8 @@ public record UserResponse(
     boolean emailVerified,
     String avatarColor,
     String bio,
-    LocalDate joinedAt
+    LocalDate joinedAt,
+    List<String> permissions
 ) {
     public static UserResponse from(User user) {
         return new UserResponse(
@@ -26,7 +29,8 @@ public record UserResponse(
             user.isEmailVerified(),
             user.getAvatarColor(),
             user.getBio(),
-            user.getJoinedAt()
+            user.getJoinedAt(),
+            PermissionCatalog.forRole(user.getRole())
         );
     }
 }

@@ -1,10 +1,12 @@
 package com.sjtu.support.security;
 
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -16,6 +18,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -36,15 +39,26 @@ public class SecurityConfig {
                 "/api/auth/login",
                 "/api/auth/logout"
             ).permitAll()
-            .requestMatchers(HttpMethod.GET, "/api/account/me").authenticated()
+            .requestMatchers(HttpMethod.GET, "/api/locations/**", "/api/activities/**", "/api/results/**").permitAll()
+            .requestMatchers("/api/superadmin/**").hasRole("SUPERADMIN")
+            .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERADMIN")
+            .requestMatchers("/api/account/**", "/api/me/**", "/api/registrations/**").authenticated()
             .anyRequest().permitAll()
         );
-        http.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint((request, response, ex) -> {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write("{\"error\":\"UNAUTHORIZED\",\"message\":\"请先登录\"}");
-        }));
+        http.exceptionHandling(exceptions -> exceptions
+            .authenticationEntryPoint((request, response, ex) -> writeError(
+                response,
+                HttpServletResponse.SC_UNAUTHORIZED,
+                "UNAUTHORIZED",
+                "\u8bf7\u5148\u767b\u5f55"
+            ))
+            .accessDeniedHandler((request, response, ex) -> writeError(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                "FORBIDDEN",
+                "\u6743\u9650\u4e0d\u8db3"
+            ))
+        );
         http.addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
@@ -57,5 +71,17 @@ public class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    private static void writeError(
+        HttpServletResponse response,
+        int status,
+        String error,
+        String message
+    ) throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"error\":\"" + error + "\",\"message\":\"" + message + "\"}");
     }
 }

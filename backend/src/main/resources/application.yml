@@ -44,11 +44,18 @@ app:
     token-cookie-name: social-practice-auth-token
     cookie-secure: ${AUTH_COOKIE_SECURE:false}
     token-ttl: PT720H
+    cleanup:
+      enabled: ${APP_AUTH_CLEANUP_ENABLED:true}
+      fixed-delay: ${APP_AUTH_CLEANUP_FIXED_DELAY:PT1H}
+      verification-code-retention: ${APP_AUTH_CLEANUP_VERIFICATION_CODE_RETENTION:PT24H}
+      rate-limit-retention: ${APP_AUTH_CLEANUP_RATE_LIMIT_RETENTION:PT48H}
+      expired-session-retention: ${APP_AUTH_CLEANUP_EXPIRED_SESSION_RETENTION:PT24H}
+      revoked-session-retention: ${APP_AUTH_CLEANUP_REVOKED_SESSION_RETENTION:PT168H}
   bootstrap:
     enabled: ${APP_BOOTSTRAP_ENABLED:false}
     email: ${APP_BOOTSTRAP_EMAIL:admin@sjtu.edu.cn}
     password: ${APP_BOOTSTRAP_PASSWORD:123456}
-    name: ${APP_BOOTSTRAP_NAME:平台管理员}
+    name: ${APP_BOOTSTRAP_NAME:Platform Admin}
     student-id: ${APP_BOOTSTRAP_STUDENT_ID:0000000000}
   email:
     verification:
@@ -57,3 +64,43 @@ app:
     smtp:
       enabled: ${APP_EMAIL_SMTP_ENABLED:false}
       from: ${APP_EMAIL_FROM:${MAIL_USERNAME:}}
+  security:
+    password:
+      min-length: ${APP_SECURITY_PASSWORD_MIN_LENGTH:8}
+      max-length: ${APP_SECURITY_PASSWORD_MAX_LENGTH:72}
+    rate-limit:
+      register:
+        ip:
+          max-attempts: ${APP_RATE_LIMIT_REGISTER_IP_MAX_ATTEMPTS:5}
+          window: ${APP_RATE_LIMIT_REGISTER_IP_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_REGISTER_IP_LOCK_DURATION:PT10M}
+        email:
+          max-attempts: ${APP_RATE_LIMIT_REGISTER_EMAIL_MAX_ATTEMPTS:3}
+          window: ${APP_RATE_LIMIT_REGISTER_EMAIL_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_REGISTER_EMAIL_LOCK_DURATION:PT10M}
+      email-verification:
+        send-ip:
+          max-attempts: ${APP_RATE_LIMIT_EMAIL_SEND_IP_MAX_ATTEMPTS:10}
+          window: ${APP_RATE_LIMIT_EMAIL_SEND_IP_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_EMAIL_SEND_IP_LOCK_DURATION:PT10M}
+        send-email:
+          max-attempts: ${APP_RATE_LIMIT_EMAIL_SEND_EMAIL_MAX_ATTEMPTS:3}
+          window: ${APP_RATE_LIMIT_EMAIL_SEND_EMAIL_WINDOW:PT1H}
+          lock-duration: ${APP_RATE_LIMIT_EMAIL_SEND_EMAIL_LOCK_DURATION:PT1H}
+        verify-ip:
+          max-attempts: ${APP_RATE_LIMIT_EMAIL_VERIFY_IP_MAX_ATTEMPTS:20}
+          window: ${APP_RATE_LIMIT_EMAIL_VERIFY_IP_WINDOW:PT15M}
+          lock-duration: ${APP_RATE_LIMIT_EMAIL_VERIFY_IP_LOCK_DURATION:PT15M}
+        verify-email:
+          max-attempts: ${APP_RATE_LIMIT_EMAIL_VERIFY_EMAIL_MAX_ATTEMPTS:5}
+          window: ${APP_RATE_LIMIT_EMAIL_VERIFY_EMAIL_WINDOW:PT15M}
+          lock-duration: ${APP_RATE_LIMIT_EMAIL_VERIFY_EMAIL_LOCK_DURATION:PT15M}
+    login-protection:
+      ip:
+        max-attempts: ${APP_LOGIN_PROTECTION_IP_MAX_ATTEMPTS:30}
+        window: ${APP_LOGIN_PROTECTION_IP_WINDOW:PT15M}
+        lock-duration: ${APP_LOGIN_PROTECTION_IP_LOCK_DURATION:PT15M}
+      email:
+        max-attempts: ${APP_LOGIN_PROTECTION_EMAIL_MAX_ATTEMPTS:5}
+        window: ${APP_LOGIN_PROTECTION_EMAIL_WINDOW:PT15M}
+        lock-duration: ${APP_LOGIN_PROTECTION_EMAIL_LOCK_DURATION:PT15M}

@@ -155,8 +155,6 @@ workspace/
 | --- | --- | --- |
 | GET | `/api/account/me` | 当前用户 |
 | GET | `/api/account/stats` | 账户统计 |
-| POST | `/api/account/email/code` | 发送换邮箱验证码 |
-| PUT | `/api/account/email` | 换绑邮箱 |
 | PUT | `/api/account/password` | 修改密码 |
 
 ### 通知 notification（portal，需登录）

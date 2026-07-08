@@ -69,6 +69,22 @@ public class TokenService {
         });
     }
 
+    @Transactional
+    public void revokeUserSessions(Long userId) {
+        if (userId == null) return;
+        sessions.revokeActiveSessionsByUserId(userId, Instant.now());
+    }
+
+    @Transactional
+    public void revokeOtherUserSessions(Long userId, String currentToken) {
+        if (userId == null) return;
+        if (currentToken == null || currentToken.isBlank()) {
+            revokeUserSessions(userId);
+            return;
+        }
+        sessions.revokeOtherActiveSessionsByUserId(userId, hash(currentToken), Instant.now());
+    }
+
     public String hash(String token) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

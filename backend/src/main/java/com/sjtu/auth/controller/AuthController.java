@@ -3,6 +3,8 @@ package com.sjtu.auth.controller;
 import com.sjtu.auth.dto.LoginRequest;
 import com.sjtu.auth.dto.LoginResponse;
 import com.sjtu.auth.dto.OkResponse;
+import com.sjtu.auth.dto.PasswordResetCodeRequest;
+import com.sjtu.auth.dto.PasswordResetRequest;
 import com.sjtu.auth.dto.RegisterRequest;
 import com.sjtu.auth.dto.RegisterResponse;
 import com.sjtu.auth.dto.VerifyEmailRequest;
@@ -35,8 +37,27 @@ public class AuthController {
     }
 
     @PostMapping("/email/verify")
-    public VerifyEmailResponse verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        return authService.verifyEmail(request);
+    public VerifyEmailResponse verifyEmail(
+        @Valid @RequestBody VerifyEmailRequest request,
+        HttpServletRequest servletRequest
+    ) {
+        return authService.verifyEmail(request, servletRequest);
+    }
+
+    @PostMapping("/password/reset-request")
+    public OkResponse requestPasswordReset(
+        @Valid @RequestBody PasswordResetCodeRequest request,
+        HttpServletRequest servletRequest
+    ) {
+        return authService.requestPasswordReset(request, servletRequest);
+    }
+
+    @PostMapping("/password/reset")
+    public OkResponse resetPassword(
+        @Valid @RequestBody PasswordResetRequest request,
+        HttpServletRequest servletRequest
+    ) {
+        return authService.resetPassword(request, servletRequest);
     }
 
     @PostMapping("/login")

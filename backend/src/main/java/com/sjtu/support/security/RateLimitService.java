@@ -1,0 +1,186 @@
+package com.sjtu.support.security;
+
+import com.sjtu.support.config.EmailVerificationRateLimitProperties;
+import com.sjtu.support.config.LoginProtectionProperties;
+import com.sjtu.support.config.RateLimitRule;
+import com.sjtu.support.config.RegisterRateLimitProperties;
+import com.sjtu.support.exception.BusinessException;
+import java.time.Instant;
+import java.util.Locale;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class RateLimitService {
+
+    private final RegisterRateLimitProperties registerLimits;
+    private final EmailVerificationRateLimitProperties emailVerificationLimits;
+    private final LoginProtectionProperties loginLimits;
+    private final SecurityRateLimitRepository limits;
+    private final SecurityAuditLogger auditLogger;
+
+    public RateLimitService(
+        RegisterRateLimitProperties registerLimits,
+        EmailVerificationRateLimitProperties emailVerificationLimits,
+        LoginProtectionProperties loginLimits,
+        SecurityRateLimitRepository limits,
+        SecurityAuditLogger auditLogger
+    ) {
+        this.registerLimits = registerLimits;
+        this.emailVerificationLimits = emailVerificationLimits;
+        this.loginLimits = loginLimits;
+        this.limits = limits;
+        this.auditLogger = auditLogger;
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkRegisterAllowed(String ip, String email) {
+        hitOrThrow("register:ip:" + normalizeIp(ip), registerLimits.ip(), "REGISTER_RATE_LIMITED", "\u6ce8\u518c\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "ip");
+        hitOrThrow("register:email:" + normalize(email), registerLimits.email(), "REGISTER_RATE_LIMITED", "\u6ce8\u518c\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "email");
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkVerificationEmailSendAllowed(String ip, String email) {
+        hitOrThrow("email-send:ip:" + normalizeIp(ip), emailVerificationLimits.sendIp(), "EMAIL_VERIFICATION_RATE_LIMITED", "\u9a8c\u8bc1\u7801\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "ip");
+        hitOrThrow("email-send:email:" + normalize(email), emailVerificationLimits.sendEmail(), "EMAIL_VERIFICATION_RATE_LIMITED", "\u9a8c\u8bc1\u7801\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "email");
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkVerificationAttemptAllowed(String ip, String email) {
+        hitOrThrow("email-verify:ip:" + normalizeIp(ip), emailVerificationLimits.verifyIp(), "EMAIL_VERIFICATION_RATE_LIMITED", "\u9a8c\u8bc1\u7801\u5c1d\u8bd5\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "ip");
+        hitOrThrow("email-verify:email:" + normalize(email), emailVerificationLimits.verifyEmail(), "EMAIL_VERIFICATION_RATE_LIMITED", "\u9a8c\u8bc1\u7801\u5c1d\u8bd5\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "email");
+    }
+
+    @Transactional(readOnly = true)
+    public void checkLoginAllowed(String ip, String account) {
+        ensureNotLocked("login:ip:" + normalizeIp(ip), "LOGIN_RATE_LIMITED", "\u767b\u5f55\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
+        ensureNotLocked("login:email:" + normalize(account), "LOGIN_RATE_LIMITED", "\u767b\u5f55\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordLoginFailure(String ip, String account) {
+        recordFailure("login:ip:" + normalizeIp(ip), loginLimits.ip());
+        recordFailure("login:email:" + normalize(account), loginLimits.email());
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void clearLoginFailures(String account) {
+        limits.deleteByRateKey("login:email:" + normalize(account));
+    }
+
+    @Transactional(readOnly = true)
+    public void checkPasswordChangeAllowed(String ip, Long userId) {
+        ensureNotLocked("password-change:ip:" + normalizeIp(ip), "PASSWORD_CHANGE_RATE_LIMITED", "\u5bc6\u7801\u6821\u9a8c\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
+        ensureNotLocked("password-change:user:" + userId, "PASSWORD_CHANGE_RATE_LIMITED", "\u5bc6\u7801\u6821\u9a8c\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordPasswordChangeFailure(String ip, Long userId) {
+        recordFailure("password-change:ip:" + normalizeIp(ip), loginLimits.ip());
+        recordFailure("password-change:user:" + userId, loginLimits.email());
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void clearPasswordChangeFailures(String ip, Long userId) {
+        limits.deleteByRateKey("password-change:ip:" + normalizeIp(ip));
+        limits.deleteByRateKey("password-change:user:" + userId);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void clearVerificationAttempts(String ip, String email) {
+        limits.deleteByRateKey("email-verify:ip:" + normalizeIp(ip));
+        limits.deleteByRateKey("email-verify:email:" + normalize(email));
+    }
+
+    private void hitOrThrow(
+        String key,
+        RateLimitRule rule,
+        String error,
+        String message,
+        String ip,
+        String keyType
+    ) {
+        Instant now = Instant.now();
+        SecurityRateLimit limit = limits.findByRateKeyForUpdate(key).orElseGet(() -> newLimit(key, now));
+        if (isLocked(limit, now)) {
+            auditLogger.requestLimited(error, keyType, ip);
+            throw tooManyRequests(error, message);
+        }
+
+        if (isExpired(limit, rule, now)) {
+            limit.setRequestCount(1);
+            limit.setWindowStartedAt(now);
+            limit.setLockedUntil(null);
+            limits.save(limit);
+            return;
+        }
+
+        if (limit.getRequestCount() >= rule.maxAttempts()) {
+            limit.setLockedUntil(now.plus(rule.lockDuration()));
+            limits.save(limit);
+            auditLogger.requestLimited(error, keyType, ip);
+            throw tooManyRequests(error, message);
+        }
+
+        limit.setRequestCount(limit.getRequestCount() + 1);
+        limits.save(limit);
+    }
+
+    private void recordFailure(String key, RateLimitRule rule) {
+        Instant now = Instant.now();
+        SecurityRateLimit limit = limits.findByRateKeyForUpdate(key).orElseGet(() -> newLimit(key, now));
+        if (isLocked(limit, now)) return;
+
+        if (isExpired(limit, rule, now)) {
+            limit.setRequestCount(1);
+            limit.setWindowStartedAt(now);
+            limit.setLockedUntil(null);
+        } else {
+            limit.setRequestCount(limit.getRequestCount() + 1);
+        }
+
+        if (limit.getRequestCount() >= rule.maxAttempts()) {
+            limit.setLockedUntil(now.plus(rule.lockDuration()));
+        }
+        limits.save(limit);
+    }
+
+    private void ensureNotLocked(String key, String error, String message) {
+        Instant now = Instant.now();
+        limits.findByRateKey(key)
+            .filter(limit -> isLocked(limit, now))
+            .ifPresent(limit -> { throw tooManyRequests(error, message); });
+    }
+
+    private SecurityRateLimit newLimit(String key, Instant now) {
+        SecurityRateLimit limit = new SecurityRateLimit();
+        limit.setRateKey(key);
+        limit.setRequestCount(0);
+        limit.setWindowStartedAt(now);
+        return limit;
+    }
+
+    private boolean isExpired(SecurityRateLimit limit, RateLimitRule rule, Instant now) {
+        return limit.getWindowStartedAt().plus(rule.window()).isBefore(now);
+    }
+
+    private boolean isLocked(SecurityRateLimit limit, Instant now) {
+        return limit.getLockedUntil() != null && limit.getLockedUntil().isAfter(now);
+    }
+
+    private BusinessException tooManyRequests(String error, String message) {
+        return new BusinessException(HttpStatus.TOO_MANY_REQUESTS, error, message);
+    }
+
+    private String normalize(String value) {
+        if (value == null || value.isBlank()) return "blank";
+        return value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String normalizeIp(String value) {
+        if (value == null || value.isBlank()) return "unknown";
+        return value.trim().toLowerCase(Locale.ROOT);
+    }
+}

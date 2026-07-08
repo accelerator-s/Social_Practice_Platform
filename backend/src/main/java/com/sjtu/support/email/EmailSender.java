@@ -19,6 +19,26 @@ public class EmailSender {
     }
 
     public void sendRegisterVerificationCode(String to, String code, Duration ttl) {
+        sendCode(
+            "\u793e\u4f1a\u5b9e\u8df5\u5e73\u53f0\u90ae\u7bb1\u9a8c\u8bc1\u7801",
+            "\u4f60\u7684\u793e\u4f1a\u5b9e\u8df5\u5e73\u53f0\u90ae\u7bb1\u9a8c\u8bc1\u7801\u662f\uff1a",
+            to,
+            code,
+            ttl
+        );
+    }
+
+    public void sendPasswordResetCode(String to, String code, Duration ttl) {
+        sendCode(
+            "\u793e\u4f1a\u5b9e\u8df5\u5e73\u53f0\u5bc6\u7801\u91cd\u7f6e\u9a8c\u8bc1\u7801",
+            "\u4f60\u7684\u793e\u4f1a\u5b9e\u8df5\u5e73\u53f0\u5bc6\u7801\u91cd\u7f6e\u9a8c\u8bc1\u7801\u662f\uff1a",
+            to,
+            code,
+            ttl
+        );
+    }
+
+    private void sendCode(String subject, String prefix, String recipient, String code, Duration ttl) {
         if (!properties.enabled()) return;
         if (isBlank(properties.from())) {
             throw new EmailSendException("Email sender address is not configured");
@@ -26,10 +46,11 @@ public class EmailSender {
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(properties.from());
-        message.setTo(to);
-        message.setSubject("社会实践平台邮箱验证码");
-        message.setText("你的社会实践平台邮箱验证码是：" + code + "\n\n" +
-            "验证码有效期为 " + ttl.toMinutes() + " 分钟。若非本人操作，请忽略此邮件。");
+        message.setTo(recipient);
+        message.setSubject(subject);
+        message.setText(prefix + code + "\n\n" +
+            "\u9a8c\u8bc1\u7801\u6709\u6548\u671f\u4e3a " + ttl.toMinutes() +
+            " \u5206\u949f\u3002\u82e5\u975e\u672c\u4eba\u64cd\u4f5c\uff0c\u8bf7\u5ffd\u7565\u6b64\u90ae\u4ef6\u3002");
         try {
             mailSender.send(message);
         } catch (MailException e) {

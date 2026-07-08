@@ -19,7 +19,7 @@ public record RegisterRequest(
     String email,
 
     @NotBlank(message = "请输入密码")
-    @Size(min = 6, max = 72, message = "密码长度需为 6 到 72 位")
+    @Size(max = 72, message = "密码不能超过 72 位")
     String password,
 
     @NotBlank(message = "请确认密码")

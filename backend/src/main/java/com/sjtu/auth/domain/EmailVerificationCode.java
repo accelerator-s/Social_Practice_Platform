@@ -14,6 +14,7 @@ import java.time.Instant;
 public class EmailVerificationCode {
 
     public static final String PURPOSE_REGISTER = "REGISTER";
+    public static final String PURPOSE_PASSWORD_RESET = "PASSWORD_RESET";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

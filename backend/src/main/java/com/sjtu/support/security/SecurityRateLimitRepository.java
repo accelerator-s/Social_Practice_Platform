@@ -1,0 +1,24 @@
+package com.sjtu.support.security;
+
+import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface SecurityRateLimitRepository extends JpaRepository<SecurityRateLimit, Long> {
+
+    Optional<SecurityRateLimit> findByRateKey(String rateKey);
+
+    void deleteByRateKey(String rateKey);
+
+    long deleteByUpdatedAtBeforeAndLockedUntilIsNull(Instant updatedAtCutoff);
+
+    long deleteByUpdatedAtBeforeAndLockedUntilBefore(Instant updatedAtCutoff, Instant lockedUntilCutoff);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from SecurityRateLimit r where r.rateKey = :rateKey")
+    Optional<SecurityRateLimit> findByRateKeyForUpdate(@Param("rateKey") String rateKey);
+}

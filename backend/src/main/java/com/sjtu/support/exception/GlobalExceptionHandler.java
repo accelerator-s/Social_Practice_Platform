@@ -24,8 +24,8 @@ public class GlobalExceptionHandler {
             .getFieldErrors()
             .stream()
             .map(error -> error.getDefaultMessage())
-            .collect(Collectors.joining("；"));
-        if (message.isBlank()) message = "请求参数不完整";
+            .collect(Collectors.joining("; "));
+        if (message.isBlank()) message = "\u8bf7\u6c42\u53c2\u6570\u4e0d\u5b8c\u6574";
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
             .body(new ErrorResponse("VALIDATION_FAILED", message));
