@@ -1,7 +1,6 @@
 package com.sjtu.support.security;
 
 import com.sjtu.support.exception.BusinessException;
-import com.sjtu.user.domain.Role;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -60,10 +59,6 @@ public class PermissionService {
 
     public boolean isSuperadmin(AuthenticatedUser currentUser) {
         return hasPermission(currentUser, PermissionKeys.SUPERADMIN_ACCESS);
-    }
-
-    public boolean hasRole(AuthenticatedUser currentUser, Role role) {
-        return currentUser != null && currentUser.user().getRole() == role;
     }
 
     private BusinessException forbidden() {

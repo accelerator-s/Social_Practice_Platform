@@ -2,7 +2,8 @@
 //
 // 现状：USE_API=false，直接读本地 seed JSON（demo 数据）。
 // 接后端：把 .env 里 VITE_USE_API 设为 true，后端按 schema.js 的形状
-//        在 /api 前缀下提供 JSON 接口即可，页面与 3D 引擎无需改动。
+//        在 /api 前缀下提供 JSON 接口即可，页面无需改动。
+//        首页 3D 地图使用 /api/public/map/**，项目库/详情等业务页使用登录后接口。
 //
 // 管理面板写入的「地点 / 活动 / 成果」最终就是这里返回的数据。
 
@@ -31,6 +32,12 @@ async function http(path, options) {
 /** @returns {Promise<import('./schema.js').Location[]>} */
 export async function fetchLocations() {
   const raw = USE_API ? await http(apiPath("/locations")) : locationsSeed;
+  return raw.map(createLocation);
+}
+
+/** @returns {Promise<import('./schema.js').Location[]>} */
+export async function fetchPublicMapLocations() {
+  const raw = USE_API ? await http(apiPath("/public/map/locations")) : locationsSeed;
   return raw.map(createLocation);
 }
 
@@ -69,6 +76,15 @@ export async function fetchAllActivities(locationIds = []) {
     return raw.map(createActivity);
   }
   return activitiesSeed.map(createActivity);
+}
+
+/**
+ * 首页地图的公开活动热度与 hover 预览数据。
+ * @returns {Promise<import('./schema.js').Activity[]>}
+ */
+export async function fetchPublicMapActivities() {
+  const raw = USE_API ? await http(apiPath("/public/map/activities")) : activitiesSeed;
+  return raw.map(createActivity);
 }
 
 /** @param {string} locationId @returns {Promise<import('./schema.js').Result[]>} */

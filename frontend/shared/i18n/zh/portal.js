@@ -50,6 +50,12 @@ export default {
     app: {
       title: "交我实践·知行山海",
     },
+    publicMap: {
+      emptyTitle: "暂无项目",
+      emptyBody: "项目发布后将在这里显示。",
+      errorTitle: "项目暂时无法加载",
+      errorBody: "请稍后重试。",
+    },
     accountCenter: {
       caption: "用户中心",
       title: "用户中心",

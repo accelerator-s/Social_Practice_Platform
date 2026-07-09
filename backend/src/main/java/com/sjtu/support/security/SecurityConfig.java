@@ -14,12 +14,17 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    private static final PathPatternRequestMatcher.Builder API = PathPatternRequestMatcher
+        .withDefaults()
+        .basePath("/api");
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -36,15 +41,17 @@ public class SecurityConfig {
                 HttpMethod.POST,
                 "/api/auth/register",
                 "/api/auth/email/verify",
+                "/api/auth/password/reset-request",
+                "/api/auth/password/reset",
                 "/api/auth/login",
                 "/api/auth/logout"
             ).permitAll()
-            .requestMatchers(HttpMethod.GET, "/api/locations/**", "/api/activities/**", "/api/results/**").permitAll()
-            .requestMatchers("/api/superadmin/**").hasRole("SUPERADMIN")
-            .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERADMIN")
+            .requestMatchers(API.matcher(HttpMethod.GET, "/public/map/**")).permitAll()
+            .requestMatchers("/api/superadmin/**").hasAuthority(PermissionKeys.SUPERADMIN_ACCESS)
+            .requestMatchers("/api/admin/**").hasAuthority(PermissionKeys.ADMIN_ACCESS)
             .requestMatchers("/api/account/**", "/api/me/**", "/api/registrations/**").authenticated()
             .requestMatchers("/api/amap/**").authenticated()
-            .anyRequest().permitAll()
+            .anyRequest().authenticated()
         );
         http.exceptionHandling(exceptions -> exceptions
             .authenticationEntryPoint((request, response, ex) -> writeError(

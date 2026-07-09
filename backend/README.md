@@ -170,7 +170,16 @@ workspace/
 | PATCH | `/api/notifications/{id}/read` | 标记单条已读 |
 | POST | `/api/notifications/read-all` | 全部已读 |
 
-### 公开内容 content（portal，无鉴权）
+### 首页地图 public map（portal，无鉴权）
+
+首页地图只读取公开展示所需的地点锚点与活动热度/预览数据，不承载项目库详情、成果库详情或报名写入。当前后端入口已预留，内容模块落库前返回空列表。
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| GET | `/api/public/map/locations` | 首页地图地点锚点 |
+| GET | `/api/public/map/activities` | 首页地图活动热度与 hover 预览 |
+
+### 内容 content（portal，需登录）
 
 子模块 location / activity / result / registration，各自内部再分 controller / service / repository / domain / dto。实体对齐 `schema.js` 的 `Location` / `Activity` / `Result`，`Location.province` 与 GeoJSON 省名一致。
 

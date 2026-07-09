@@ -50,6 +50,12 @@ export default {
     app: {
       title: "Practice · Mountains and Seas",
     },
+    publicMap: {
+      emptyTitle: "No projects yet",
+      emptyBody: "Published projects will appear here.",
+      errorTitle: "Projects could not load",
+      errorBody: "Please try again later.",
+    },
     accountCenter: {
       caption: "Account",
       title: "Account",

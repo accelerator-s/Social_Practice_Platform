@@ -39,7 +39,9 @@ URL 结构统一为 **`{应用部署前缀}/:locale/{页面路径}`**：语言�
 | GET | `/:locale/404` | `portal.notFound` | 404 页面 |
 | GET | `*` | - | 重定向到 `/:locale/404`（偏好语言） |
 
-标注 `meta.requiresAuth` 的路由（报名、用户中心、修改密码、通知中心、我的项目及其子路由）未登录时由守卫跨应用跳转到 unauth 登录页并保留当前语言。
+portal 只有首页地图（`/:locale`）与 403 / 404 页面公开；项目库、项目详情、成果库、报名、用户中心、通知中心、我的项目及其子路由均标注 `meta.requiresAuth`，未登录时由守卫跨应用跳转到 unauth 登录页并保留当前语言。
+
+首页地图只使用公开数据接口 `GET /api/public/map/locations` 与 `GET /api/public/map/activities`；项目库、项目详情、成果库等页面数据接口不走公开前缀，必须登录后访问。
 
 ## Unauth
 

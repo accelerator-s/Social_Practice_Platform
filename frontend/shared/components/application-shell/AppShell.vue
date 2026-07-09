@@ -11,6 +11,18 @@
       />
     </transition>
     <div class="backdrop-filter-primer" aria-hidden="true"></div>
+    <transition name="map-empty">
+      <aside v-if="showPublicMapEmpty" class="map-empty-state" aria-live="polite">
+        <h2>{{ $t("portal.publicMap.emptyTitle") }}</h2>
+        <p>{{ $t("portal.publicMap.emptyBody") }}</p>
+      </aside>
+    </transition>
+    <transition name="map-empty">
+      <aside v-if="showPublicMapError" class="map-empty-state map-empty-state--error" aria-live="polite">
+        <h2>{{ $t("portal.publicMap.errorTitle") }}</h2>
+        <p>{{ $t("portal.publicMap.errorBody") }}</p>
+      </aside>
+    </transition>
     <MapHoverPreview
       :preview="hoverPreview"
       :preview-style="hoverPreviewStyle"
@@ -49,6 +61,8 @@ export default {
       focusingLocationId: null,
       focusedRouteLocationId: null,
       theme: getTheme(),
+      mapContentVisible: false,
+      publicMapDataState: { loading: true, empty: false, error: null },
     };
   },
   async mounted() {
@@ -72,6 +86,9 @@ export default {
       }
     });
     this.experience.setHoverHandler(this.setHoverPreview);
+    this.experience.setMapDataStateHandler((state) => {
+      this.publicMapDataState = state;
+    });
     // 先把当前主题颜色给 Three（mount 内会在地图建好后应用）。
     this.experience.setTheme(readMapColors());
     this.experience.mount(this.$refs.webgl);
@@ -95,6 +112,7 @@ export default {
   beforeDestroy() {
     window.removeEventListener("resize", this.setVh);
     if (this.experience) this.experience.setHoverHandler(null);
+    if (this.experience) this.experience.setMapDataStateHandler(null);
     if (this._offTheme) this._offTheme();
   },
   watch: {
@@ -106,6 +124,31 @@ export default {
     hideMenu() {
       return !!(this.$route.meta && this.$route.meta.hideMenu);
     },
+    isMapOnlyHome() {
+      return (
+        this.$route.name === ROUTE.portal.home &&
+        this.$route.query &&
+        this.$route.query.map === "1"
+      );
+    },
+    isPublicMapOpen() {
+      return this.$route.name === ROUTE.portal.home && (this.mapContentVisible || this.isMapOnlyHome);
+    },
+    showPublicMapEmpty() {
+      return (
+        this.isPublicMapOpen &&
+        !this.publicMapDataState.loading &&
+        this.publicMapDataState.empty &&
+        !this.publicMapDataState.error
+      );
+    },
+    showPublicMapError() {
+      return (
+        this.isPublicMapOpen &&
+        !this.publicMapDataState.loading &&
+        !!this.publicMapDataState.error
+      );
+    },
   },
   methods: {
     setVh() {
@@ -116,6 +159,7 @@ export default {
     },
     handleEnterMap() {
       if (!this.experience) return;
+      this.mapContentVisible = true;
       this.experience.revealMapContent();
     },
     handleHomeIntroReady() {
@@ -136,6 +180,7 @@ export default {
       this.experience.setFaded(faded);
       const isHome = route.name === ROUTE.portal.home;
       const mapOnlyHome = isHome && route.query && route.query.map === "1";
+      this.mapContentVisible = !!mapOnlyHome;
       if (gl && (!isHome || mapOnlyHome)) {
         this.experience.revealMapContent({ animateView: !!mapOnlyHome });
       }
@@ -192,6 +237,93 @@ export default {
   backdrop-filter: blur(var(--map-panel-blur)) saturate(1.18);
   -webkit-backdrop-filter: blur(var(--map-panel-blur)) saturate(1.18);
 }
+.map-empty-state {
+  --state-accent: var(--pencil);
+  --state-background: color-mix(in srgb, var(--surface) 88%, transparent);
+  --state-border: color-mix(in srgb, var(--state-accent) 28%, transparent);
+  position: fixed;
+  top: clamp(4.9rem, 8vh, 6.2rem);
+  left: 50%;
+  z-index: 12;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.96rem 1.5rem;
+  border: 1px solid var(--state-border);
+  border-radius: 0.5rem;
+  background: var(--state-background);
+  color: var(--ink);
+  box-shadow:
+    0 0.9rem 2.2rem color-mix(in srgb, var(--shadow) 74%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 34%, transparent);
+  backdrop-filter: blur(24px) saturate(1.02);
+  -webkit-backdrop-filter: blur(24px) saturate(1.02);
+  pointer-events: none;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.map-empty-state h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.map-empty-state p {
+  margin: 0.48rem auto 0;
+  max-width: none;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ink) 76%, transparent);
+  white-space: nowrap;
+}
+.map-empty-state--error {
+  --state-accent: var(--danger);
+  --state-background: color-mix(in srgb, var(--surface) 92%, #f6ebe6);
+  --state-border: color-mix(in srgb, var(--danger) 58%, transparent);
+  color: color-mix(in srgb, var(--danger) 72%, var(--ink));
+  box-shadow:
+    0 0.95rem 2.25rem color-mix(in srgb, var(--danger) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 36%, transparent);
+}
+.map-empty-state--error h2 {
+  color: color-mix(in srgb, var(--danger) 72%, var(--ink));
+}
+.map-empty-state--error p {
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+}
+:root[data-theme="dark"] .map-empty-state {
+  --state-background: color-mix(in srgb, var(--surface) 76%, transparent);
+  --state-border: color-mix(in srgb, var(--state-accent) 34%, transparent);
+  box-shadow:
+    0 0.95rem 2.35rem rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
+}
+:root[data-theme="dark"] .map-empty-state--error {
+  --state-accent: var(--danger);
+  --state-background: color-mix(in srgb, var(--surface) 78%, #3a211d);
+  --state-border: color-mix(in srgb, var(--danger) 52%, transparent);
+  color: color-mix(in srgb, var(--danger) 74%, var(--ink));
+  box-shadow:
+    0 1rem 2.5rem rgba(0, 0, 0, 0.52),
+    0 0 1.4rem color-mix(in srgb, var(--danger) 10%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent);
+}
+:root[data-theme="dark"] .map-empty-state--error h2 {
+  color: color-mix(in srgb, var(--danger) 74%, var(--ink));
+}
+:root[data-theme="dark"] .map-empty-state--error p {
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+}
+.map-empty-enter-active,
+.map-empty-leave-active {
+  transition: opacity 0.24s, transform 0.24s;
+}
+.map-empty-enter,
+.map-empty-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -0.5rem);
+}
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.3s;
@@ -199,5 +331,21 @@ export default {
 .fade-enter,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (max-width: 48rem) {
+  .map-empty-state {
+    top: 4.75rem;
+    width: min(22rem, calc(100vw - 2rem));
+    padding: 0.92rem 1rem;
+  }
+  .map-empty-state h2,
+  .map-empty-state p {
+    white-space: normal;
+  }
+  .map-empty-state p {
+    max-width: 17rem;
+    line-height: 1.58;
+  }
 }
 </style>

@@ -31,11 +31,14 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         FilterChain filterChain
     ) throws ServletException, IOException {
         readToken(request).flatMap(tokenService::authenticate).ifPresent(user -> {
-            SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + user.user().getRole().name());
+            java.util.List<SimpleGrantedAuthority> authorities = PermissionCatalog.forRole(user.user().getRole())
+                .stream()
+                .map(SimpleGrantedAuthority::new)
+                .toList();
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 user,
                 null,
-                java.util.List.of(authority)
+                authorities
             );
             SecurityContextHolder.getContext().setAuthentication(authentication);
         });

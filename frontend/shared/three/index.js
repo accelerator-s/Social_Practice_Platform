@@ -9,7 +9,7 @@ import Sizes from "./core/Sizes.js";
 import Resources from "./core/Resources.js";
 import ChinaMap from "./World/ChinaMap.js";
 
-import { fetchAllActivities, fetchLocations } from "../data/api.js";
+import { fetchPublicMapActivities, fetchPublicMapLocations } from "../data/api.js";
 
 let instance = null;
 
@@ -28,6 +28,8 @@ class Experience {
     this._mapContentRequested = false;
     this._pendingRevealOptions = null;
     this._mapContentPromise = null;
+    this._mapDataState = { loading: true, empty: false, error: null };
+    this._onMapDataState = null;
   }
 
   /** 设置点击省份后的回调（由 App 注入 router.push）。 */
@@ -40,6 +42,22 @@ class Experience {
   setHoverHandler(fn) {
     this._onHover = typeof fn === "function" ? fn : null;
     if (this.map) this.map.onHover = (payload) => this._handleMapHover(payload);
+  }
+
+  setMapDataStateHandler(fn) {
+    this._onMapDataState = typeof fn === "function" ? fn : null;
+    this._emitMapDataState();
+  }
+
+  _setMapDataState(next) {
+    this._mapDataState = { ...this._mapDataState, ...next };
+    this._emitMapDataState();
+  }
+
+  _emitMapDataState() {
+    if (this._onMapDataState) {
+      this._onMapDataState({ ...this._mapDataState });
+    }
   }
 
   _initialMapView() {
@@ -185,11 +203,29 @@ class Experience {
     this.sizes.on("resize", () => this._resize());
     this.time.on("tick", () => this._tick());
 
-    const [locations] = await Promise.all([
-      fetchLocations(),
-      new Promise((res) => this.resources.on("ready", res)),
-    ]);
-    const activities = await fetchAllActivities(locations.map((l) => l.id));
+    this._setMapDataState({ loading: true, empty: false, error: null });
+    const resourcesReady = new Promise((res) => this.resources.on("ready", res));
+    const locationsReady = fetchPublicMapLocations();
+    await resourcesReady;
+
+    let locations = [];
+    let activities = [];
+    try {
+      locations = await locationsReady;
+      activities = await fetchPublicMapActivities();
+      this._setMapDataState({
+        loading: false,
+        empty: locations.length === 0,
+        error: null,
+      });
+    } catch (error) {
+      console.warn("[Experience] 首页地图公开数据加载失败。", error);
+      this._setMapDataState({
+        loading: false,
+        empty: false,
+        error,
+      });
+    }
     this.locations = locations;
     this.activities = activities;
 

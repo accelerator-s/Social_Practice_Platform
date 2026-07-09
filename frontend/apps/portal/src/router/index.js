@@ -18,7 +18,7 @@ const routes = [
     path: "/:locale/projects",
     name: ROUTE.portal.projects.list,
     component: () => import("../pages/project-library/ProjectLibrary.vue"),
-    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/projects/:projectId",
@@ -30,6 +30,7 @@ const routes = [
       appear: true,
       belongTo: ROUTE.portal.home,
       mapFocusParam: "projectId",
+      requiresAuth: true,
     },
   },
   {
@@ -42,6 +43,7 @@ const routes = [
       appear: true,
       belongTo: ROUTE.portal.projects.detail,
       mapFocusParam: "projectId",
+      requiresAuth: true,
     },
   },
   {
@@ -97,13 +99,13 @@ const routes = [
     path: "/:locale/results",
     name: ROUTE.portal.results.list,
     component: () => import("../pages/public-results/PublicResults.vue"),
-    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true },
+    meta: { gl: true, fadedScene: true, resetMapView: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/results/:resultId",
     name: ROUTE.portal.results.detail,
     component: () => import("../pages/public-result-detail/PublicResultDetail.vue"),
-    meta: { gl: false },
+    meta: { gl: false, requiresAuth: true },
   },
   {
     path: "/:locale/403",

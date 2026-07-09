@@ -545,6 +545,30 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void unmatchedApiPathRequiresLogin() throws Exception {
+        HttpResponse<String> response = get("/api/workspace/projects", null);
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(json(response).get("error").asText()).isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
+    void contentApiRequiresLoginOutsidePublicMap() throws Exception {
+        HttpResponse<String> response = get("/api/locations", null);
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(json(response).get("error").asText()).isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
+    void publicMapApiDoesNotRequireLogin() throws Exception {
+        HttpResponse<String> response = get("/api/public/map/locations", null);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(json(response)).isEmpty();
+    }
+
+    @Test
     void studentCannotAccessAdminPath() throws Exception {
         createUser("student@sjtu.edu.cn", null, Role.STUDENT, UserStatus.ACTIVE, true);
         String cookie = loginCookie("student@sjtu.edu.cn");
