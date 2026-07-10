@@ -86,7 +86,8 @@ export function createConfig({
         },
       },
     },
-    server: { port, host: true, proxy },
+    // strictPort：端口被占直接报错，避免 portal 被挤到 5174 与 unauth 撞车、代理映射错位。
+    server: { port, host: true, strictPort: true, proxy },
     preview: { port: previewPort, host: true },
   };
 }

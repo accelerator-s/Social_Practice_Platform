@@ -15,10 +15,16 @@ public final class PermissionCatalog {
         permissions.add(PermissionKeys.ACCOUNT_UPDATE_SELF);
         permissions.add(PermissionKeys.REGISTRATION_CREATE);
         permissions.add(PermissionKeys.REGISTRATION_READ_SELF);
+        permissions.add(PermissionKeys.PROJECT_CREATE);
+        permissions.add(PermissionKeys.PROJECT_READ_OWN);
+        permissions.add(PermissionKeys.PROJECT_UPDATE_OWN);
+        permissions.add(PermissionKeys.PROJECT_SUBMIT);
 
         if (role == Role.ADMIN || role == Role.SUPERADMIN) {
             permissions.add(PermissionKeys.ADMIN_ACCESS);
             permissions.add(PermissionKeys.ACCOUNT_READ_ANY);
+            permissions.add(PermissionKeys.PROJECT_REVIEW);
+            permissions.add(PermissionKeys.PROJECT_MANAGE);
         }
         if (role == Role.SUPERADMIN) {
             permissions.add(PermissionKeys.SUPERADMIN_ACCESS);

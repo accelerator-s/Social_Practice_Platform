@@ -14,10 +14,8 @@ import org.springframework.test.context.TestPropertySource;
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
     "spring.datasource.url=jdbc:h2:mem:bootstrap_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
-    "app.bootstrap.enabled=true",
-    "app.bootstrap.email=admin@sjtu.edu.cn",
-    "app.bootstrap.student-id=0000000000",
-    "app.bootstrap.password=123456",
+    "app.bootstrap.email=admin",
+    "app.bootstrap.password=change-me",
     "app.bootstrap.name=平台管理员"
 })
 @DirtiesContext
@@ -27,7 +25,7 @@ class BootstrapUserRunnerTest {
     UserRepository users;
 
     @Test
-    void bootstrapCreatesUserOnlyWhenEnabled() {
-        assertThat(users.findByEmailIgnoreCase("admin@sjtu.edu.cn")).isPresent();
+    void bootstrapCreatesSuperadminOnEmptyDatabase() {
+        assertThat(users.findByEmailIgnoreCase("admin")).isPresent();
     }
 }

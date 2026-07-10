@@ -26,7 +26,11 @@ java -jar target/*.jar      # 运行打好的 jar
 ./mvnw test                 # 只跑测试
 ```
 
-数据库连接、端口等通过 `application.yml` 与环境变量配置，敏感信息（账号、密码、密钥）不写入仓库，用环境变量或本地未纳管的配置覆盖。
+数据库连接、端口等通过 `application.yml` 与环境变量配置，敏感信息（账号、密码、密钥）不写入仓库，用环境变量或本地未纳管的配置覆盖。本地把 `.env.example` 复制成 `.env` 再填即可，Spring 会自动加载。
+
+`DB_USERNAME`、`DB_PASSWORD`、`APP_BOOTSTRAP_PASSWORD` 为必填项，没有内置默认值；开启邮件功能（`APP_EMAIL_SMTP_ENABLED=true`）时还需 `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD`。这些项缺失时后端会在启动前直接报错拒绝启动，并列出待补的字段，避免带着空密码或半配的邮件功能上线。
+
+首次启动时 Flyway 自动建表迁移；**数据库为空时会自动创建一个超级管理员**，账号固定为 `admin`（登录不加 `@sjtu.edu.cn` 后缀），初始密码取 `.env` 的 `APP_BOOTSTRAP_PASSWORD`，首次登录后请尽快修改。登录接口对不含 `@` 的输入：先按原样匹配系统账号（如 `admin`），匹配不到再补全 `@sjtu.edu.cn`，因此学生也可只填邮箱前缀登录。注册/找回密码走邮件验证码，默认关闭（`APP_EMAIL_SMTP_ENABLED=false`），需要时置 true 并按所用服务商填 `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD`（端口默认 587 + STARTTLS，走 SSL 时另配 `MAIL_PORT` 等；发件人 From 固定取 `MAIL_USERNAME`）。
 
 高德地图安全密钥存后端：设环境变量 `APP_AMAP_SECURITY_CODE`（可放 `backend/.env`）。前端 JSAPI 通过 `serviceHost` 把服务请求打到 `/api/amap/**`，由 `AmapProxyController` 追加该密钥再转发到高德，密钥不下发浏览器；该代理需登录访问。
 

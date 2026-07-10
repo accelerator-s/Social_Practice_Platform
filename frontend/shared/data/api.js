@@ -8,26 +8,11 @@
 // 管理面板写入的「地点 / 活动 / 成果」最终就是这里返回的数据。
 
 import { createLocation, createActivity, createResult } from "./schema.js";
+import { USE_API, apiPath, http } from "./http-client.js";
 
 import locationsSeed from "./seed/locations.json";
 import activitiesSeed from "./seed/activities.json";
 import resultsSeed from "./seed/results.json";
-
-const USE_API = import.meta.env.VITE_USE_API === "true";
-const API_BASE = "/api";
-
-function apiPath(path) {
-  return `${API_BASE}${path}`;
-}
-
-async function http(path, options) {
-  const res = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
-  if (!res.ok) throw new Error(`API ${res.status} ${path}`);
-  return res.json();
-}
 
 /** @returns {Promise<import('./schema.js').Location[]>} */
 export async function fetchLocations() {

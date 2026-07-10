@@ -297,6 +297,24 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void netidLoginAppendsSjtuDomain() throws Exception {
+        createUser("student@sjtu.edu.cn", "5190379001", Role.STUDENT, UserStatus.ACTIVE, true);
+
+        HttpResponse<String> response = login("student", LOGIN_PASSWORD);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(json(response).at("/user/role").asText()).isEqualTo("student");
+    }
+
+    @Test
+    void bareSystemAccountLoginSkipsDomain() throws Exception {
+        createUser("admin", null, Role.SUPERADMIN, UserStatus.ACTIVE, true);
+
+        assertThat(login("admin", LOGIN_PASSWORD).statusCode()).isEqualTo(200);
+        assertThat(login("admin@sjtu.edu.cn", LOGIN_PASSWORD).statusCode()).isEqualTo(401);
+    }
+
+    @Test
     void wrongPasswordReturnsUnauthorized() throws Exception {
         createUser("admin@sjtu.edu.cn", "0000000000", Role.SUPERADMIN, UserStatus.ACTIVE, true);
 

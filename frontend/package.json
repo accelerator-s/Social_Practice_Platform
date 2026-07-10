@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config vite.portal.config.js",
+    "dev:all": "concurrently -k -n portal,unauth,admin,superadmin -c blue,green,magenta,cyan \"npm:dev:portal\" \"npm:dev:unauth\" \"npm:dev:admin\" \"npm:dev:superadmin\"",
     "dev:portal": "vite --config vite.portal.config.js",
     "dev:unauth": "vite --config vite.unauth.config.js",
     "dev:admin": "vite --config vite.admin.config.js",
@@ -33,6 +34,7 @@
     "vue-router": "3.5.4"
   },
   "devDependencies": {
+    "concurrently": "^10.0.3",
     "vite": "^4.5.14",
     "vite-plugin-glsl": "1.2.1",
     "vite-plugin-vue2": "2.0.3",

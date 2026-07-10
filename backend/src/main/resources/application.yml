@@ -8,7 +8,7 @@ spring:
     name: social-practice-backend
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/social_practice?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true}
-    username: ${DB_USERNAME:social_practice_app}
+    username: ${DB_USERNAME:}
     password: "${DB_PASSWORD:}"
     driver-class-name: com.mysql.cj.jdbc.Driver
   flyway:
@@ -22,7 +22,7 @@ spring:
         jdbc:
           time_zone: Asia/Shanghai
   mail:
-    host: ${MAIL_HOST:smtp-mail.outlook.com}
+    host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}
     username: ${MAIL_USERNAME:}
     password: "${MAIL_PASSWORD:}"
@@ -55,18 +55,19 @@ app:
     security-code: ${APP_AMAP_SECURITY_CODE:}
     rest-host: ${APP_AMAP_REST_HOST:https://restapi.amap.com}
   bootstrap:
-    enabled: ${APP_BOOTSTRAP_ENABLED:false}
-    email: ${APP_BOOTSTRAP_EMAIL:admin@sjtu.edu.cn}
-    password: ${APP_BOOTSTRAP_PASSWORD:123456}
-    name: ${APP_BOOTSTRAP_NAME:Platform Admin}
-    student-id: ${APP_BOOTSTRAP_STUDENT_ID:0000000000}
+    # 空库首次启动自动创建的超级管理员。账号固定为 admin，登录不加 @sjtu.edu.cn 后缀。
+    email: admin
+    password: ${APP_BOOTSTRAP_PASSWORD:change-me}
+    name: 平台管理员
+    student-id: ""
   email:
     verification:
       code-ttl: ${APP_EMAIL_VERIFICATION_CODE_TTL:PT15M}
       dev-code-response: ${APP_EMAIL_DEV_CODE_RESPONSE:false}
     smtp:
       enabled: ${APP_EMAIL_SMTP_ENABLED:false}
-      from: ${APP_EMAIL_FROM:${MAIL_USERNAME:}}
+      # 发件人固定用登录 SMTP 的账号，多数邮件服务商也要求两者一致。
+      from: ${MAIL_USERNAME:}
   security:
     password:
       min-length: ${APP_SECURITY_PASSWORD_MIN_LENGTH:8}

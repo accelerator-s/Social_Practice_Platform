@@ -12,6 +12,13 @@ public final class PermissionKeys {
     public static final String REGISTRATION_CREATE = "registration:create";
     public static final String REGISTRATION_READ_SELF = "registration:read:self";
 
+    public static final String PROJECT_CREATE = "project:create";
+    public static final String PROJECT_READ_OWN = "project:read:own";
+    public static final String PROJECT_UPDATE_OWN = "project:update:own";
+    public static final String PROJECT_SUBMIT = "project:submit";
+    public static final String PROJECT_REVIEW = "project:review";
+    public static final String PROJECT_MANAGE = "project:manage";
+
     public static final String ADMIN_ACCESS = "admin:access";
     public static final String ADMIN_MANAGE = "admin:manage";
     public static final String SUPERADMIN_ACCESS = "superadmin:access";

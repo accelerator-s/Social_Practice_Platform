@@ -1,0 +1,46 @@
+package com.sjtu.support.config;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.env.EnvironmentPostProcessor;
+import org.springframework.core.Ordered;
+import org.springframework.core.env.ConfigurableEnvironment;
+
+/**
+ * 启动前校验必配项，缺失就拒绝启动，避免带着空数据库密码或半配的邮件功能跑起来。
+ * 放在最低优先级，确保 .env 与 application.yml 都已加载完再读。
+ */
+public class RequiredConfigEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
+
+    @Override
+    public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        List<String> missing = new ArrayList<>();
+        require(environment, "spring.datasource.username", "DB_USERNAME（数据库用户名）", missing);
+        require(environment, "spring.datasource.password", "DB_PASSWORD（数据库密码）", missing);
+        require(environment, "app.bootstrap.password", "APP_BOOTSTRAP_PASSWORD（超级管理员初始密码）", missing);
+
+        if (environment.getProperty("app.email.smtp.enabled", Boolean.class, false)) {
+            require(environment, "spring.mail.host", "MAIL_HOST（SMTP 主机）", missing);
+            require(environment, "spring.mail.username", "MAIL_USERNAME（SMTP 账号）", missing);
+            require(environment, "spring.mail.password", "MAIL_PASSWORD（SMTP 密码）", missing);
+        }
+
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException(
+                "后端启动缺少必要配置，请在 backend/.env 中补全后重试：\n  - " + String.join("\n  - ", missing));
+        }
+    }
+
+    private void require(ConfigurableEnvironment environment, String key, String label, List<String> missing) {
+        String value = environment.getProperty(key);
+        if (value == null || value.isBlank()) {
+            missing.add(label);
+        }
+    }
+
+    @Override
+    public int getOrder() {
+        return Ordered.LOWEST_PRECEDENCE;
+    }
+}

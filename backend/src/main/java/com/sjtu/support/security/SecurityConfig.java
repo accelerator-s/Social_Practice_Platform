@@ -50,6 +50,7 @@ public class SecurityConfig {
             .requestMatchers("/api/superadmin/**").hasAuthority(PermissionKeys.SUPERADMIN_ACCESS)
             .requestMatchers("/api/admin/**").hasAuthority(PermissionKeys.ADMIN_ACCESS)
             .requestMatchers("/api/account/**", "/api/me/**", "/api/registrations/**").authenticated()
+            .requestMatchers("/api/workspace/**", "/api/locations/**").authenticated()
             .requestMatchers("/api/amap/**").authenticated()
             .anyRequest().authenticated()
         );

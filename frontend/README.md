@@ -28,11 +28,21 @@ npm install
 
 ## 启动方式
 
+四个正式应用各自一个 dev server，portal（5173）作为唯一入口，把 `/unauth`、`/admin`、`/superadmin` 前缀代理到各自端口、`/api` 代理到后端 8080。跨应用跳转与登录态都依赖同源，本地要四个一起起，并**只从 `http://localhost:5173` 访问**：
+
+```bash
+npm run dev:all         # 一键起 portal:5173 / unauth:5174 / admin:5175 / superadmin:5176
+```
+
+`dev:all` 用 `concurrently` 同时拉起四个应用，Ctrl-C 一并停掉；各应用开了 `strictPort`，端口被占直接报错而非静默改端口。不要直接打开 `:5174` / `:5175` / `:5176`——登录 cookie 按来源存，从子应用端口登录会让 portal 看不到会话。
+
+只调试单个应用时用对应命令（此时跨应用跳转和依赖后端的登录态可能走不通）：
+
 ```bash
 npm run dev:portal      # http://localhost:5173/zh
 npm run dev:unauth      # http://localhost:5174/unauth/zh/login
 npm run dev:admin       # http://localhost:5175/admin/zh
-npm run dev:superadmin         # http://localhost:5176/superadmin/zh
+npm run dev:superadmin  # http://localhost:5176/superadmin/zh
 npm run dev:showcase    # http://localhost:5177/
 ```
 

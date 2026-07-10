@@ -193,7 +193,7 @@ public class AuthService {
 
     @Transactional
     public LoginResponse login(LoginRequest request, HttpServletRequest servletRequest, HttpServletResponse response) {
-        String account = normalizeAccount(request.account());
+        String account = resolveLoginAccount(request.account());
         String ip = clientIp(servletRequest);
         try {
             rateLimits.checkLoginAllowed(ip, account);
@@ -295,8 +295,13 @@ public class AuthService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private String normalizeAccount(String account) {
-        return account.trim().toLowerCase(Locale.ROOT);
+    // 免后缀登录：输入含 @ 视作完整邮箱；纯用户名先按原样匹配系统账号（如 admin），
+    // 匹配不到再补全交大邮箱域名，让学生只输前缀也能登录。
+    private String resolveLoginAccount(String account) {
+        String value = account.trim().toLowerCase(Locale.ROOT);
+        if (value.isEmpty() || value.indexOf('@') >= 0) return value;
+        if (users.existsByEmailIgnoreCase(value)) return value;
+        return value + "@" + SJTU_EMAIL_DOMAIN;
     }
 
     private void ensureSjtuEmail(String email) {

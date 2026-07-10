@@ -35,6 +35,49 @@ Social_Practice_Platform/
 └─ README.md        # 本文件
 ```
 
+## 本地开发
+
+### 前置
+
+- JDK 21（`java -version` 应为 21）
+- Node.js 18+ 与 npm
+- MySQL 8.4，本地已启动
+
+### 一、准备数据库
+
+后端连接 `jdbc:mysql://localhost:3306/social_practice`，连接串带 `createDatabaseIfNotExist=true`，库不存在会自动建，无需手动建库。数据库账号没有内置默认值，须在下一步 `backend/.env` 里显式填 `DB_USERNAME` / `DB_PASSWORD`，且**密码不能为空**：可以新建一个 `social_practice_app` 账号并授权，或直接用本机现成账号（如 `root`，但要给它设一个非空密码）。
+
+### 二、配置并启动后端
+
+```bash
+cd backend
+cp .env.example .env         # 必填 DB_USERNAME / DB_PASSWORD，并设 APP_BOOTSTRAP_PASSWORD
+./mvnw spring-boot:run       # 默认监听 8080
+```
+
+`DB_USERNAME`、`DB_PASSWORD`、`APP_BOOTSTRAP_PASSWORD` 为必填项，任一缺失后端会在连接数据库前直接报错拒绝启动，并列出待补字段；开启邮件功能（`APP_EMAIL_SMTP_ENABLED=true`）时还需填 `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD`。
+
+启动时 Flyway 自动建表与迁移；**数据库为空时会自动创建一个超级管理员**，账号固定为 `admin`，初始密码就是 `.env` 里的 `APP_BOOTSTRAP_PASSWORD`。注册/找回密码依赖邮件验证码，本地默认关闭（`APP_EMAIL_SMTP_ENABLED=false`）；用 `admin` 直接登录即可，无需邮件。
+
+### 三、配置并启动前端
+
+前端是四个独立应用（portal / unauth / admin / superadmin），各自一个 dev server；portal（5173）作为唯一入口，把 `/unauth`、`/admin`、`/superadmin` 前缀代理到各自端口，`/api` 代理到后端 8080。跨应用跳转和登录态都依赖同源，所以本地要把四个一起起，并且**只从 `http://localhost:5173` 访问**。
+
+```bash
+cd frontend
+# frontend/.env 里确认 VITE_USE_API=true（走后端；false 则读本地演示数据）
+npm install
+npm run dev:all              # 一键启动 portal:5173 / unauth:5174 / admin:5175 / superadmin:5176
+```
+
+`dev:all` 用 `concurrently` 同时拉起四个应用，Ctrl-C 一并停掉。各应用开了 `strictPort`：端口被占会直接报错而非静默改端口，避免 portal 挤到 5174 与 unauth 撞车。只想单独调试某个应用时仍可用 `npm run dev:portal` / `dev:unauth` / `dev:admin` / `dev:superadmin`。
+
+> 不要直接打开 `:5174` / `:5175` / `:5176`：登录 cookie 按来源存，从子应用端口登录会让 portal（5173）看不到会话，页面之间就衔接不上。
+
+### 四、登录
+
+打开 `http://localhost:5173`，跳到登录页后，**账号填 `admin`（无需 `@sjtu.edu.cn` 后缀）**，密码为上面设置的 `APP_BOOTSTRAP_PASSWORD`。学生用交大邮箱注册；登录时同样可只填邮箱前缀，后端会自动补全 `@sjtu.edu.cn`。若要走注册流程，需在 `backend/.env` 打开 `APP_EMAIL_SMTP_ENABLED` 并配置 SMTP 账号。
+
 ## 部署方式
 
 前后端分离部署，前端为静态产物，后端为独立服务，二者通过同域接口对接。

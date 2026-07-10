@@ -1,7 +1,8 @@
-// 审核控制台的前端模拟数据服务：不连后端、不持久化。
-// 审核动作（通过 / 驳回 / 治理处置）只改内存，刷新后还原，仅用于打通审核交互。
+// 审核控制台数据：USE_API=true 走后端 /api/admin/projects；false 读 seed。
+// 成果审核与审核记录的后端属后续成果模块，尚未实现：API 模式下返回空，mock 分支仍读 seed。
 
 import reviewSeed from "./seed/review.json";
+import { USE_API, apiPath, http } from "./http-client.js";
 
 function delay(ms = 400) {
   return new Promise((r) => setTimeout(r, ms));
@@ -12,40 +13,53 @@ function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
-/** 待审 + 已审项目列表（模拟）。 */
+/** 待审 + 已审项目列表。 */
 export async function fetchProjectReviews() {
+  if (USE_API) return http(apiPath("/admin/projects/reviews"));
   await delay();
   return clone(reviewSeed.projectReviews);
 }
 
-/** 单个待审项目详情（模拟）。 */
+/** 单个项目审核详情。 */
 export async function fetchProjectReview(id) {
+  if (USE_API) {
+    try {
+      return await http(apiPath(`/admin/projects/reviews/${encodeURIComponent(id)}`));
+    } catch (e) {
+      if (e.status === 404) return null;
+      throw e;
+    }
+  }
   await delay();
   const found = reviewSeed.projectReviews.find((p) => p.id === id);
   return found ? clone(found) : null;
 }
 
-/** 成果审核列表（模拟）。 */
+/** 成果审核列表（后端未做，API 模式返回空）。 */
 export async function fetchOutcomeReviews() {
+  if (USE_API) return [];
   await delay();
   return clone(reviewSeed.outcomeReviews);
 }
 
-/** 单个待审成果详情（模拟）。 */
+/** 单个待审成果详情（后端未做，API 模式返回空）。 */
 export async function fetchOutcomeReview(id) {
+  if (USE_API) return null;
   await delay();
   const found = reviewSeed.outcomeReviews.find((o) => o.id === id);
   return found ? clone(found) : null;
 }
 
-/** 审核记录（模拟）。 */
+/** 审核记录（后端未做，API 模式返回空）。 */
 export async function fetchReviewRecords() {
+  if (USE_API) return [];
   await delay();
   return clone(reviewSeed.records);
 }
 
-/** 审核首页统计（模拟）。 */
+/** 审核首页统计。 */
 export async function fetchReviewStats() {
+  if (USE_API) return http(apiPath("/admin/projects/review-stats"));
   await delay(200);
   const { projectReviews, outcomeReviews, records } = reviewSeed;
   return {
@@ -59,10 +73,17 @@ export async function fetchReviewStats() {
 }
 
 /**
- * 模拟提交一次审核裁决（项目或成果）。仅校验，不落库。
+ * 提交一次项目审核裁决。
  * @param {{ id: string, decision: 'approved'|'rejected', note?: string }} payload
  */
 export async function submitReviewDecision(payload = {}) {
+  if (USE_API) {
+    const resp = await http(apiPath(`/admin/projects/reviews/${encodeURIComponent(payload.id)}/decision`), {
+      method: "POST",
+      body: JSON.stringify({ decision: payload.decision, note: payload.note }),
+    });
+    return { ok: true, id: resp.id, decision: resp.status };
+  }
   await delay(500);
   if (!payload.id || !["approved", "rejected"].includes(payload.decision)) {
     throw new Error("无效的审核裁决");

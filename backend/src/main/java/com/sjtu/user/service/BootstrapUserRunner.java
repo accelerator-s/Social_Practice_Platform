@@ -31,16 +31,20 @@ public class BootstrapUserRunner implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (!properties.enabled() || users.count() > 0) return;
+        if (users.count() > 0) return;
 
         User user = new User();
         user.setName(properties.name());
-        user.setStudentId(properties.studentId());
+        user.setStudentId(blankToNull(properties.studentId()));
         user.setEmail(properties.email());
         user.setPasswordHash(passwordEncoder.encode(properties.password()));
         user.setRole(Role.SUPERADMIN);
         user.setStatus(UserStatus.ACTIVE);
         user.setEmailVerified(true);
         users.save(user);
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }
