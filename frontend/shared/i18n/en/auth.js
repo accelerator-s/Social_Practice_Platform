@@ -12,6 +12,8 @@ export default {
       accountPlaceholder: "Email account (no @sjtu.edu.cn suffix needed)",
       passwordLabel: "Password",
       passwordPlaceholder: "Enter your password",
+      showPassword: "Show password",
+      hidePassword: "Hide password",
       remember: "Remember me",
       forgot: "Forgot password",
       submitting: "Signing in",

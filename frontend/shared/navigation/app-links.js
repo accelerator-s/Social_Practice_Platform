@@ -7,6 +7,16 @@ const APP_BASES = {
   superadmin: "/superadmin/",
 };
 
+// dev 下四个应用各占固定端口（与 vite.*.config.js 保持一致），跨应用跳转必须
+// 指向目标应用自己的端口，否则从 :5174/:5175/:5176 直连进入时会落在错误 origin，
+// 登录态 cookie 也随之错位。生产是同域路径前缀部署，仍用相对路径。
+const DEV_PORTS = {
+  portal: "5173",
+  unauth: "5174",
+  admin: "5175",
+  superadmin: "5176",
+};
+
 function cleanPath(path = "/") {
   return path.startsWith("/") ? path : `/${path}`;
 }
@@ -18,12 +28,16 @@ function joinUrl(base, path) {
   return `${normalizedBase}${normalizedPath}`;
 }
 
-export function appUrl(appName, path = "/") {
-  return joinUrl(APP_BASES[appName], path);
+// 沿用当前协议与主机名（localhost / 127.0.0.1 / 局域网 IP），只换端口，
+// 保证会话 cookie（按 host 存）在跳转前后一致可见。
+function devOrigin(appName) {
+  const port = DEV_PORTS[appName];
+  if (!import.meta.env.DEV || !port || window.location.port === port) return "";
+  return `${window.location.protocol}//${window.location.hostname}:${port}`;
 }
 
-export function goToApp(appName, path = "/") {
-  window.location.assign(appUrl(appName, path));
+function appUrl(appName, path = "/") {
+  return `${devOrigin(appName)}${joinUrl(APP_BASES[appName], path)}`;
 }
 
 // 跨应用跳转表：调用点只传逻辑目标 + 语言，路径在此集中构造，不再散写 "/zh/..."。

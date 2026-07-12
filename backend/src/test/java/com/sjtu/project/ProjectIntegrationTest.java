@@ -212,6 +212,36 @@ class ProjectIntegrationTest {
     }
 
     @Test
+    void catalogPlaceholdersAndHonest404ForLoggedInUsers() throws Exception {
+        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        // 未登录仍然是 401。
+        assertThat(get("/api/activities", null).statusCode()).isEqualTo(401);
+        assertThat(get("/api/results", null).statusCode()).isEqualTo(401);
+
+        // 活动/成果模块未接入，登录后拿到空列表而不是被误判为未登录。
+        assertThat(bodyList(get("/api/activities", student))).isEmpty();
+        assertThat(bodyList(get("/api/results", student))).isEmpty();
+
+        HttpResponse<String> missingResult = get("/api/results/999", student);
+        assertThat(missingResult.statusCode()).isEqualTo(404);
+        assertThat(json(missingResult).get("error").asText()).isEqualTo("RESULT_NOT_FOUND");
+
+        long id = createProject(student, projectPayload());
+        submitAndApprove(student, admin, id);
+        assertThat(bodyList(get("/api/locations/" + id + "/activities", student))).isEmpty();
+        assertThat(bodyList(get("/api/locations/" + id + "/results", student))).isEmpty();
+
+        // 已登录访问不存在的路径必须是 404，不能被伪装成 401 触发前端强制跳登录。
+        HttpResponse<String> unknown = get("/api/nonexistent", student);
+        assertThat(unknown.statusCode()).isEqualTo(404);
+        assertThat(json(unknown).get("error").asText()).isEqualTo("NOT_FOUND");
+    }
+
+    @Test
     void workspaceStatsCountsOwnProjects() throws Exception {
         createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
         String student = loginCookie("student@sjtu.edu.cn");

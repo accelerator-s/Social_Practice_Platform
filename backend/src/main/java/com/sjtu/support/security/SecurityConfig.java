@@ -1,5 +1,6 @@
 package com.sjtu.support.security;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.context.annotation.Bean;
@@ -37,6 +38,9 @@ public class SecurityConfig {
         http.logout(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.authorizeHttpRequests(auth -> auth
+            // 错误转发时安全上下文已被清空，若不放行，404/500 会被 anyRequest 拦成 401，
+            // 已登录用户访问不存在的路径就会被误判为「未登录」。
+            .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
             .requestMatchers(
                 HttpMethod.POST,
                 "/api/auth/register",

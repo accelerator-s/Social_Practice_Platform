@@ -38,13 +38,21 @@
               <input
                 id="login-password"
                 v-model="form.password"
-                type="password"
+                :type="showPassword ? 'text' : 'password'"
                 :placeholder="$t('auth.login.passwordPlaceholder')"
               />
-              <svg class="login-input__eye" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-              </svg>
+              <button
+                type="button"
+                class="login-input__eye"
+                :aria-label="showPassword ? $t('auth.login.hidePassword') : $t('auth.login.showPassword')"
+                @click="showPassword = !showPassword"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                  <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+                  <path v-if="showPassword" d="M4.5 3.5l15 17" />
+                </svg>
+              </button>
             </span>
           </label>
 
@@ -83,6 +91,7 @@ export default {
   data() {
     return {
       form: { account: "", password: "" },
+      showPassword: false,
       submitting: false,
       error: "",
     };
@@ -268,7 +277,13 @@ export default {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 9%, transparent);
 }
 .login-input__eye {
+  display: inline-flex;
+  align-items: center;
   margin-left: 0.65rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 .login-card__tools {
   display: flex;

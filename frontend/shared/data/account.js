@@ -142,18 +142,6 @@ export async function mockLogout() {
   return { ok: true };
 }
 
-export async function mockChangeEmail({ email, code } = {}) {
-  await delay(500);
-  if (!EMAIL_RE.test(String(email || ""))) {
-    throw new Error("邮箱格式不正确");
-  }
-  if (!/^\d{6}$/.test(String(code || ""))) {
-    throw new Error("请输入 6 位数字验证码");
-  }
-  writeStorage(ACCOUNT_EMAIL_KEY, email);
-  return { ok: true, user: currentUser() };
-}
-
 export async function mockChangePassword({
   currentPassword,
   newPassword,
