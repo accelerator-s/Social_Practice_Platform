@@ -1,10 +1,11 @@
 package com.sjtu.project.dto;
 
+import com.sjtu.activity.dto.ApplicationResponse;
+import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.project.domain.Project;
 import java.util.List;
 
 // 我的项目工作台视图，对齐 frontend/shared/data/seed/my-projects.json。
-// applications / outcomes 属报名、成果模块（后续步骤），此处返回空列表。
 public record WorkspaceProjectResponse(
     String id,
     String name,
@@ -17,10 +18,16 @@ public record WorkspaceProjectResponse(
     String summary,
     List<Object> schedule,
     List<Object> members,
-    List<Object> applications,
-    List<Object> outcomes
+    List<ApplicationResponse> applications,
+    List<WorkspaceOutcomeResponse> outcomes
 ) {
-    public static WorkspaceProjectResponse from(Project p, List<Object> schedule, List<Object> members) {
+    public static WorkspaceProjectResponse from(
+        Project p,
+        List<Object> schedule,
+        List<Object> members,
+        List<ApplicationResponse> applications,
+        List<WorkspaceOutcomeResponse> outcomes
+    ) {
         return new WorkspaceProjectResponse(
             String.valueOf(p.getId()),
             p.getName(),
@@ -33,8 +40,8 @@ public record WorkspaceProjectResponse(
             p.getSummary(),
             schedule,
             members,
-            List.of(),
-            List.of()
+            applications,
+            outcomes
         );
     }
 

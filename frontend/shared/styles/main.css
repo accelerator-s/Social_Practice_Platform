@@ -119,6 +119,26 @@ a {
   text-decoration: none;
 }
 
+/* 正文型链接：导航、卡片等组件链接保留各自的交互。 */
+.text-link {
+  color: color-mix(in srgb, var(--ink) 78%, var(--pencil));
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--pencil) 38%, transparent);
+  text-underline-offset: 0.2em;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+.text-link:hover {
+  color: var(--pencil);
+  text-decoration-color: currentColor;
+}
+.text-link:focus-visible {
+  color: var(--pencil);
+  outline: 2px solid color-mix(in srgb, var(--pencil) 38%, transparent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
 button {
   font-family: inherit;
   cursor: pointer;

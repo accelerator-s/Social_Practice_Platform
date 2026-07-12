@@ -6,11 +6,13 @@ import com.sjtu.auth.dto.LoginResponse;
 import com.sjtu.auth.dto.OkResponse;
 import com.sjtu.auth.dto.PasswordResetCodeRequest;
 import com.sjtu.auth.dto.PasswordResetRequest;
+import com.sjtu.auth.dto.PasswordResetStartResponse;
 import com.sjtu.auth.dto.RegisterRequest;
 import com.sjtu.auth.dto.RegisterResponse;
 import com.sjtu.auth.dto.VerifyEmailRequest;
 import com.sjtu.auth.dto.VerifyEmailResponse;
 import com.sjtu.auth.repository.EmailVerificationCodeRepository;
+import com.sjtu.account.service.AccountService;
 import com.sjtu.support.config.EmailVerificationProperties;
 import com.sjtu.support.email.EmailSendException;
 import com.sjtu.support.email.EmailSender;
@@ -32,6 +34,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Locale;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -54,6 +57,7 @@ public class AuthService {
     private final AuthProperties properties;
     private final EmailVerificationProperties emailVerificationProperties;
     private final EmailSender emailSender;
+    private final AccountService accountService;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(
@@ -66,7 +70,8 @@ public class AuthService {
         TokenService tokenService,
         AuthProperties properties,
         EmailVerificationProperties emailVerificationProperties,
-        EmailSender emailSender
+        EmailSender emailSender,
+        AccountService accountService
     ) {
         this.users = users;
         this.verificationCodes = verificationCodes;
@@ -78,6 +83,7 @@ public class AuthService {
         this.properties = properties;
         this.emailVerificationProperties = emailVerificationProperties;
         this.emailSender = emailSender;
+        this.accountService = accountService;
     }
 
     @Transactional
@@ -131,7 +137,7 @@ public class AuthService {
         User user = users.findByEmailIgnoreCase(email).orElseThrow(this::invalidVerificationCode);
         if (user.isEmailVerified()) {
             rateLimits.clearVerificationAttempts(ip, email);
-            return VerifyEmailResponse.success();
+            throw invalidVerificationCode();
         }
 
         EmailVerificationCode verificationCode = activeVerificationCode(email, EmailVerificationCode.PURPOSE_REGISTER);
@@ -143,11 +149,11 @@ public class AuthService {
         user.setEmailVerified(true);
         rateLimits.clearVerificationAttempts(ip, email);
         auditLogger.emailVerified(email, ip);
-        return VerifyEmailResponse.success();
+        return VerifyEmailResponse.success(accountService.issueProfileSetup(user));
     }
 
     @Transactional
-    public OkResponse requestPasswordReset(PasswordResetCodeRequest request, HttpServletRequest servletRequest) {
+    public PasswordResetStartResponse requestPasswordReset(PasswordResetCodeRequest request, HttpServletRequest servletRequest) {
         String email = normalizeEmail(request.email());
         ensureSjtuEmail(email);
         String ip = clientIp(servletRequest);
@@ -155,12 +161,15 @@ public class AuthService {
 
         User user = users.findByEmailIgnoreCase(email).orElse(null);
         if (user == null || user.getStatus() != UserStatus.ACTIVE || !user.isEmailVerified()) {
-            return OkResponse.success();
+            return PasswordResetStartResponse.success(newFlowCode());
         }
 
         String code = createVerificationCode(email, EmailVerificationCode.PURPOSE_PASSWORD_RESET, servletRequest);
+        String flowCode = newFlowCode();
+        activeVerificationCode(email, EmailVerificationCode.PURPOSE_PASSWORD_RESET)
+            .setFlowTokenHash(passwordEncoder.encode(flowCode));
         sendPasswordResetEmail(email, code);
-        return OkResponse.success();
+        return PasswordResetStartResponse.success(flowCode);
     }
 
     @Transactional
@@ -179,7 +188,9 @@ public class AuthService {
         }
 
         EmailVerificationCode verificationCode = activeVerificationCode(email, EmailVerificationCode.PURPOSE_PASSWORD_RESET);
-        if (!passwordEncoder.matches(request.code(), verificationCode.getCodeHash())) {
+        if (verificationCode.getFlowTokenHash() == null
+            || !passwordEncoder.matches(request.flowCode(), verificationCode.getFlowTokenHash())
+            || !passwordEncoder.matches(request.code(), verificationCode.getCodeHash())) {
             throw invalidVerificationCode();
         }
 
@@ -273,6 +284,12 @@ public class AuthService {
         verificationCode.setIpAddress(clientIp(servletRequest));
         verificationCodes.save(verificationCode);
         return code;
+    }
+
+    private String newFlowCode() {
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     private void sendRegisterVerificationEmail(String email, String code) {

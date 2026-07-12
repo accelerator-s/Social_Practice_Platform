@@ -1,5 +1,4 @@
-<!-- 审核记录（模拟）—— 已完成的项目 / 成果审核历史，按类型筛选。只读展示。
-     读本地 seed，不连后端。 -->
+<!-- 审核记录 —— 已完成的项目 / 成果审核历史，按类型筛选。只读展示。 -->
 <template>
   <div class="rec__main">
       <HeadingSeparator :caption="$t('admin.records.caption')" />

@@ -5,6 +5,7 @@ import com.sjtu.auth.dto.LoginResponse;
 import com.sjtu.auth.dto.OkResponse;
 import com.sjtu.auth.dto.PasswordResetCodeRequest;
 import com.sjtu.auth.dto.PasswordResetRequest;
+import com.sjtu.auth.dto.PasswordResetStartResponse;
 import com.sjtu.auth.dto.RegisterRequest;
 import com.sjtu.auth.dto.RegisterResponse;
 import com.sjtu.auth.dto.VerifyEmailRequest;
@@ -45,7 +46,7 @@ public class AuthController {
     }
 
     @PostMapping("/password/reset-request")
-    public OkResponse requestPasswordReset(
+    public PasswordResetStartResponse requestPasswordReset(
         @Valid @RequestBody PasswordResetCodeRequest request,
         HttpServletRequest servletRequest
     ) {

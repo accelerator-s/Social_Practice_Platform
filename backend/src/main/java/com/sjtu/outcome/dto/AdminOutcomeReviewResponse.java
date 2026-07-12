@@ -1,0 +1,43 @@
+package com.sjtu.outcome.dto;
+
+import com.sjtu.outcome.domain.Outcome;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+// 成果审核台视图，对齐 frontend/shared/data/seed/review.json 的 outcomeReviews。
+public record AdminOutcomeReviewResponse(
+    String id,
+    String title,
+    String type,
+    String project,
+    String submittedBy,
+    String submittedAt,
+    String status,
+    String cover,
+    String description,
+    String sourceUrl,
+    String reviewNote
+) {
+    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
+
+    public static AdminOutcomeReviewResponse from(Outcome o, String projectName, String submitterName) {
+        return new AdminOutcomeReviewResponse(
+            String.valueOf(o.getId()),
+            o.getTitle(),
+            o.getType().apiValue(),
+            projectName,
+            submitterName,
+            date(o.getSubmittedAt()),
+            o.getReviewStatus().apiValue(),
+            o.getCover(),
+            o.getDescription(),
+            o.getUrl(),
+            o.getReviewNote()
+        );
+    }
+
+    private static String date(Instant instant) {
+        return instant == null ? null : LocalDate.ofInstant(instant, ZONE).toString();
+    }
+}

@@ -1,5 +1,4 @@
-<!-- 成果审核详情：预览、说明、关联项目，以及审核意见与裁决。
-     裁决只改内存，刷新后还原。 -->
+<!-- 成果审核详情：预览、说明、关联项目，以及审核意见与裁决。 -->
 <template>
   <div class="ord__main">
       <router-link class="ord__back" :to="$loc({ name: $routes.admin.outcomes.list })">
@@ -72,7 +71,7 @@
 </template>
 
 <script>
-import { fetchOutcomeReview, submitReviewDecision } from "@shared/data/review.js";
+import { fetchOutcomeReview, submitOutcomeDecision } from "@shared/data/review.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
@@ -130,7 +129,7 @@ export default {
       this.error = "";
       this.submitting = true;
       try {
-        await submitReviewDecision({ id: this.outcome.id, decision, note: this.note });
+        await submitOutcomeDecision({ id: this.outcome.id, decision, note: this.note });
         this.outcome.status = decision;
         this.resultTitle =
           decision === "approved"

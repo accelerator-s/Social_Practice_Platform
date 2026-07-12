@@ -75,6 +75,12 @@ export default {
   color: var(--on-accent);
   border-color: var(--pencil);
 }
+.base-btn--solid.base-btn--md {
+  padding-block: 0.55rem;
+}
+.base-btn--solid.base-btn--sm {
+  padding-block: 0.34rem;
+}
 .base-btn--solid:not(:disabled):hover {
   opacity: 0.9;
 }

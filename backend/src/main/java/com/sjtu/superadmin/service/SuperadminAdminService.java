@@ -1,5 +1,6 @@
 package com.sjtu.superadmin.service;
 
+import com.sjtu.superadmin.dto.AdminUserResponse;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -7,7 +8,6 @@ import com.sjtu.support.security.PermissionService;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
 import com.sjtu.user.domain.UserStatus;
-import com.sjtu.user.dto.UserResponse;
 import com.sjtu.user.repository.UserRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -26,16 +26,16 @@ public class SuperadminAdminService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserResponse> listAdmins(AuthenticatedUser currentUser) {
+    public List<AdminUserResponse> listAdmins(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.ADMIN_MANAGE);
         return users.findByRoleOrderByIdAsc(Role.ADMIN)
             .stream()
-            .map(UserResponse::from)
+            .map(AdminUserResponse::from)
             .toList();
     }
 
     @Transactional
-    public UserResponse promoteAdmin(AuthenticatedUser currentUser, Long userId) {
+    public AdminUserResponse promoteAdmin(AuthenticatedUser currentUser, Long userId) {
         permissions.requirePermission(currentUser, PermissionKeys.ADMIN_MANAGE);
         User user = findUser(userId);
         if (user.getRole() == Role.SUPERADMIN) {
@@ -50,11 +50,11 @@ public class SuperadminAdminService {
         if (user.getRole() != Role.ADMIN) {
             user.setRole(Role.ADMIN);
         }
-        return UserResponse.from(user);
+        return AdminUserResponse.from(user);
     }
 
     @Transactional
-    public UserResponse revokeAdmin(AuthenticatedUser currentUser, Long userId) {
+    public AdminUserResponse revokeAdmin(AuthenticatedUser currentUser, Long userId) {
         permissions.requirePermission(currentUser, PermissionKeys.ADMIN_MANAGE);
         User user = findUser(userId);
         if (user.getRole() == Role.SUPERADMIN) {
@@ -63,7 +63,7 @@ public class SuperadminAdminService {
         if (user.getRole() == Role.ADMIN) {
             user.setRole(Role.STUDENT);
         }
-        return UserResponse.from(user);
+        return AdminUserResponse.from(user);
     }
 
     private User findUser(Long userId) {

@@ -57,7 +57,7 @@
 </template>
 
 <script>
-import { fetchCurrentUser, mockChangePassword } from "@shared/data/account.js";
+import { fetchCurrentUser, changePassword } from "@shared/data/account.js";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseForm from "@shared/components/ui/form/BaseForm.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
@@ -110,7 +110,7 @@ export default {
       this.ok = false;
       this.error = "";
       try {
-        await mockChangePassword(this.form);
+        await changePassword(this.form);
         this.ok = true;
         this.form = { currentPassword: "", newPassword: "", confirmPassword: "" };
         if (this.$refs.form) this.$refs.form.clearErrors();

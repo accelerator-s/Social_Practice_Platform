@@ -1,0 +1,485 @@
+package com.sjtu.activity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sjtu.activity.repository.ActivityRepository;
+import com.sjtu.activity.repository.RegistrationRepository;
+import com.sjtu.auth.repository.AuthSessionRepository;
+import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.user.domain.Role;
+import com.sjtu.user.domain.User;
+import com.sjtu.user.domain.UserStatus;
+import com.sjtu.user.repository.UserRepository;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+class ActivityRegistrationIntegrationTest {
+
+    private static final String PASSWORD = "123456";
+
+    private final HttpClient client = HttpClient.newHttpClient();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${local.server.port}")
+    int port;
+
+    @Autowired
+    RegistrationRepository registrations;
+
+    @Autowired
+    ActivityRepository activities;
+
+    @Autowired
+    OutcomeRepository outcomes;
+
+    @Autowired
+    ProjectRepository projects;
+
+    @Autowired
+    UserRepository users;
+
+    @Autowired
+    AuthSessionRepository sessions;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
+    @BeforeEach
+    void cleanDatabase() {
+        registrations.deleteAll();
+        activities.deleteAll();
+        outcomes.deleteAll();
+        projects.deleteAll();
+        sessions.deleteAll();
+        users.deleteAll();
+    }
+
+    @Test
+    void ownerPublishesActivityAndStudentRegistrationFlowsToApproval() throws Exception {
+        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+
+        HttpResponse<String> created = post(
+            "/api/workspace/projects/" + projectId + "/activities",
+            owner,
+            activityPayload("\u5b9d\u5854\u5c71\u5b9e\u5730\u8d70\u8bbf", 5)
+        );
+        assertThat(created.statusCode()).isEqualTo(200);
+        JsonNode activity = json(created);
+        assertThat(activity.get("id").asText()).isNotBlank();
+        assertThat(activity.get("locationId").asText()).isEqualTo(String.valueOf(projectId));
+        assertThat(activity.get("enrolled").asLong()).isEqualTo(0);
+        long activityId = activity.get("id").asLong();
+
+        // 全站活动列表与项目详情下的活动都能看到。
+        JsonNode all = json(get("/api/activities", student));
+        assertThat(all).hasSize(1);
+        assertThat(all.get(0).get("title").asText()).isEqualTo("\u5b9d\u5854\u5c71\u5b9e\u5730\u8d70\u8bbf");
+
+        HttpResponse<String> registered = post(
+            "/api/activities/" + activityId + "/register",
+            student,
+            registrationPayload("\u5b66\u751f")
+        );
+        assertThat(registered.statusCode()).isEqualTo(200);
+        assertThat(json(registered).get("ok").asBoolean()).isTrue();
+
+        // 报名后名额占用即时可见（含待审）。
+        JsonNode afterRegister = json(get("/api/locations/" + projectId + "/activities", student));
+        assertThat(afterRegister.get(0).get("enrolled").asLong()).isEqualTo(1);
+
+        // 负责人工作台能看到申请并且统计联动。
+        JsonNode stats = json(get("/api/workspace/projects/stats", owner));
+        assertThat(stats.get("pendingApplications").asLong()).isEqualTo(1);
+
+        JsonNode mine = json(get("/api/workspace/projects/" + projectId, owner));
+        JsonNode applications = mine.get("applications");
+        assertThat(applications).hasSize(1);
+        assertThat(applications.get(0).get("status").asText()).isEqualTo("pending");
+        assertThat(applications.get(0).get("studentId").asText()).isEqualTo("523030910001");
+        long applicationId = applications.get(0).get("id").asLong();
+
+        HttpResponse<String> approved = patch(
+            "/api/workspace/projects/" + projectId + "/applications/" + applicationId,
+            owner,
+            Map.of("status", "approved")
+        );
+        assertThat(approved.statusCode()).isEqualTo(200);
+        assertThat(json(approved).get("status").asText()).isEqualTo("approved");
+
+        assertThat(json(get("/api/workspace/projects/stats", owner)).get("pendingApplications").asLong()).isEqualTo(0);
+    }
+
+    @Test
+    void duplicateRegistrationIsRejected() throws Exception {
+        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        long activityId = createActivity(owner, projectId, activityPayload("\u91cd\u590d\u62a5\u540d\u6d4b\u8bd5", 0));
+
+        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("\u5b66\u751f"))
+            .statusCode()).isEqualTo(200);
+
+        HttpResponse<String> again = post(
+            "/api/activities/" + activityId + "/register",
+            student,
+            registrationPayload("\u5b66\u751f")
+        );
+        assertThat(again.statusCode()).isEqualTo(409);
+        assertThat(json(again).get("error").asText()).isEqualTo("ALREADY_REGISTERED");
+    }
+
+    @Test
+    void capacityBlocksNewRegistrationUntilRejectionFreesSeat() throws Exception {
+        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
+        createUser("first@sjtu.edu.cn", "\u5b66\u751f\u4e00", Role.STUDENT);
+        createUser("second@sjtu.edu.cn", "\u5b66\u751f\u4e8c", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String first = loginCookie("first@sjtu.edu.cn");
+        String second = loginCookie("second@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        long activityId = createActivity(owner, projectId, activityPayload("\u540d\u989d\u6d4b\u8bd5", 1));
+
+        assertThat(post("/api/activities/" + activityId + "/register", first, registrationPayload("\u5b66\u751f\u4e00"))
+            .statusCode()).isEqualTo(200);
+
+        HttpResponse<String> full = post(
+            "/api/activities/" + activityId + "/register",
+            second,
+            registrationPayload("\u5b66\u751f\u4e8c")
+        );
+        assertThat(full.statusCode()).isEqualTo(409);
+        assertThat(json(full).get("error").asText()).isEqualTo("ACTIVITY_FULL");
+
+        // 驳回第一个申请后名额释放，第二个学生可以报上。
+        JsonNode mine = json(get("/api/workspace/projects/" + projectId, owner));
+        long applicationId = mine.get("applications").get(0).get("id").asLong();
+        assertThat(patch(
+            "/api/workspace/projects/" + projectId + "/applications/" + applicationId,
+            owner,
+            Map.of("status", "rejected")
+        ).statusCode()).isEqualTo(200);
+
+        assertThat(post("/api/activities/" + activityId + "/register", second, registrationPayload("\u5b66\u751f\u4e8c"))
+            .statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void unpublishedProjectHidesActivitiesAndBlocksRegistration() throws Exception {
+        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        // 草稿项目：负责人可以先建活动，但对外不可见、不可报名。
+        long draftId = createProject(owner, projectPayload());
+        long draftActivity = createActivity(owner, draftId, activityPayload("\u8349\u7a3f\u6d3b\u52a8", 0));
+
+        assertThat(bodyList(get("/api/activities", student))).isEmpty();
+        assertThat(get("/api/locations/" + draftId + "/activities", student).statusCode()).isEqualTo(404);
+
+        HttpResponse<String> registerDraft = post(
+            "/api/activities/" + draftActivity + "/register",
+            student,
+            registrationPayload("\u5b66\u751f")
+        );
+        assertThat(registerDraft.statusCode()).isEqualTo(404);
+        assertThat(json(registerDraft).get("error").asText()).isEqualTo("ACTIVITY_NOT_FOUND");
+
+        // 已发布后下线，同样回到不可见状态。
+        submitAndApprove(owner, admin, draftId);
+        assertThat(json(get("/api/activities", student))).hasSize(1);
+
+        assertThat(put(
+            "/api/admin/projects/managed/" + draftId + "/status",
+            admin,
+            Map.of("status", "offline")
+        ).statusCode()).isEqualTo(200);
+
+        assertThat(bodyList(get("/api/activities", student))).isEmpty();
+        assertThat(post("/api/activities/" + draftActivity + "/register", student, registrationPayload("\u5b66\u751f"))
+            .statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void ownerCrudBoundariesAreEnforced() throws Exception {
+        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
+        createUser("other@sjtu.edu.cn", "\u5916\u4eba", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String other = loginCookie("other@sjtu.edu.cn");
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        long activityId = createActivity(owner, projectId, activityPayload("\u8fb9\u754c\u6d4b\u8bd5", 0));
+
+        // 未登录 401，他人项目按 404 处理避免泄露存在性。
+        assertThat(get("/api/workspace/projects/" + projectId + "/activities", null).statusCode()).isEqualTo(401);
+        assertThat(get("/api/workspace/projects/" + projectId + "/activities", other).statusCode()).isEqualTo(404);
+        assertThat(post("/api/workspace/projects/" + projectId + "/activities", other, activityPayload("x", 0))
+            .statusCode()).isEqualTo(404);
+
+        // 非法参数。
+        Map<String, Object> badDate = activityPayload("\u65e5\u671f\u975e\u6cd5", 0);
+        badDate.put("date", "2026/08/01");
+        HttpResponse<String> badDateResp = post("/api/workspace/projects/" + projectId + "/activities", owner, badDate);
+        assertThat(badDateResp.statusCode()).isEqualTo(400);
+        assertThat(json(badDateResp).get("error").asText()).isEqualTo("INVALID_DATE");
+
+        Map<String, Object> reversed = activityPayload("\u65e5\u671f\u5012\u6302", 0);
+        reversed.put("endDate", "2026-07-01");
+        assertThat(json(post("/api/workspace/projects/" + projectId + "/activities", owner, reversed))
+            .get("error").asText()).isEqualTo("INVALID_DATE");
+
+        Map<String, Object> negative = activityPayload("\u8d1f\u540d\u989d", -1);
+        HttpResponse<String> negativeResp = post("/api/workspace/projects/" + projectId + "/activities", owner, negative);
+        assertThat(negativeResp.statusCode()).isEqualTo(400);
+        assertThat(json(negativeResp).get("error").asText()).isEqualTo("INVALID_CAPACITY");
+
+        // 更新与删除。
+        HttpResponse<String> updated = put(
+            "/api/workspace/projects/" + projectId + "/activities/" + activityId,
+            owner,
+            activityPayload("\u6539\u540e\u6807\u9898", 3)
+        );
+        assertThat(updated.statusCode()).isEqualTo(200);
+        assertThat(json(updated).get("title").asText()).isEqualTo("\u6539\u540e\u6807\u9898");
+        assertThat(json(updated).get("capacity").asInt()).isEqualTo(3);
+
+        // 报名信息不完整。
+        HttpResponse<String> incomplete = post(
+            "/api/activities/" + activityId + "/register",
+            student,
+            Map.of("name", "\u5b66\u751f", "studentId", "", "contact", "")
+        );
+        assertThat(incomplete.statusCode()).isEqualTo(400);
+        assertThat(json(incomplete).get("error").asText()).isEqualTo("INVALID_REGISTRATION");
+
+        // 有报名记录的活动不可删除。
+        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("\u5b66\u751f"))
+            .statusCode()).isEqualTo(200);
+        HttpResponse<String> deleteBlocked = delete(
+            "/api/workspace/projects/" + projectId + "/activities/" + activityId,
+            owner
+        );
+        assertThat(deleteBlocked.statusCode()).isEqualTo(409);
+        assertThat(json(deleteBlocked).get("error").asText()).isEqualTo("ACTIVITY_HAS_REGISTRATIONS");
+
+        // 审批边界：非法裁决、重复裁决。
+        long applicationId = json(get("/api/workspace/projects/" + projectId, owner))
+            .get("applications").get(0).get("id").asLong();
+        HttpResponse<String> badDecision = patch(
+            "/api/workspace/projects/" + projectId + "/applications/" + applicationId,
+            owner,
+            Map.of("status", "maybe")
+        );
+        assertThat(badDecision.statusCode()).isEqualTo(400);
+        assertThat(json(badDecision).get("error").asText()).isEqualTo("INVALID_DECISION");
+
+        assertThat(patch(
+            "/api/workspace/projects/" + projectId + "/applications/" + applicationId,
+            owner,
+            Map.of("status", "approved")
+        ).statusCode()).isEqualTo(200);
+        HttpResponse<String> decidedTwice = patch(
+            "/api/workspace/projects/" + projectId + "/applications/" + applicationId,
+            owner,
+            Map.of("status", "rejected")
+        );
+        assertThat(decidedTwice.statusCode()).isEqualTo(409);
+        assertThat(json(decidedTwice).get("error").asText()).isEqualTo("APPLICATION_NOT_PENDING");
+
+        // 无报名的新活动可以删除。
+        long removable = createActivity(owner, projectId, activityPayload("\u53ef\u5220\u6d3b\u52a8", 0));
+        assertThat(delete("/api/workspace/projects/" + projectId + "/activities/" + removable, owner)
+            .statusCode()).isEqualTo(200);
+        assertThat(json(get("/api/workspace/projects/" + projectId + "/activities", owner))).hasSize(1);
+    }
+
+    @Test
+    void publicMapActivitiesAreVisibleWithoutLogin() throws Exception {
+        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        createActivity(owner, projectId, activityPayload("\u516c\u5f00\u6d3b\u52a8", 10));
+
+        HttpResponse<String> response = get("/api/public/map/activities", null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        JsonNode list = json(response);
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).get("locationId").asText()).isEqualTo(String.valueOf(projectId));
+        assertThat(list.get(0).get("title").asText()).isEqualTo("\u516c\u5f00\u6d3b\u52a8");
+    }
+
+    private Map<String, Object> activityPayload(String title, int capacity) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("title", title);
+        payload.put("date", "2026-08-01");
+        payload.put("endDate", "2026-08-03");
+        payload.put("place", "\u5ef6\u5b89\u5e02\u5b9d\u5854\u5c71");
+        payload.put("capacity", capacity);
+        payload.put("description", "\u5b9e\u5730\u8d70\u8bbf\u4e0e\u53e3\u8ff0\u91c7\u8bbf\u3002");
+        return payload;
+    }
+
+    private Map<String, Object> registrationPayload(String name) {
+        return Map.of(
+            "name", name,
+            "studentId", "523030910001",
+            "contact", "13800000000",
+            "note", "\u5e0c\u671b\u53c2\u52a0"
+        );
+    }
+
+    private long createActivity(String cookie, long projectId, Map<String, Object> payload) throws Exception {
+        HttpResponse<String> response = post("/api/workspace/projects/" + projectId + "/activities", cookie, payload);
+        assertThat(response.statusCode()).isEqualTo(200);
+        return json(response).get("id").asLong();
+    }
+
+    private Map<String, Object> projectPayload() {
+        return Map.of(
+            "name", "\u6ee1\u6ee1\u9879\u76ee",
+            "summary", "\u8d70\u8fdb\u9769\u547d\u5723\u5730\u5f00\u5c55\u7ea2\u8272\u6559\u80b2\u5b9e\u8df5\u3002",
+            "province", "\u9655\u897f\u7701",
+            "centroid", List.of(109.49, 36.59),
+            "category", 0,
+            "content", List.of(
+                Map.of("type", "block-highlight", "text", "\u5b9d\u5854\u5c71"),
+                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "\u5b9d\u5854\u5c71\u5408\u5f71")
+            )
+        );
+    }
+
+    private void submitAndApprove(String owner, String admin, long id) throws Exception {
+        post("/api/workspace/projects/" + id + "/submit", owner, null);
+        HttpResponse<String> decision = post(
+            "/api/admin/projects/reviews/" + id + "/decision",
+            admin,
+            Map.of("decision", "approved")
+        );
+        assertThat(decision.statusCode()).isEqualTo(200);
+    }
+
+    private long createProject(String cookie, Map<String, Object> payload) throws Exception {
+        HttpResponse<String> response = post("/api/workspace/projects", cookie, payload);
+        assertThat(response.statusCode()).isEqualTo(200);
+        return json(response).get("id").asLong();
+    }
+
+    private void createUser(String email, String name, Role role) {
+        User user = new User();
+        user.setName(name);
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(PASSWORD));
+        user.setRole(role);
+        user.setStatus(UserStatus.ACTIVE);
+        user.setEmailVerified(true);
+        users.save(user);
+    }
+
+    private String loginCookie(String email) throws Exception {
+        HttpResponse<String> response = post("/api/auth/login", null, Map.of("account", email, "password", PASSWORD));
+        assertThat(response.statusCode()).isEqualTo(200);
+        String setCookie = response.headers().firstValue(HttpHeaders.SET_COOKIE).orElseThrow();
+        return setCookie.split(";", 2)[0];
+    }
+
+    private HttpResponse<String> get(String path, String cookie) throws Exception {
+        HttpRequest.Builder builder = request(path).GET();
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> post(String path, String cookie, Object payload) throws Exception {
+        HttpRequest.Builder builder = request(path).header(HttpHeaders.CONTENT_TYPE, "application/json");
+        builder = payload == null
+            ? builder.POST(HttpRequest.BodyPublishers.noBody())
+            : builder.POST(HttpRequest.BodyPublishers.ofString(writeJson(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> put(String path, String cookie, Object payload) throws Exception {
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, "application/json")
+            .PUT(HttpRequest.BodyPublishers.ofString(writeJson(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> patch(String path, String cookie, Object payload) throws Exception {
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, "application/json")
+            .method("PATCH", HttpRequest.BodyPublishers.ofString(writeJson(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> delete(String path, String cookie) throws Exception {
+        HttpRequest.Builder builder = request(path).DELETE();
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    }
+
+    private JsonNode json(HttpResponse<String> response) throws Exception {
+        return objectMapper.readTree(response.body());
+    }
+
+    private List<JsonNode> bodyList(HttpResponse<String> response) throws Exception {
+        JsonNode node = json(response);
+        return objectMapper.convertValue(node, new com.fasterxml.jackson.core.type.TypeReference<List<JsonNode>>() {});
+    }
+
+    private String writeJson(Object payload) throws Exception {
+        return objectMapper.writeValueAsString(payload);
+    }
+}

@@ -72,3 +72,103 @@ export async function saveMyProject(payload = {}) {
     province: payload.province || "",
   };
 }
+
+/**
+ * 审批一条报名申请。
+ * @param {string} projectId
+ * @param {string} applicationId
+ * @param {'approved'|'rejected'} status
+ */
+export async function decideApplication(projectId, applicationId, status) {
+  if (USE_API) {
+    return http(
+      apiPath(
+        `/workspace/projects/${encodeURIComponent(projectId)}/applications/${encodeURIComponent(applicationId)}`
+      ),
+      { method: "PATCH", body: JSON.stringify({ status }) }
+    );
+  }
+  await delay(300);
+  return { ok: true };
+}
+
+/**
+ * 提交一条成果（进入待审）。
+ * @param {string} projectId
+ * @param {{ title: string, type: string, url: string, cover?: string, description?: string }} payload
+ */
+export async function submitOutcome(projectId, payload) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/outcomes`), {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+  await delay(300);
+  return { ok: true };
+}
+
+/** 被驳回的成果重新送审。 */
+export async function resubmitOutcome(projectId, outcomeId) {
+  if (USE_API) {
+    return http(
+      apiPath(
+        `/workspace/projects/${encodeURIComponent(projectId)}/outcomes/${encodeURIComponent(outcomeId)}/resubmit`
+      ),
+      { method: "POST" }
+    );
+  }
+  await delay(300);
+  return { ok: true };
+}
+
+/** 本项目下的活动列表（含名额占用数）。 */
+export async function fetchProjectActivities(projectId) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/activities`));
+  }
+  await delay(300);
+  return [];
+}
+
+/**
+ * 新建活动。
+ * @param {string} projectId
+ * @param {{ title: string, date: string, endDate?: string, place: string, capacity?: number, description?: string }} payload
+ */
+export async function createProjectActivity(projectId, payload) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/activities`), {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+  await delay(300);
+  return { ok: true };
+}
+
+export async function updateProjectActivity(projectId, activityId, payload) {
+  if (USE_API) {
+    return http(
+      apiPath(
+        `/workspace/projects/${encodeURIComponent(projectId)}/activities/${encodeURIComponent(activityId)}`
+      ),
+      { method: "PUT", body: JSON.stringify(payload) }
+    );
+  }
+  await delay(300);
+  return { ok: true };
+}
+
+export async function deleteProjectActivity(projectId, activityId) {
+  if (USE_API) {
+    return http(
+      apiPath(
+        `/workspace/projects/${encodeURIComponent(projectId)}/activities/${encodeURIComponent(activityId)}`
+      ),
+      { method: "DELETE" }
+    );
+  }
+  await delay(300);
+  return { ok: true };
+}

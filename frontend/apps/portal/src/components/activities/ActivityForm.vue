@@ -29,7 +29,7 @@
     <BaseButton type="submit" :loading="submitting">{{ $t("portal.activityForm.submit") }}</BaseButton>
 
     <p class="status ok" v-if="status === 'ok'">{{ $t("portal.activityForm.ok") }}</p>
-    <p class="status err" v-if="status === 'err'">{{ $t("portal.activityForm.err") }}</p>
+    <p class="status err" v-if="status === 'err'">{{ errMessage || $t("portal.activityForm.err") }}</p>
   </form>
 </template>
 
@@ -48,12 +48,13 @@ export default {
   components: { BaseFormItem, BaseInput, BaseTextarea, BaseButton },
   props: { activity: { type: Object, required: true } },
   data() {
-    return { form: this.initForm(), submitting: false, status: null, errors: {} };
+    return { form: this.initForm(), submitting: false, status: null, errMessage: "", errors: {} };
   },
   watch: {
     "activity.id"() {
       this.form = this.initForm();
       this.status = null;
+      this.errMessage = "";
       this.errors = {};
     },
   },
@@ -85,13 +86,16 @@ export default {
       if (!this.validate()) return;
       this.submitting = true;
       this.status = null;
+      this.errMessage = "";
       try {
         await submitRegistration(this.activity.id, { ...this.form });
         this.status = "ok";
         this.form = this.initForm();
         this.errors = {};
       } catch (e) {
+        // 后端的报错（已报名、名额已满等）是可读中文，直接透出。
         this.status = "err";
+        this.errMessage = (e && e.message) || "";
       } finally {
         this.submitting = false;
       }

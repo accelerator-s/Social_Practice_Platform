@@ -33,7 +33,7 @@
           type="button"
           :aria-label="$t('common.account.menu')"
           :aria-expanded="accountMenuOpen ? 'true' : 'false'"
-          @click="accountMenuOpen = !accountMenuOpen"
+          @click="accountMenuOpen = true"
         >
           <BaseIcon name="user-circle" :size="22" />
         </button>
@@ -46,6 +46,12 @@
             >
               {{ $t("common.account.profile") }}
             </router-link>
+            <a
+              v-for="entry in consoleEntries"
+              :key="entry.key"
+              class="account-menu__item"
+              :href="entry.url"
+            >{{ $t(entry.key) }}</a>
             <button
               class="account-menu__item"
               type="button"
@@ -95,6 +101,7 @@
           <router-link :to="$loc({ name: $routes.portal.account.profile })" @click.native="drawerOpen = false">
             {{ $t("common.account.profile") }}
           </router-link>
+          <a v-for="entry in consoleEntries" :key="entry.key" :href="entry.url">{{ $t(entry.key) }}</a>
           <button type="button" class="drawer-action" @click="onChangePassword">{{ $t("common.account.changePassword") }}</button>
           <router-link :to="$loc({ name: $routes.portal.notifications })" @click.native="drawerOpen = false">
             {{ $t("common.notifications") }}
@@ -110,8 +117,9 @@
 import BaseIcon from "../ui/BaseIcon.vue";
 import LanguageToggle from "../ui/LanguageToggle.vue";
 import { getTheme, toggleTheme, onThemeChange } from "../../theme.js";
-import { mockLogout } from "../../data/account.js";
+import { mockLogout, getRole } from "../../data/account.js";
 import { goToAppRoute } from "../../navigation/app-links.js";
+import { consoleEntriesFor } from "../../navigation/console-entries.js";
 import { ROUTE } from "../../router/route-names.js";
 
 export default {
@@ -131,6 +139,9 @@ export default {
     },
     isMapPage() {
       return this.$route.name === ROUTE.portal.home;
+    },
+    consoleEntries() {
+      return consoleEntriesFor(getRole(), this.$route.params.locale);
     },
   },
   mounted() {
@@ -289,6 +300,14 @@ export default {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
+.account-menu__panel::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: 100%;
+  height: 0.45rem;
+}
 .account-menu__item {
   display: flex;
   width: 100%;
@@ -302,8 +321,7 @@ export default {
   letter-spacing: 0.06em;
   text-align: left;
 }
-.account-menu__item:hover,
-.account-menu__item.router-link-exact-active {
+.account-menu__item:hover {
   color: var(--pencil);
   background: color-mix(in srgb, var(--border) 76%, transparent);
 }

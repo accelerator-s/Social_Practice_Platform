@@ -34,14 +34,24 @@
 
     <form v-else class="auth-register__verify" novalidate @submit.prevent="onVerify">
       <BaseFormItem :label="$t('auth.register.codeLabel')" :error="codeError" for-id="reg-code">
-        <BaseInput id="reg-code" v-model="code" :invalid="!!codeError" :placeholder="$t('auth.register.codePlaceholder')" />
+        <BaseInput
+          id="reg-code"
+          v-model="code"
+          :invalid="!!codeError"
+          inputmode="numeric"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          autocomplete="one-time-code"
+        />
       </BaseFormItem>
       <BaseButton type="submit" block :loading="submitting">{{ $t("auth.register.verifySubmit") }}</BaseButton>
     </form>
 
     <template #footer>
       <span>{{ $t("auth.register.footerHint") }}</span>
-      <router-link :to="$loc({ name: $routes.auth.login })">{{ $t("auth.register.footerLink") }}</router-link>
+      <router-link class="text-link" :to="$loc({ name: $routes.auth.login })">
+        {{ $t("auth.register.footerLink") }}
+      </router-link>
     </template>
 
     <BaseDialog :open="done" :title="$t('auth.register.doneTitle')" @close="goLogin">
@@ -61,7 +71,8 @@ import BaseInput from "@shared/components/ui/form/BaseInput.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
 import { required, email, minLen } from "@shared/components/ui/form/validators.js";
-import { mockRegister, mockVerifyEmail } from "@shared/data/account.js";
+import { register, verifyEmail } from "@shared/data/account.js";
+import { crossAppUrl } from "@shared/navigation/app-links.js";
 
 export default {
   name: "AuthRegister",
@@ -91,7 +102,7 @@ export default {
       this.submitting = true;
       this.error = "";
       try {
-        const result = await mockRegister(this.form);
+        const result = await register(this.form);
         this.code = result.devVerificationCode || "";
         this.step = "verify";
       } catch (e) {
@@ -101,11 +112,16 @@ export default {
       }
     },
     async onVerify() {
-      this.submitting = true;
       this.codeError = "";
+      if (!/^[0-9]{6}$/.test(this.code)) {
+        this.codeError = this.$t("auth.register.codeError");
+        return;
+      }
+      this.submitting = true;
       try {
-        await mockVerifyEmail({ email: this.form.email, code: this.code });
-        this.done = true;
+        const result = await verifyEmail({ email: this.form.email, code: this.code });
+        const target = crossAppUrl("profileSetup", { locale: this.$route.params.locale });
+        window.location.replace(`${target}#setup=${encodeURIComponent(result.setupCode)}`);
       } catch (e) {
         this.codeError = e.message || this.$t("auth.register.codeError");
       } finally {

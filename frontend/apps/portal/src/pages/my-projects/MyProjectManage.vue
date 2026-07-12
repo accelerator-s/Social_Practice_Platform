@@ -45,7 +45,13 @@
         </nav>
 
         <section class="manage__panel">
+          <p v-if="actionError" class="manage__error">{{ actionError }}</p>
           <SchedulePanel v-if="tab === 'schedule'" :schedule="project.schedule" />
+          <ActivitiesPanel
+            v-else-if="tab === 'activities'"
+            :project-id="project.id"
+            :can-manage="canManage"
+          />
           <RecruitmentPanel
             v-else-if="tab === 'recruitment'"
             :applications="project.applications"
@@ -63,6 +69,7 @@
             :outcomes="project.outcomes"
             :can-manage="canEditOutcomes"
             @resubmit="onResubmit"
+            @submit="onSubmitOutcome"
           />
         </section>
       </template>
@@ -71,19 +78,26 @@
 </template>
 
 <script>
-import { fetchMyProject } from "@shared/data/my-projects.js";
+import {
+  fetchMyProject,
+  decideApplication,
+  submitOutcome,
+  resubmitOutcome,
+} from "@shared/data/my-projects.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
 import SchedulePanel from "../../components/my-projects/manage/SchedulePanel.vue";
+import ActivitiesPanel from "../../components/my-projects/manage/ActivitiesPanel.vue";
 import RecruitmentPanel from "../../components/my-projects/manage/RecruitmentPanel.vue";
 import MembersPanel from "../../components/my-projects/manage/MembersPanel.vue";
 import OutcomesPanel from "../../components/my-projects/manage/OutcomesPanel.vue";
 
 const TABS = [
   { labelKey: "portal.myProjectManage.tabSchedule", value: "schedule" },
+  { labelKey: "portal.myProjectManage.tabActivities", value: "activities" },
   { labelKey: "portal.myProjectManage.tabRecruitment", value: "recruitment" },
   { labelKey: "portal.myProjectManage.tabMembers", value: "members" },
   { labelKey: "portal.myProjectManage.tabOutcomes", value: "outcomes" },
@@ -98,12 +112,13 @@ export default {
     BaseLoading,
     StatusTag,
     SchedulePanel,
+    ActivitiesPanel,
     RecruitmentPanel,
     MembersPanel,
     OutcomesPanel,
   },
   data() {
-    return { project: null, loading: true, tab: "schedule" };
+    return { project: null, loading: true, tab: "schedule", actionError: "" };
   },
   computed: {
     tabs() {
@@ -118,6 +133,9 @@ export default {
   },
   watch: {
     "$route.params.projectId": "load",
+    tab() {
+      this.actionError = "";
+    },
   },
   created() {
     this.load();
@@ -128,17 +146,38 @@ export default {
       this.project = await fetchMyProject(this.$route.params.projectId);
       this.loading = false;
     },
-    onDecide({ id, status }) {
-      const a = this.project.applications.find((x) => x.id === id);
-      if (a) a.status = status;
+    async onDecide({ id, status }) {
+      this.actionError = "";
+      try {
+        await decideApplication(this.project.id, id, status);
+        const a = this.project.applications.find((x) => x.id === id);
+        if (a) a.status = status;
+      } catch (e) {
+        this.actionError = e.message;
+      }
     },
     onRemove(id) {
       const m = this.project.members.find((x) => x.id === id);
       if (m) m.status = "removed";
     },
-    onResubmit(id) {
-      const o = this.project.outcomes.find((x) => x.id === id);
-      if (o) o.status = "pending";
+    async onResubmit(id) {
+      this.actionError = "";
+      try {
+        await resubmitOutcome(this.project.id, id);
+        const o = this.project.outcomes.find((x) => x.id === id);
+        if (o) o.status = "pending";
+      } catch (e) {
+        this.actionError = e.message;
+      }
+    },
+    async onSubmitOutcome(payload) {
+      this.actionError = "";
+      try {
+        await submitOutcome(this.project.id, payload);
+        await this.load();
+      } catch (e) {
+        this.actionError = e.message;
+      }
     },
   },
 };
@@ -217,6 +256,11 @@ export default {
 }
 .manage__panel {
   margin-top: 1.6rem;
+}
+.manage__error {
+  font-size: 0.85rem;
+  color: var(--danger);
+  margin-bottom: 0.8rem;
 }
 @media (prefers-reduced-motion: reduce) {
   .manage__tab {

@@ -1,5 +1,4 @@
-<!-- 成果审核列表（模拟）—— 待审 / 已审成果，按状态筛选。点击进入详情审核。
-     读本地 seed，不连后端。 -->
+<!-- 成果审核列表 —— 待审 / 已审成果，按状态筛选。点击进入详情审核。 -->
 <template>
   <div class="orl__main">
       <HeadingSeparator :caption="$t('admin.outcomeReview.caption')" />

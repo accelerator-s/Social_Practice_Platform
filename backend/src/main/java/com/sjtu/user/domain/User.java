@@ -56,8 +56,20 @@ public class User {
     @Column(name = "avatar_color", length = 16)
     private String avatarColor;
 
+    @Column(name = "avatar_url", length = 200)
+    private String avatarUrl;
+
     @Column(length = 500)
     private String bio;
+
+    @Column(name = "profile_setup_token_hash", length = 100)
+    private String profileSetupTokenHash;
+
+    @Column(name = "profile_setup_expires_at")
+    private Instant profileSetupExpiresAt;
+
+    @Column(name = "profile_setup_completed_at")
+    private Instant profileSetupCompletedAt;
 
     @Column(name = "joined_at", nullable = false)
     private LocalDate joinedAt;
@@ -172,6 +184,21 @@ public class User {
     public void setAvatarColor(String avatarColor) {
         this.avatarColor = avatarColor;
     }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
+    }
+
+    public String getProfileSetupTokenHash() { return profileSetupTokenHash; }
+    public void setProfileSetupTokenHash(String value) { this.profileSetupTokenHash = value; }
+    public Instant getProfileSetupExpiresAt() { return profileSetupExpiresAt; }
+    public void setProfileSetupExpiresAt(Instant value) { this.profileSetupExpiresAt = value; }
+    public Instant getProfileSetupCompletedAt() { return profileSetupCompletedAt; }
+    public void setProfileSetupCompletedAt(Instant value) { this.profileSetupCompletedAt = value; }
 
     public String getBio() {
         return bio;

@@ -1,5 +1,4 @@
-// 审核控制台数据：USE_API=true 走后端 /api/admin/projects；false 读 seed。
-// 成果审核与审核记录的后端属后续成果模块，尚未实现：API 模式下返回空，mock 分支仍读 seed。
+// 审核控制台数据：USE_API=true 走后端 /api/admin/**；false 读 seed。
 
 import reviewSeed from "./seed/review.json";
 import { USE_API, apiPath, http } from "./http-client.js";
@@ -35,24 +34,31 @@ export async function fetchProjectReview(id) {
   return found ? clone(found) : null;
 }
 
-/** 成果审核列表（后端未做，API 模式返回空）。 */
+/** 待审 + 已审成果列表。 */
 export async function fetchOutcomeReviews() {
-  if (USE_API) return [];
+  if (USE_API) return http(apiPath("/admin/outcomes/reviews"));
   await delay();
   return clone(reviewSeed.outcomeReviews);
 }
 
-/** 单个待审成果详情（后端未做，API 模式返回空）。 */
+/** 单个成果审核详情。 */
 export async function fetchOutcomeReview(id) {
-  if (USE_API) return null;
+  if (USE_API) {
+    try {
+      return await http(apiPath(`/admin/outcomes/reviews/${encodeURIComponent(id)}`));
+    } catch (e) {
+      if (e.status === 404) return null;
+      throw e;
+    }
+  }
   await delay();
   const found = reviewSeed.outcomeReviews.find((o) => o.id === id);
   return found ? clone(found) : null;
 }
 
-/** 审核记录（后端未做，API 模式返回空）。 */
+/** 已审记录（项目 + 成果合并，按审核时间倒序）。 */
 export async function fetchReviewRecords() {
-  if (USE_API) return [];
+  if (USE_API) return http(apiPath("/admin/reviews/records"));
   await delay();
   return clone(reviewSeed.records);
 }
@@ -79,6 +85,28 @@ export async function fetchReviewStats() {
 export async function submitReviewDecision(payload = {}) {
   if (USE_API) {
     const resp = await http(apiPath(`/admin/projects/reviews/${encodeURIComponent(payload.id)}/decision`), {
+      method: "POST",
+      body: JSON.stringify({ decision: payload.decision, note: payload.note }),
+    });
+    return { ok: true, id: resp.id, decision: resp.status };
+  }
+  await delay(500);
+  if (!payload.id || !["approved", "rejected"].includes(payload.decision)) {
+    throw new Error("无效的审核裁决");
+  }
+  if (payload.decision === "rejected" && !payload.note) {
+    throw new Error("驳回时必须填写审核意见");
+  }
+  return { ok: true, id: payload.id, decision: payload.decision };
+}
+
+/**
+ * 提交一次成果审核裁决。
+ * @param {{ id: string, decision: 'approved'|'rejected', note?: string }} payload
+ */
+export async function submitOutcomeDecision(payload = {}) {
+  if (USE_API) {
+    const resp = await http(apiPath(`/admin/outcomes/reviews/${encodeURIComponent(payload.id)}/decision`), {
       method: "POST",
       body: JSON.stringify({ decision: payload.decision, note: payload.note }),
     });

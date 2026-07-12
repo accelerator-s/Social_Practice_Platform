@@ -14,6 +14,10 @@ public record UserResponse(
     String status,
     boolean emailVerified,
     String avatarColor,
+    String avatarUrl,
+    String phone,
+    String college,
+    String grade,
     String bio,
     LocalDate joinedAt,
     List<String> permissions
@@ -28,6 +32,10 @@ public record UserResponse(
             user.getStatus().apiValue(),
             user.isEmailVerified(),
             user.getAvatarColor(),
+            user.getAvatarUrl(),
+            user.getPhone(),
+            user.getCollege(),
+            user.getGradeLabel(),
             user.getBio(),
             user.getJoinedAt(),
             PermissionCatalog.forRole(user.getRole())

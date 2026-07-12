@@ -61,7 +61,7 @@
               <input type="checkbox" />
               <span>{{ $t("auth.login.remember") }}</span>
             </label>
-            <router-link :to="$loc({ name: $routes.auth.reset })">{{ $t("auth.login.forgot") }}</router-link>
+            <router-link class="text-link" :to="$loc({ name: $routes.auth.reset })">{{ $t("auth.login.forgot") }}</router-link>
           </div>
 
           <p v-if="error" class="login-card__error">{{ error }}</p>

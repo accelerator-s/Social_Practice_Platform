@@ -4,6 +4,8 @@ import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.dto.AdminProjectReviewResponse;
 import com.sjtu.project.dto.AdminReviewStatsResponse;
+import com.sjtu.outcome.domain.OutcomeReviewStatus;
+import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.dto.ReviewDecisionRequest;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.support.exception.BusinessException;
@@ -33,17 +35,20 @@ public class AdminProjectReviewService {
     );
 
     private final ProjectRepository projects;
+    private final OutcomeRepository outcomes;
     private final UserRepository users;
     private final ProjectJson json;
     private final PermissionService permissions;
 
     public AdminProjectReviewService(
         ProjectRepository projects,
+        OutcomeRepository outcomes,
         UserRepository users,
         ProjectJson json,
         PermissionService permissions
     ) {
         this.projects = projects;
+        this.outcomes = outcomes;
         this.users = users;
         this.json = json;
         this.permissions = permissions;
@@ -96,9 +101,12 @@ public class AdminProjectReviewService {
     public AdminReviewStatsResponse reviewStats(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_REVIEW);
         long pendingProjects = projects.countByReviewStatus(ProjectReviewStatus.SUBMITTED);
+        long pendingOutcomes = outcomes.countByReviewStatus(OutcomeReviewStatus.PENDING);
         long reviewedTotal = projects.countByReviewStatus(ProjectReviewStatus.APPROVED)
-            + projects.countByReviewStatus(ProjectReviewStatus.REJECTED);
-        return new AdminReviewStatsResponse(pendingProjects, 0, reviewedTotal, 0);
+            + projects.countByReviewStatus(ProjectReviewStatus.REJECTED)
+            + outcomes.countByReviewStatus(OutcomeReviewStatus.APPROVED)
+            + outcomes.countByReviewStatus(OutcomeReviewStatus.REJECTED);
+        return new AdminReviewStatsResponse(pendingProjects, pendingOutcomes, reviewedTotal, 0);
     }
 
     private List<AdminProjectReviewResponse> mapAll(List<Project> list) {

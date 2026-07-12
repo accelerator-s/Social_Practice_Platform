@@ -1,0 +1,37 @@
+package com.sjtu.activity.repository;
+
+import com.sjtu.activity.domain.Registration;
+import com.sjtu.activity.domain.RegistrationStatus;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface RegistrationRepository extends JpaRepository<Registration, Long> {
+
+    List<Registration> findByActivityIdInOrderByCreatedAtAsc(Collection<Long> activityIds);
+
+    boolean existsByActivityIdAndUserId(Long activityId, Long userId);
+
+    boolean existsByActivityId(Long activityId);
+
+    long countByActivityIdAndStatusIn(Long activityId, Collection<RegistrationStatus> statuses);
+
+    long countByActivityIdInAndStatus(Collection<Long> activityIds, RegistrationStatus status);
+
+    Optional<Registration> findByIdAndActivityIdIn(Long id, Collection<Long> activityIds);
+
+    // 目录页按活动汇总已占名额（待审+通过都占位），一次查询避免逐活动 count。
+    @Query("""
+        select r.activityId, count(r)
+        from Registration r
+        where r.activityId in :activityIds and r.status in :statuses
+        group by r.activityId
+        """)
+    List<Object[]> countGroupedByActivity(
+        @Param("activityIds") Collection<Long> activityIds,
+        @Param("statuses") Collection<RegistrationStatus> statuses
+    );
+}

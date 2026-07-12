@@ -1,11 +1,14 @@
 package com.sjtu.support.config;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
 
 /**
  * 启动前校验必配项，缺失就拒绝启动，避免带着空数据库密码或半配的邮件功能跑起来。
@@ -15,6 +18,8 @@ public class RequiredConfigEnvironmentPostProcessor implements EnvironmentPostPr
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        configureSmtpTransportDefaults(environment);
+
         List<String> missing = new ArrayList<>();
         require(environment, "spring.datasource.username", "DB_USERNAME（数据库用户名）", missing);
         require(environment, "spring.datasource.password", "DB_PASSWORD（数据库密码）", missing);
@@ -29,6 +34,28 @@ public class RequiredConfigEnvironmentPostProcessor implements EnvironmentPostPr
         if (!missing.isEmpty()) {
             throw new IllegalStateException(
                 "后端启动缺少必要配置，请在 backend/.env 中补全后重试：\n  - " + String.join("\n  - ", missing));
+        }
+    }
+
+    /**
+     * SMTP 465 端口在建立连接时直接使用 SSL；其他常用端口默认使用 STARTTLS。
+     * 仅在用户未显式配置时推导，仍允许特殊 SMTP 服务覆盖这些值。
+     */
+    private void configureSmtpTransportDefaults(ConfigurableEnvironment environment) {
+        int port = environment.getProperty("MAIL_PORT", Integer.class, 587);
+        boolean implicitSsl = port == 465;
+        Map<String, Object> defaults = new LinkedHashMap<>();
+        putIfMissing(environment, defaults, "MAIL_SMTP_SSL_ENABLE", implicitSsl);
+        putIfMissing(environment, defaults, "MAIL_SMTP_STARTTLS_ENABLE", !implicitSsl);
+        putIfMissing(environment, defaults, "MAIL_SMTP_STARTTLS_REQUIRED", !implicitSsl);
+        if (!defaults.isEmpty()) {
+            environment.getPropertySources().addLast(new MapPropertySource("smtpTransportDefaults", defaults));
+        }
+    }
+
+    private void putIfMissing(ConfigurableEnvironment environment, Map<String, Object> defaults, String key, boolean value) {
+        if (environment.getProperty(key) == null) {
+            defaults.put(key, value);
         }
     }
 

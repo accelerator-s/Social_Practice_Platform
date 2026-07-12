@@ -94,8 +94,13 @@ export async function fetchAllResults() {
 /** @param {string} id @returns {Promise<import('./schema.js').Result|null>} */
 export async function fetchResult(id) {
   if (USE_API) {
-    const raw = await http(apiPath(`/results/${encodeURIComponent(id)}`));
-    return raw ? createResult(raw) : null;
+    try {
+      const raw = await http(apiPath(`/results/${encodeURIComponent(id)}`));
+      return raw ? createResult(raw) : null;
+    } catch (e) {
+      if (e.status === 404) return null;
+      throw e;
+    }
   }
   const found = resultsSeed.find((r) => r.id === id);
   return found ? createResult(found) : null;

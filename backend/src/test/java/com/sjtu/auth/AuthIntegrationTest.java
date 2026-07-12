@@ -4,10 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sjtu.activity.repository.ActivityRepository;
+import com.sjtu.activity.repository.RegistrationRepository;
 import com.sjtu.auth.domain.AuthSession;
 import com.sjtu.auth.domain.EmailVerificationCode;
 import com.sjtu.auth.repository.AuthSessionRepository;
 import com.sjtu.auth.repository.EmailVerificationCodeRepository;
+import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.support.security.AuthCleanupResult;
 import com.sjtu.support.security.AuthCleanupService;
 import com.sjtu.support.security.SecurityRateLimitRepository;
@@ -54,6 +58,7 @@ import org.springframework.test.context.TestPropertySource;
     "app.auth.cleanup.revoked-session-retention=PT1H"
 })
 class AuthIntegrationTest {
+    private static final String RESET_FLOW_CODE = "test-password-reset-flow-code";
 
     private static final String REGISTER_PASSWORD = "Pass1234";
     private static final String UPDATED_REGISTER_PASSWORD = "Newpass123";
@@ -65,6 +70,18 @@ class AuthIntegrationTest {
     int port;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Autowired
+    RegistrationRepository registrations;
+
+    @Autowired
+    ActivityRepository activities;
+
+    @Autowired
+    OutcomeRepository outcomes;
+
+    @Autowired
+    ProjectRepository projects;
 
     @Autowired
     UserRepository users;
@@ -92,6 +109,10 @@ class AuthIntegrationTest {
         rateLimits.deleteAll();
         sessions.deleteAll();
         verificationCodes.deleteAll();
+        registrations.deleteAll();
+        activities.deleteAll();
+        outcomes.deleteAll();
+        projects.deleteAll();
         users.deleteAll();
     }
 
@@ -222,6 +243,25 @@ class AuthIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(400);
         assertThat(body.get("error").asText()).isEqualTo("INVALID_VERIFICATION_CODE");
+    }
+
+    @Test
+    void verifyEmailRejectsNonAsciiOrMalformedCode() throws Exception {
+        assertThat(verifyEmail("student@sjtu.edu.cn", "12345").statusCode()).isEqualTo(400);
+        assertThat(verifyEmail("student@sjtu.edu.cn", "12345a").statusCode()).isEqualTo(400);
+        assertThat(verifyEmail("student@sjtu.edu.cn", "１２３４５６").statusCode()).isEqualTo(400);
+        assertThat(verifyEmail("student@sjtu.edu.cn", " 123456").statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void verifyEmailRejectsExpiredCode() throws Exception {
+        createUser("student@sjtu.edu.cn", null, Role.STUDENT, UserStatus.ACTIVE, false);
+        verificationCodes.save(verificationCode("student@sjtu.edu.cn", Instant.now().minusSeconds(1), null));
+
+        HttpResponse<String> response = verifyEmail("student@sjtu.edu.cn", "123456");
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(json(response).get("error").asText()).isEqualTo("INVALID_VERIFICATION_CODE");
     }
 
     @Test
@@ -399,6 +439,7 @@ class AuthIntegrationTest {
         ));
 
         HttpResponse<String> response = postJson("/api/auth/password/reset", null, Map.of(
+            "flowCode", RESET_FLOW_CODE,
             "email", "student@sjtu.edu.cn",
             "code", "000000",
             "password", UPDATED_REGISTER_PASSWORD,
@@ -421,6 +462,7 @@ class AuthIntegrationTest {
         ));
 
         HttpResponse<String> response = postJson("/api/auth/password/reset", null, Map.of(
+            "flowCode", RESET_FLOW_CODE,
             "email", "student@sjtu.edu.cn",
             "code", "123456",
             "password", UPDATED_REGISTER_PASSWORD,
@@ -814,6 +856,9 @@ class AuthIntegrationTest {
         code.setEmail(email);
         code.setPurpose(purpose);
         code.setCodeHash(passwordEncoder.encode("123456"));
+        if (EmailVerificationCode.PURPOSE_PASSWORD_RESET.equals(purpose)) {
+            code.setFlowTokenHash(passwordEncoder.encode(RESET_FLOW_CODE));
+        }
         code.setCreatedAt(Instant.now().minus(Duration.ofHours(3)));
         code.setExpiresAt(expiresAt);
         code.setConsumedAt(consumedAt);

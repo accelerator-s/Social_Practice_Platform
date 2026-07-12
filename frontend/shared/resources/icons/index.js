@@ -34,6 +34,14 @@ export const ICONS = {
     type: "stroke",
     paths: [{ d: "M5 12h14M13 6l6 6-6 6" }],
   },
+  // 编辑 / 修改
+  edit: {
+    type: "stroke",
+    paths: [
+      { d: "M4 20h4L19 9l-4-4L4 16v4Z" },
+      { d: "M13.5 6.5l4 4M4 20h16" },
+    ],
+  },
   // 地图定位针
   pin: {
     type: "stroke",

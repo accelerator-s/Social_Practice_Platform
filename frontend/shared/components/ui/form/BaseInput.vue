@@ -46,6 +46,11 @@ export default {
   outline: none;
   border-color: var(--pencil);
 }
+.base-input::placeholder {
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
+  opacity: 1;
+}
 .base-input.is-invalid {
   border-color: var(--danger);
 }

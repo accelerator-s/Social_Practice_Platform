@@ -21,6 +21,8 @@ const ROUTES = [
   ["unauth", "http://localhost:5174/unauth/zh/reset", "找回密码"],
   ["portal", "http://localhost:5173/zh/account", "用户中心"],
   ["portal", "http://localhost:5173/zh/account/password", "修改密码"],
+  ["portal", "http://localhost:5173/zh/account/edit", "个人信息编辑"],
+  ["portal", "http://localhost:5173/zh/account/avatar", "修改头像"],
   ["portal", "http://localhost:5173/zh/notifications", "通知中心"],
   ["portal", "http://localhost:5173/zh/workspace/projects", "我的项目"],
   ["portal", "http://localhost:5173/zh/workspace/projects/wp-3001", "项目管理(负责人)"],

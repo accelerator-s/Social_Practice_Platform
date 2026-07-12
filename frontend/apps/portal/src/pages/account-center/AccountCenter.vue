@@ -8,8 +8,25 @@
 
       <template v-else-if="user">
         <BaseCard as="section" class="account__profile" pad="lg" radius="8px">
-          <div class="account__avatar" :style="{ background: user.avatarColor }">
-            {{ user.name.slice(0, 1) }}
+          <div class="account__avatar-wrap">
+            <img
+              v-if="user.avatarUrl"
+              class="account__avatar account__avatar--img"
+              :src="user.avatarUrl"
+              :alt="user.name"
+            />
+            <div v-else class="account__avatar">
+              {{ avatarInitial(user.name) }}
+            </div>
+            <button
+              class="account__edit account__edit--avatar"
+              type="button"
+              :aria-label="$t('portal.accountCenter.changeAvatar')"
+              :title="$t('portal.accountCenter.changeAvatar')"
+              @click="goProfilePage($routes.portal.account.avatar)"
+            >
+              <BaseIcon name="edit" :size="14" />
+            </button>
           </div>
           <div class="account__id">
             <div class="account__name-row">
@@ -18,15 +35,48 @@
                 {{ user.emailVerified ? $t("portal.accountCenter.emailVerified") : $t("portal.accountCenter.emailPending") }}
               </BaseTag>
             </div>
-            <p class="account__meta">{{ user.college }} · {{ user.grade }}</p>
-            <p class="account__bio">{{ user.bio }}</p>
+            <div class="account__meta">
+              <span class="account__editable" :class="{ 'account__unset': !user.college, 'account__editable--editing': editField === 'college' }">
+                <template v-if="editField !== 'college'">
+                  <span>{{ user.college || $t("portal.accountCenter.collegeNotSet") }}</span>
+                  <button class="account__edit" type="button" :aria-label="$t('portal.accountCenter.editCollege')" @click="startEdit('college', user.college)"><BaseIcon name="edit" :size="13" /></button>
+                </template>
+                <template v-else><BaseInput v-model="editValue" /><FieldActions :busy="profileSubmitting" @save="saveField" @cancel="cancelEdit" /></template>
+              </span>
+              <span class="account__meta-separator">·</span>
+              <span class="account__editable" :class="{ 'account__unset': !user.grade, 'account__editable--editing': editField === 'grade' }">
+                <template v-if="editField !== 'grade'">
+                  <span>{{ user.grade || $t("portal.accountCenter.gradeNotSet") }}</span>
+                  <button class="account__edit" type="button" :aria-label="$t('portal.accountCenter.editGrade')" @click="startEdit('grade', user.grade)"><BaseIcon name="edit" :size="13" /></button>
+                </template>
+                <template v-else><BaseInput v-model="editValue" /><FieldActions :busy="profileSubmitting" @save="saveField" @cancel="cancelEdit" /></template>
+              </span>
+            </div>
+            <div class="account__bio" :class="{ 'account__unset': !user.bio }">
+              <template v-if="editField !== 'bio'">
+                <span>{{ user.bio || $t("portal.accountCenter.bioNotSet") }}</span>
+                <button class="account__edit" type="button" :aria-label="$t('portal.accountCenter.editBio')" @click="startEdit('bio', user.bio)"><BaseIcon name="edit" :size="13" /></button>
+              </template>
+              <template v-else><BaseTextarea v-model="editValue" :rows="3" /><FieldActions :busy="profileSubmitting" @save="saveField" @cancel="cancelEdit" /></template>
+            </div>
+            <p v-if="profileError" class="account__editor-error">{{ profileError }}</p>
           </div>
           <dl class="account__fields">
-            <div><dt>{{ $t("portal.accountCenter.studentId") }}</dt><dd>{{ user.studentId }}</dd></div>
-            <div><dt>{{ $t("portal.accountCenter.email") }}</dt><dd>{{ user.email }}</dd></div>
-            <div><dt>{{ $t("portal.accountCenter.phone") }}</dt><dd>{{ user.phone }}</dd></div>
-            <div><dt>{{ $t("portal.accountCenter.joinedAt") }}</dt><dd>{{ user.joinedAt }}</dd></div>
+            <div>
+              <dt>{{ $t("portal.accountCenter.studentId") }}</dt>
+              <dd :class="{ 'account__unset': !user.studentId }">
+                <template v-if="editField !== 'studentId'">
+                  <span>{{ valueOrUnset(user.studentId) }}</span>
+                  <button v-if="!user.studentId" class="account__edit" type="button" :aria-label="$t('portal.accountCenter.setStudentId')" @click="startEdit('studentId', '')"><BaseIcon name="edit" :size="13" /></button>
+                </template>
+                <template v-else><BaseInput v-model="editValue" /><FieldActions :busy="profileSubmitting" @save="saveField" @cancel="cancelEdit" /></template>
+              </dd>
+            </div>
+            <div><dt>{{ $t("portal.accountCenter.email") }}</dt><dd :class="{ 'account__unset': !user.email }">{{ valueOrUnset(user.email) }}</dd></div>
+            <div><dt>{{ $t("portal.accountCenter.phone") }}</dt><dd :class="{ 'account__unset': !user.phone }"><template v-if="editField !== 'phone'"><span>{{ valueOrUnset(user.phone) }}</span><button class="account__edit" type="button" :aria-label="$t('portal.accountCenter.editPhone')" @click="startEdit('phone', user.phone)"><BaseIcon name="edit" :size="13" /></button></template><template v-else><BaseInput v-model="editValue" /><FieldActions :busy="profileSubmitting" @save="saveField" @cancel="cancelEdit" /></template></dd></div>
+            <div><dt>{{ $t("portal.accountCenter.joinedAt") }}</dt><dd :class="{ 'account__unset': !user.joinedAt }">{{ valueOrUnset(user.joinedAt) }}</dd></div>
           </dl>
+
         </BaseCard>
 
         <BaseGrid v-if="stats" class="account__stats" min="11rem" gap="1.2rem">
@@ -36,12 +86,14 @@
           </BaseCard>
         </BaseGrid>
 
-        <div class="account__links">
-          <BaseButton variant="outline" @click="$router.push($loc({ name: $routes.portal.notifications }))">
-            {{ $t("portal.accountCenter.notifications") }}
-          </BaseButton>
-          <BaseButton variant="outline" @click="$router.push($loc({ name: $routes.portal.projects.list }))">
-            {{ $t("portal.accountCenter.browseProjects") }}
+        <div v-if="consoleEntries.length" class="account__links">
+          <BaseButton
+            v-for="entry in consoleEntries"
+            :key="entry.key"
+            variant="outline"
+            @click="goConsole(entry.url)"
+          >
+            {{ $t(entry.key) }}
           </BaseButton>
         </div>
       </template>
@@ -50,13 +102,33 @@
 </template>
 
 <script>
-import { fetchCurrentUser, fetchAccountStats } from "@shared/data/account.js";
+import { fetchCurrentUser, fetchAccountStats, getRole, updateProfileField } from "@shared/data/account.js";
+import { consoleEntriesFor } from "@shared/navigation/console-entries.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
+import BaseIcon from "@shared/components/ui/BaseIcon.vue";
+import BaseInput from "@shared/components/ui/form/BaseInput.vue";
+import BaseTextarea from "@shared/components/ui/form/BaseTextarea.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
+
+const FieldActions = {
+  name: "FieldActions",
+  props: { busy: { type: Boolean, default: false } },
+  render(h) {
+    const button = (event, icon, label) => h("button", {
+      class: ["account__field-action", `account__field-action--${event}`],
+      attrs: { type: "button", disabled: this.busy, "aria-label": label },
+      on: { click: () => this.$emit(event) },
+    }, [h(BaseIcon, { props: { name: icon, size: 13 } })]);
+    return h("span", { class: "account__field-actions" }, [
+      button("save", "check", this.$t("portal.accountCenter.saveField")),
+      button("cancel", "close", this.$t("portal.accountCenter.cancelEdit")),
+    ]);
+  },
+};
 
 export default {
   name: "AccountCenter",
@@ -66,26 +138,82 @@ export default {
     BaseGrid,
     BaseTag,
     BaseButton,
+    BaseIcon,
+    BaseInput,
+    BaseTextarea,
     BaseLoading,
+    FieldActions,
   },
   data() {
-    return { user: null, stats: null, loading: true };
+    return {
+      user: null,
+      stats: null,
+      loading: true,
+      editField: "",
+      editValue: "",
+      profileSubmitting: false,
+      profileError: "",
+    };
   },
   computed: {
+    consoleEntries() {
+      return consoleEntriesFor(getRole(), this.$route.params.locale);
+    },
     statItems() {
       if (!this.stats) return [];
       return [
-        { label: this.$t("portal.accountCenter.statJoined"), value: this.stats.joinedProjects },
-        { label: this.$t("portal.accountCenter.statCompleted"), value: this.stats.completedProjects },
-        { label: this.$t("portal.accountCenter.statOngoing"), value: this.stats.ongoingProjects },
-        { label: this.$t("portal.accountCenter.statPublished"), value: this.stats.publishedResults },
+        { label: this.$t("portal.accountCenter.statRegistered"), value: this.stats.registeredActivities },
+        { label: this.$t("portal.accountCenter.statActive"), value: this.stats.activeProjects },
+        { label: this.$t("portal.accountCenter.statSubmitted"), value: this.stats.submittedResults },
+        { label: this.$t("portal.accountCenter.statNotifications"), value: this.stats.notifications },
       ];
+    },
+    profileMeta() {
+      return [this.user && this.user.college, this.user && this.user.grade].filter(Boolean).join(" · ");
     },
   },
   created() {
     this.load();
   },
   methods: {
+    startEdit(field, value) {
+      this.editField = field;
+      this.editValue = value || "";
+      this.profileError = "";
+    },
+    cancelEdit() {
+      if (this.profileSubmitting) return;
+      this.editField = "";
+      this.editValue = "";
+      this.profileError = "";
+    },
+    async saveField() {
+      if (!this.editField) return;
+      this.profileSubmitting = true;
+      this.profileError = "";
+      try {
+        this.user = await updateProfileField(this.editField, this.editValue);
+        this.editField = "";
+        this.editValue = "";
+      } catch (e) {
+        this.profileError = e.message || this.$t("portal.accountProfileEdit.saveFailed");
+      } finally {
+        this.profileSubmitting = false;
+      }
+    },
+    avatarInitial(name) {
+      const chars = Array.from(String(name || "?").trim());
+      return chars[chars.length - 1] || "?";
+    },
+    goProfilePage(name) {
+      this.$router.push(this.$loc({ name }));
+    },
+    valueOrUnset(value) {
+      return value || this.$t("portal.accountCenter.notSet");
+    },
+    goConsole(url) {
+      window.location.assign(url);
+    },
     async load() {
       this.loading = true;
       [this.user, this.stats] = await Promise.all([
@@ -128,7 +256,6 @@ export default {
   gap: 1.4rem 1.6rem;
 }
 .account__avatar {
-  grid-area: avatar;
   width: 4.6rem;
   height: 4.6rem;
   border-radius: 999px;
@@ -137,7 +264,20 @@ export default {
   justify-content: center;
   font-family: "ShipleyRegular", serif;
   font-size: 2rem;
-  color: var(--on-accent);
+  color: var(--pencil);
+  background: color-mix(in srgb, var(--pencil) 18%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--pencil) 32%, var(--border));
+}
+.account__avatar-wrap {
+  position: relative;
+  grid-area: avatar;
+  width: 4.6rem;
+  height: 4.6rem;
+}
+.account__avatar--img {
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: var(--placeholder);
 }
 .account__id {
   grid-area: id;
@@ -152,6 +292,10 @@ export default {
   font-size: 1.5rem;
 }
 .account__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
   margin-top: 0.4rem;
   font-size: 0.88rem;
   opacity: 0.7;
@@ -162,6 +306,54 @@ export default {
   line-height: 1.6;
   opacity: 0.85;
 }
+.account__meta,
+.account__bio,
+.account__fields dd {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.account__edit {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in srgb, var(--pencil) 72%, var(--ink));
+  cursor: pointer;
+  opacity: 0.72;
+}
+.account__edit:hover,
+.account__edit:focus-visible {
+  color: var(--pencil);
+  background: color-mix(in srgb, var(--pencil) 12%, transparent);
+  opacity: 1;
+}
+.account__edit:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--pencil) 45%, transparent);
+  outline-offset: 1px;
+}
+.account__edit--avatar {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.2rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  color: var(--pencil);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 6px var(--shadow);
+  opacity: 1;
+}
+.account__unset {
+  color: color-mix(in srgb, var(--ink) 48%, transparent);
+  opacity: 1;
+}
 .account__fields {
   grid-area: fields;
   display: grid;
@@ -169,6 +361,43 @@ export default {
   gap: 1rem;
   padding-top: 1.2rem;
   border-top: 1px solid var(--border);
+}
+.account__editable,
+.account__field-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.account__editable--editing {
+  min-width: min(13rem, 100%);
+}
+.account__meta-separator {
+  opacity: 0.45;
+}
+.account__editor-error {
+  color: var(--danger);
+  font-size: 0.82rem;
+  margin-top: 0.4rem;
+}
+.account__field-actions ::v-deep .account__field-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--pencil);
+  cursor: pointer;
+}
+.account__field-actions ::v-deep .account__field-action--cancel {
+  color: var(--danger);
+}
+.account__field-actions ::v-deep .account__field-action:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 .account__fields dt {
   font-size: 0.7rem;
@@ -203,6 +432,9 @@ export default {
     grid-template-columns: 1fr;
     grid-template-areas: "avatar" "id" "fields";
     justify-items: start;
+  }
+  .account__editable {
+    max-width: 100%;
   }
 }
 </style>

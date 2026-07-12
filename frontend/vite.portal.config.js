@@ -12,6 +12,7 @@ export default defineConfig(
     previewPort: 5173,
     proxy: {
       "/api": { target: "http://localhost:8080", changeOrigin: true },
+      "/uploads": { target: "http://localhost:8080", changeOrigin: true },
       "/unauth": { target: "http://localhost:5174", changeOrigin: true },
       "/admin": { target: "http://localhost:5175", changeOrigin: true },
       "/superadmin": { target: "http://localhost:5176", changeOrigin: true },

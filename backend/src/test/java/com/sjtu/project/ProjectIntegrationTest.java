@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sjtu.activity.repository.ActivityRepository;
+import com.sjtu.activity.repository.RegistrationRepository;
 import com.sjtu.auth.repository.AuthSessionRepository;
+import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
@@ -38,6 +41,15 @@ class ProjectIntegrationTest {
     int port;
 
     @Autowired
+    RegistrationRepository registrations;
+
+    @Autowired
+    ActivityRepository activities;
+
+    @Autowired
+    OutcomeRepository outcomes;
+
+    @Autowired
     ProjectRepository projects;
 
     @Autowired
@@ -51,6 +63,9 @@ class ProjectIntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
+        registrations.deleteAll();
+        activities.deleteAll();
+        outcomes.deleteAll();
         projects.deleteAll();
         sessions.deleteAll();
         users.deleteAll();
@@ -212,7 +227,7 @@ class ProjectIntegrationTest {
     }
 
     @Test
-    void catalogPlaceholdersAndHonest404ForLoggedInUsers() throws Exception {
+    void emptyCatalogsAndHonest404ForLoggedInUsers() throws Exception {
         createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
         createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
@@ -222,7 +237,7 @@ class ProjectIntegrationTest {
         assertThat(get("/api/activities", null).statusCode()).isEqualTo(401);
         assertThat(get("/api/results", null).statusCode()).isEqualTo(401);
 
-        // 活动/成果模块未接入，登录后拿到空列表而不是被误判为未登录。
+        // 尚无活动/成果数据时，登录后拿到空列表而不是被误判为未登录。
         assertThat(bodyList(get("/api/activities", student))).isEmpty();
         assertThat(bodyList(get("/api/results", student))).isEmpty();
 

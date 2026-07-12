@@ -1,0 +1,319 @@
+package com.sjtu.account;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sjtu.auth.repository.AuthSessionRepository;
+import com.sjtu.user.domain.Role;
+import com.sjtu.user.domain.User;
+import com.sjtu.user.domain.UserStatus;
+import com.sjtu.user.repository.UserRepository;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+class AccountProfileIntegrationTest {
+
+    private static final String PASSWORD = "123456";
+    private static final String AVATAR_PREFIX = "/uploads/avatars/";
+
+    // 上传目录指向 JUnit 临时目录，测试结束自动清理，不在仓库留残留。
+    @TempDir
+    static Path uploadDir;
+
+    @DynamicPropertySource
+    static void uploadProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.upload.dir", () -> uploadDir.toString());
+    }
+
+    private final HttpClient client = HttpClient.newHttpClient();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${local.server.port}")
+    int port;
+
+    @Autowired
+    UserRepository users;
+
+    @Autowired
+    AuthSessionRepository sessions;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
+    @BeforeEach
+    void cleanDatabase() {
+        sessions.deleteAll();
+        users.deleteAll();
+    }
+
+    @Test
+    void profileUpdateRoundTripsThroughMe() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        String cookie = loginCookie("student@sjtu.edu.cn");
+
+        HttpResponse<String> updated = putJson("/api/account/profile", cookie, Map.of(
+            "phone", " 13800001111 ",
+            "college", "\u8f6f\u4ef6\u5b66\u9662",
+            "grade", "\u5927\u4e09",
+            "bio", "\u70ed\u7231\u5b9e\u8df5\u3002"
+        ));
+        assertThat(updated.statusCode()).isEqualTo(200);
+        JsonNode body = json(updated);
+        assertThat(body.get("phone").asText()).isEqualTo("13800001111");
+        assertThat(body.get("college").asText()).isEqualTo("\u8f6f\u4ef6\u5b66\u9662");
+        assertThat(body.get("grade").asText()).isEqualTo("\u5927\u4e09");
+        assertThat(body.get("bio").asText()).isEqualTo("\u70ed\u7231\u5b9e\u8df5\u3002");
+
+        JsonNode me = json(get("/api/account/me", cookie));
+        assertThat(me.get("phone").asText()).isEqualTo("13800001111");
+        assertThat(me.get("college").asText()).isEqualTo("\u8f6f\u4ef6\u5b66\u9662");
+
+        // 空串归 null。
+        HttpResponse<String> cleared = putJson("/api/account/profile", cookie, Map.of("phone", "  "));
+        assertThat(json(cleared).get("phone").isNull()).isTrue();
+    }
+
+    @Test
+    void profileRejectsOverlongFieldsAndAnonymous() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        String cookie = loginCookie("student@sjtu.edu.cn");
+
+        HttpResponse<String> tooLong = putJson("/api/account/profile", cookie, Map.of("phone", "1".repeat(33)));
+        assertThat(tooLong.statusCode()).isEqualTo(400);
+        assertThat(json(tooLong).get("error").asText()).isEqualTo("INVALID_PROFILE");
+
+        assertThat(putJson("/api/account/profile", null, Map.of("phone", "138")).statusCode()).isEqualTo(401);
+        assertThat(uploadAvatar(null, pngBytes(10, 10), "a.png", "image/png").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void avatarUploadServesReencodedPngPublicly() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        String cookie = loginCookie("student@sjtu.edu.cn");
+
+        HttpResponse<String> uploaded = uploadAvatar(cookie, pngBytes(64, 64), "me.png", "image/png");
+        assertThat(uploaded.statusCode()).isEqualTo(200);
+        String avatarUrl = json(uploaded).get("avatarUrl").asText();
+        assertThat(avatarUrl).startsWith(AVATAR_PREFIX).endsWith(".png");
+
+        // 头像匿名可读，且只以 image/png 返回。
+        HttpResponse<byte[]> served = getBytes(avatarUrl, null);
+        assertThat(served.statusCode()).isEqualTo(200);
+        assertThat(served.headers().firstValue(HttpHeaders.CONTENT_TYPE).orElse("")).contains("image/png");
+        assertThat(ImageIO.read(new ByteArrayInputStream(served.body()))).isNotNull();
+
+        JsonNode me = json(get("/api/account/me", cookie));
+        assertThat(me.get("avatarUrl").asText()).isEqualTo(avatarUrl);
+    }
+
+    @Test
+    void avatarRejectsNonImagePayloads() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        String cookie = loginCookie("student@sjtu.edu.cn");
+
+        // 文本改名 + 伪装 Content-Type：魔数校验拦下。
+        byte[] text = "hello, not an image".getBytes(StandardCharsets.UTF_8);
+        HttpResponse<String> disguised = uploadAvatar(cookie, text, "cute.png", "image/png");
+        assertThat(disguised.statusCode()).isEqualTo(400);
+        assertThat(json(disguised).get("error").asText()).isEqualTo("INVALID_AVATAR");
+
+        // 带 PNG 魔数但内容非法的 polyglot：完整解码兜底拦下。
+        byte[] polyglot = new byte[256];
+        polyglot[0] = (byte) 0x89;
+        polyglot[1] = 'P';
+        polyglot[2] = 'N';
+        polyglot[3] = 'G';
+        HttpResponse<String> fake = uploadAvatar(cookie, polyglot, "fake.png", "image/png");
+        assertThat(fake.statusCode()).isEqualTo(400);
+        assertThat(json(fake).get("error").asText()).isEqualTo("INVALID_AVATAR");
+
+        // 单边超过 8192 的超尺寸图：只读头部即拒绝。
+        HttpResponse<String> huge = uploadAvatar(cookie, pngBytes(10000, 10), "wide.png", "image/png");
+        assertThat(huge.statusCode()).isEqualTo(400);
+        assertThat(json(huge).get("error").asText()).isEqualTo("INVALID_AVATAR");
+
+        // 超过 2MB 由 multipart 上限拦截。
+        HttpResponse<String> tooBig = uploadAvatar(cookie, new byte[2_500_000], "big.png", "image/png");
+        assertThat(tooBig.statusCode()).isEqualTo(400);
+        assertThat(json(tooBig).get("error").asText()).isEqualTo("AVATAR_TOO_LARGE");
+    }
+
+    @Test
+    void avatarIsDownscaledAndOldFileRemovedOnReplace() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        String cookie = loginCookie("student@sjtu.edu.cn");
+
+        HttpResponse<String> first = uploadAvatar(cookie, pngBytes(1024, 768), "big.png", "image/png");
+        assertThat(first.statusCode()).isEqualTo(200);
+        String firstUrl = json(first).get("avatarUrl").asText();
+
+        // 落盘文件已等比缩放到 512 以内，且为服务端重编码的 PNG。
+        BufferedImage stored = ImageIO.read(avatarFile(firstUrl).toFile());
+        assertThat(stored).isNotNull();
+        assertThat(stored.getWidth()).isEqualTo(512);
+        assertThat(stored.getHeight()).isEqualTo(384);
+
+        HttpResponse<String> second = uploadAvatar(cookie, pngBytes(32, 32), "new.png", "image/png");
+        assertThat(second.statusCode()).isEqualTo(200);
+        String secondUrl = json(second).get("avatarUrl").asText();
+        assertThat(secondUrl).isNotEqualTo(firstUrl);
+        assertThat(Files.exists(avatarFile(firstUrl))).isFalse();
+        assertThat(Files.exists(avatarFile(secondUrl))).isTrue();
+
+        HttpResponse<String> removed = deleteRequest("/api/account/avatar", cookie);
+        assertThat(removed.statusCode()).isEqualTo(200);
+        assertThat(json(removed).get("avatarUrl").isNull()).isTrue();
+        assertThat(Files.exists(avatarFile(secondUrl))).isFalse();
+        assertThat(json(get("/api/account/me", cookie)).get("avatarUrl").isNull()).isTrue();
+    }
+
+    @Test
+    void personalFieldsAreHiddenFromAdminManagementView() throws Exception {
+        // 学生填写资料后被任命为管理员，超管的任免视图不得带出手机号等个人字段。
+        createUser("student@sjtu.edu.cn");
+        String studentCookie = loginCookie("student@sjtu.edu.cn");
+        assertThat(putJson("/api/account/profile", studentCookie, Map.of(
+            "phone", "13911112222",
+            "college", "\u7535\u9662",
+            "grade", "\u5927\u4e8c",
+            "bio", "\u9690\u79c1\u7b80\u4ecb"
+        )).statusCode()).isEqualTo(200);
+
+        createUser("root@sjtu.edu.cn", Role.SUPERADMIN);
+        String rootCookie = loginCookie("root@sjtu.edu.cn");
+        Long studentId = users.findByEmailIgnoreCase("student@sjtu.edu.cn").orElseThrow().getId();
+        HttpResponse<String> promoted = postJson("/api/superadmin/admins", rootCookie, Map.of("userId", studentId));
+        assertThat(promoted.statusCode()).isEqualTo(200);
+
+        for (JsonNode node : new JsonNode[] {json(promoted), json(get("/api/superadmin/admins", rootCookie)).get(0)}) {
+            assertThat(node.get("email").asText()).isEqualTo("student@sjtu.edu.cn");
+            assertThat(node.has("phone")).isFalse();
+            assertThat(node.has("college")).isFalse();
+            assertThat(node.has("grade")).isFalse();
+            assertThat(node.has("bio")).isFalse();
+            assertThat(node.has("avatarUrl")).isFalse();
+        }
+    }
+
+    private Path avatarFile(String avatarUrl) {
+        return uploadDir.resolve("avatars").resolve(avatarUrl.substring(AVATAR_PREFIX.length()));
+    }
+
+    private byte[] pngBytes(int width, int height) throws Exception {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    private HttpResponse<String> uploadAvatar(
+        String cookie,
+        byte[] fileBytes,
+        String filename,
+        String contentType
+    ) throws Exception {
+        String boundary = "----avatar" + System.nanoTime();
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        body.write((
+            "--" + boundary + "\r\n"
+            + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"\r\n"
+            + "Content-Type: " + contentType + "\r\n\r\n"
+        ).getBytes(StandardCharsets.UTF_8));
+        body.write(fileBytes);
+        body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest.Builder builder = request("/api/account/avatar")
+            .header(HttpHeaders.CONTENT_TYPE, "multipart/form-data; boundary=" + boundary)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private void createUser(String email) {
+        createUser(email, Role.STUDENT);
+    }
+
+    private void createUser(String email, Role role) {
+        User user = new User();
+        user.setName("\u540c\u5b66");
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(PASSWORD));
+        user.setRole(role);
+        user.setStatus(UserStatus.ACTIVE);
+        user.setEmailVerified(true);
+        users.save(user);
+    }
+
+    private String loginCookie(String email) throws Exception {
+        HttpResponse<String> response = postJson("/api/auth/login", null, Map.of("account", email, "password", PASSWORD));
+        assertThat(response.statusCode()).isEqualTo(200);
+        String setCookie = response.headers().firstValue(HttpHeaders.SET_COOKIE).orElseThrow();
+        return setCookie.split(";", 2)[0];
+    }
+
+    private HttpResponse<String> get(String path, String cookie) throws Exception {
+        HttpRequest.Builder builder = request(path).GET();
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<byte[]> getBytes(String path, String cookie) throws Exception {
+        HttpRequest.Builder builder = request(path).GET();
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private HttpResponse<String> postJson(String path, String cookie, Object payload) throws Exception {
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> putJson(String path, String cookie, Object payload) throws Exception {
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, "application/json")
+            .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> deleteRequest(String path, String cookie) throws Exception {
+        HttpRequest.Builder builder = request(path).DELETE();
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    }
+
+    private JsonNode json(HttpResponse<String> response) throws Exception {
+        return objectMapper.readTree(response.body());
+    }
+}

@@ -13,6 +13,10 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
   jpa:
     hibernate:
       ddl-auto: validate
@@ -40,6 +44,8 @@ spring:
           writetimeout: ${MAIL_SMTP_WRITE_TIMEOUT:10000}
 
 app:
+  upload:
+    dir: ${APP_UPLOAD_DIR:./uploads}
   auth:
     token-cookie-name: social-practice-auth-token
     cookie-secure: ${AUTH_COOKIE_SECURE:false}

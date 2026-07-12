@@ -19,12 +19,15 @@ public final class PermissionCatalog {
         permissions.add(PermissionKeys.PROJECT_READ_OWN);
         permissions.add(PermissionKeys.PROJECT_UPDATE_OWN);
         permissions.add(PermissionKeys.PROJECT_SUBMIT);
+        permissions.add(PermissionKeys.ACTIVITY_MANAGE_OWN);
+        permissions.add(PermissionKeys.OUTCOME_CREATE_OWN);
 
         if (role == Role.ADMIN || role == Role.SUPERADMIN) {
             permissions.add(PermissionKeys.ADMIN_ACCESS);
             permissions.add(PermissionKeys.ACCOUNT_READ_ANY);
             permissions.add(PermissionKeys.PROJECT_REVIEW);
             permissions.add(PermissionKeys.PROJECT_MANAGE);
+            permissions.add(PermissionKeys.OUTCOME_REVIEW);
         }
         if (role == Role.SUPERADMIN) {
             permissions.add(PermissionKeys.SUPERADMIN_ACCESS);

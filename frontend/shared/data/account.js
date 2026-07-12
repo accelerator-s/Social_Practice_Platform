@@ -91,23 +91,32 @@ export function setAuthToken(on) {
 }
 
 export async function fetchCurrentUser() {
-  if (USE_API) {
-    try {
-      const user = await http(apiPath("/account/me"));
-      setRole(user.role);
-      return user;
-    } catch (e) {
-      if (e.status === 401) setRole(null);
-      throw e;
-    }
+  try {
+    const user = await http(apiPath("/account/me"));
+    setRole(user.role);
+    return user;
+  } catch (e) {
+    if (e.status === 401) setRole(null);
+    throw e;
   }
-  await delay();
-  return currentUser();
 }
 
 export async function fetchAccountStats() {
-  await delay();
-  return { ...accountSeed.stats };
+  return http(apiPath("/account/stats"));
+}
+
+export async function updateProfile({ phone, college, grade, bio } = {}) {
+  return http(apiPath("/account/profile"), {
+    method: "PUT",
+    body: JSON.stringify({ phone, college, grade, bio }),
+  });
+}
+
+export async function updateProfileField(field, value) {
+  return http(apiPath(`/account/profile/${encodeURIComponent(field)}`), {
+    method: "PATCH",
+    body: JSON.stringify({ value }),
+  });
 }
 
 export async function mockLogin({ account, password } = {}) {
@@ -142,67 +151,106 @@ export async function mockLogout() {
   return { ok: true };
 }
 
-export async function mockChangePassword({
+export async function fetchProfileSetup(code) {
+  return http(apiPath("/account/setup"), {
+    headers: { "X-Profile-Setup-Code": code },
+  });
+}
+
+export async function completeProfileSetup(code, profile, avatar) {
+  const form = new FormData();
+  form.append("profile", new Blob([JSON.stringify(profile)], { type: "application/json" }));
+  if (avatar) form.append("avatar", avatar);
+  const res = await fetch(apiPath("/account/setup"), {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-Profile-Setup-Code": code },
+    body: form,
+  });
+  if (!res.ok) {
+    let body = null;
+    try { body = await res.json(); } catch (e) {}
+    const error = new Error((body && body.message) || `API ${res.status}`);
+    error.status = res.status;
+    error.body = body;
+    throw error;
+  }
+  return res.json();
+}
+
+export async function uploadAvatar(file) {
+  // multipart 上传不能带 JSON Content-Type，浏览器需自行生成 boundary。
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(apiPath("/account/avatar"), {
+    method: "POST",
+    credentials: "same-origin",
+    body: form,
+  });
+  if (!res.ok) {
+    let body = null;
+    try {
+      body = await res.json();
+    } catch (e) {}
+    const error = new Error((body && body.message) || `API ${res.status}`);
+    error.status = res.status;
+    error.body = body;
+    throw error;
+  }
+  return res.json();
+}
+
+export async function removeAvatar() {
+  return http(apiPath("/account/avatar"), { method: "DELETE" });
+}
+
+export async function changePassword({
   currentPassword,
   newPassword,
   confirmPassword,
 } = {}) {
-  await delay(500);
-  if (!currentPassword || !newPassword || !confirmPassword) {
-    throw new Error("请完整填写密码信息");
-  }
-  if (String(newPassword).length < 6) {
-    throw new Error("新密码至少 6 位");
-  }
-  if (newPassword !== confirmPassword) {
-    throw new Error("两次输入的新密码不一致");
-  }
-  return { ok: true };
+  return http(apiPath("/account/password"), {
+    method: "PUT",
+    body: JSON.stringify({
+      currentPassword,
+      password: newPassword,
+      confirm: confirmPassword,
+    }),
+  });
 }
 
-export async function mockRegister({ name, studentId, email, password, confirm } = {}) {
+export async function register({ name, studentId, email, password, confirm } = {}) {
   const payload = { name, email, password, confirm };
   if (studentId) payload.studentId = studentId;
 
-  if (USE_API) {
-    return http(apiPath("/auth/register"), {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  await delay(600);
-  if (!name || !email || !password) throw new Error("请完整填写注册信息");
-  if (!EMAIL_RE.test(email)) throw new Error("邮箱格式不正确");
-  if (!SJTU_EMAIL_RE.test(email)) throw new Error("请使用上海交通大学邮箱");
-  if (password !== confirm) throw new Error("两次输入的密码不一致");
-  return { ok: true, email, emailVerified: false, devVerificationCode: "123456" };
+  return http(apiPath("/auth/register"), {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
-export async function mockVerifyEmail(payload) {
+export async function verifyEmail(payload) {
   const email = typeof payload === "object" && payload ? payload.email : readStorage(ACCOUNT_EMAIL_KEY);
   const code = typeof payload === "object" && payload ? payload.code : payload;
 
-  if (USE_API) {
-    return http(apiPath("/auth/email/verify"), {
-      method: "POST",
-      body: JSON.stringify({ email, code }),
-    });
-  }
-
-  await delay(500);
-  if (!/^\d{6}$/.test(String(code || ""))) {
-    throw new Error("请输入 6 位数字验证码");
-  }
-  return { ok: true, emailVerified: true };
+  return http(apiPath("/auth/email/verify"), {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
 }
 
-export async function mockRequestReset(email) {
-  await delay(500);
-  if (!EMAIL_RE.test(String(email || ""))) {
-    throw new Error("邮箱格式不正确");
-  }
-  return { ok: true, sentTo: email };
+export async function requestPasswordReset(email) {
+  return http(apiPath("/auth/password/reset-request"), {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPassword(payload) {
+  return http(apiPath("/auth/password/reset"), {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function fetchNotifications() {

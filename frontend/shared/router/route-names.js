@@ -16,6 +16,8 @@ export const ROUTE = {
     account: {
       profile: "portal.account.profile",
       password: "portal.account.password",
+      edit: "portal.account.edit",
+      avatar: "portal.account.avatar",
     },
     notifications: "portal.notifications",
     forbidden: "portal.forbidden",

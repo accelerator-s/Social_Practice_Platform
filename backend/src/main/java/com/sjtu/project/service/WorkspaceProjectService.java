@@ -1,5 +1,15 @@
 package com.sjtu.project.service;
 
+import com.sjtu.activity.domain.Activity;
+import com.sjtu.activity.domain.Registration;
+import com.sjtu.activity.domain.RegistrationStatus;
+import com.sjtu.activity.dto.ApplicationResponse;
+import com.sjtu.activity.repository.ActivityRepository;
+import com.sjtu.activity.repository.RegistrationRepository;
+import com.sjtu.outcome.domain.Outcome;
+import com.sjtu.outcome.domain.OutcomeReviewStatus;
+import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
+import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.domain.ProjectStage;
@@ -12,21 +22,38 @@ import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// 我的项目工作台：本人项目的读写与送审。
+// 我的项目工作台：本人项目的读写与送审，视图带上报名申请与成果条目。
 @Service
 public class WorkspaceProjectService {
 
     private final ProjectRepository projects;
+    private final ActivityRepository activities;
+    private final RegistrationRepository registrations;
+    private final OutcomeRepository outcomes;
     private final ProjectJson json;
     private final PermissionService permissions;
 
-    public WorkspaceProjectService(ProjectRepository projects, ProjectJson json, PermissionService permissions) {
+    public WorkspaceProjectService(
+        ProjectRepository projects,
+        ActivityRepository activities,
+        RegistrationRepository registrations,
+        OutcomeRepository outcomes,
+        ProjectJson json,
+        PermissionService permissions
+    ) {
         this.projects = projects;
+        this.activities = activities;
+        this.registrations = registrations;
+        this.outcomes = outcomes;
         this.json = json;
         this.permissions = permissions;
     }
@@ -34,10 +61,7 @@ public class WorkspaceProjectService {
     @Transactional(readOnly = true)
     public List<WorkspaceProjectResponse> listMine(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
-        return projects.findByOwnerIdOrderByCreatedAtDesc(currentUser.id())
-            .stream()
-            .map(this::toResponse)
-            .toList();
+        return assemble(projects.findByOwnerIdOrderByCreatedAtDesc(currentUser.id()));
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +69,21 @@ public class WorkspaceProjectService {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
         List<Project> mine = projects.findByOwnerIdOrderByCreatedAtDesc(currentUser.id());
         long ongoing = mine.stream().filter(p -> p.getStage() == ProjectStage.ONGOING).count();
-        return new WorkspaceProjectStatsResponse(mine.size(), ongoing, 0, 0);
+        long pendingApplications = 0;
+        long pendingOutcomes = 0;
+        if (!mine.isEmpty()) {
+            List<Long> projectIds = mine.stream().map(Project::getId).toList();
+            List<Long> activityIds = activities.findByProjectIdInOrderByStartDateAsc(projectIds)
+                .stream()
+                .map(Activity::getId)
+                .toList();
+            if (!activityIds.isEmpty()) {
+                pendingApplications =
+                    registrations.countByActivityIdInAndStatus(activityIds, RegistrationStatus.PENDING);
+            }
+            pendingOutcomes = outcomes.countByProjectIdInAndReviewStatus(projectIds, OutcomeReviewStatus.PENDING);
+        }
+        return new WorkspaceProjectStatsResponse(mine.size(), ongoing, pendingApplications, pendingOutcomes);
     }
 
     @Transactional(readOnly = true)
@@ -135,10 +173,41 @@ public class WorkspaceProjectService {
     }
 
     private WorkspaceProjectResponse toResponse(Project project) {
-        return WorkspaceProjectResponse.from(
-            project,
-            json.readObjectList(project.getScheduleJson()),
-            json.readObjectList(project.getMembersJson())
-        );
+        return assemble(List.of(project)).get(0);
+    }
+
+    // 批量取报名与成果再按项目分组，避免列表页逐项目查询。
+    private List<WorkspaceProjectResponse> assemble(List<Project> list) {
+        if (list.isEmpty()) return List.of();
+        List<Long> projectIds = list.stream().map(Project::getId).toList();
+
+        List<Activity> projectActivities = activities.findByProjectIdInOrderByStartDateAsc(projectIds);
+        Map<Long, Long> activityToProject = projectActivities.stream()
+            .collect(Collectors.toMap(Activity::getId, Activity::getProjectId));
+        Map<Long, List<ApplicationResponse>> applicationsByProject = new HashMap<>();
+        if (!activityToProject.isEmpty()) {
+            for (Registration r : registrations.findByActivityIdInOrderByCreatedAtAsc(activityToProject.keySet())) {
+                applicationsByProject
+                    .computeIfAbsent(activityToProject.get(r.getActivityId()), k -> new ArrayList<>())
+                    .add(ApplicationResponse.from(r));
+            }
+        }
+
+        Map<Long, List<WorkspaceOutcomeResponse>> outcomesByProject = new HashMap<>();
+        for (Outcome o : outcomes.findByProjectIdInOrderBySubmittedAtDesc(projectIds)) {
+            outcomesByProject
+                .computeIfAbsent(o.getProjectId(), k -> new ArrayList<>())
+                .add(WorkspaceOutcomeResponse.from(o));
+        }
+
+        return list.stream()
+            .map(project -> WorkspaceProjectResponse.from(
+                project,
+                json.readObjectList(project.getScheduleJson()),
+                json.readObjectList(project.getMembersJson()),
+                applicationsByProject.getOrDefault(project.getId(), List.of()),
+                outcomesByProject.getOrDefault(project.getId(), List.of())
+            ))
+            .toList();
     }
 }
