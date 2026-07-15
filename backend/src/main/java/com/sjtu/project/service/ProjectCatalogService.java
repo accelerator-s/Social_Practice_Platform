@@ -21,11 +21,18 @@ public class ProjectCatalogService {
     private final ProjectRepository projects;
     private final ProjectJson json;
     private final ProjectImages images;
+    private final ContentSanitizer sanitizer;
 
-    public ProjectCatalogService(ProjectRepository projects, ProjectJson json, ProjectImages images) {
+    public ProjectCatalogService(
+        ProjectRepository projects,
+        ProjectJson json,
+        ProjectImages images,
+        ContentSanitizer sanitizer
+    ) {
         this.projects = projects;
         this.json = json;
         this.images = images;
+        this.sanitizer = sanitizer;
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +62,7 @@ public class ProjectCatalogService {
     }
 
     private LocationResponse toLocation(Project project) {
-        return LocationResponse.from(project, json.readObjectList(project.getContentJson()));
+        return LocationResponse.from(project, sanitizer.clean(json.readObjectList(project.getContentJson())));
     }
 
     private LocationResponse toHomepageLocation(Project project) {
@@ -66,8 +73,8 @@ public class ProjectCatalogService {
             project.getCover()
         );
         List<Object> content = project.getDisplayText() != null && !project.getDisplayText().isBlank()
-            ? List.of(Map.of("type", "block-paragraph", "text", project.getDisplayText()))
-            : json.readObjectList(project.getContentJson());
+            ? List.of(Map.of("type", "block-paragraph", "text", sanitizer.cleanText(project.getDisplayText())))
+            : sanitizer.clean(json.readObjectList(project.getContentJson()));
         return LocationResponse.curated(project, content, name, summary, cover);
     }
 

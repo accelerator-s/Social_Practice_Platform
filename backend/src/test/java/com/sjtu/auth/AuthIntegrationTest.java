@@ -38,6 +38,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -262,6 +263,18 @@ class AuthIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(400);
         assertThat(json(response).get("error").asText()).isEqualTo("INVALID_VERIFICATION_CODE");
+    }
+
+    @Test
+    @Transactional
+    void verificationCodeCanBeConsumedOnlyOnce() {
+        EmailVerificationCode code = verificationCodes.saveAndFlush(
+            verificationCode("student@sjtu.edu.cn", Instant.now().plus(Duration.ofMinutes(15)), null)
+        );
+        Instant now = Instant.now();
+
+        assertThat(verificationCodes.consumeCodeIfActive(code.getId(), now, now)).isEqualTo(1);
+        assertThat(verificationCodes.consumeCodeIfActive(code.getId(), now, now)).isZero();
     }
 
     @Test

@@ -145,7 +145,7 @@ public class AuthService {
             throw invalidVerificationCode();
         }
 
-        verificationCode.setConsumedAt(Instant.now());
+        consumeVerificationCode(verificationCode);
         user.setEmailVerified(true);
         rateLimits.clearVerificationAttempts(ip, email);
         auditLogger.emailVerified(email, ip);
@@ -194,7 +194,7 @@ public class AuthService {
             throw invalidVerificationCode();
         }
 
-        verificationCode.setConsumedAt(Instant.now());
+        consumeVerificationCode(verificationCode);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         tokenService.revokeUserSessions(user.getId());
         rateLimits.clearVerificationAttempts(ip, email);
@@ -267,6 +267,15 @@ public class AuthService {
         return verificationCodes.findFirstByEmailIgnoreCaseAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(email, purpose)
             .filter(code -> code.getExpiresAt().isAfter(now))
             .orElseThrow(this::invalidVerificationCode);
+    }
+
+    private void consumeVerificationCode(EmailVerificationCode verificationCode) {
+        Instant now = Instant.now();
+        int consumed = verificationCodes.consumeCodeIfActive(verificationCode.getId(), now, now);
+        if (consumed != 1) {
+            throw invalidVerificationCode();
+        }
+        verificationCode.setConsumedAt(now);
     }
 
     private String createVerificationCode(String email, String purpose, HttpServletRequest servletRequest) {

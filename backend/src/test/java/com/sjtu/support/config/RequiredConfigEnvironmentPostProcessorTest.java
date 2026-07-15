@@ -44,6 +44,41 @@ class RequiredConfigEnvironmentPostProcessorTest {
         assertThat(environment.getProperty("MAIL_SMTP_STARTTLS_ENABLE", Boolean.class)).isTrue();
     }
 
+    @Test
+    void doesNotRequireBootstrapPasswordWhenBootstrapIsDisabled() {
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("spring.datasource.username", "test")
+            .withProperty("spring.datasource.password", "test")
+            .withProperty("app.bootstrap.enabled", "false");
+
+        processor.postProcessEnvironment(environment, null);
+    }
+
+    @Test
+    void rejectsWeakBootstrapPasswordInProduction() {
+        MockEnvironment environment = validEnvironment()
+            .withProperty("app.bootstrap.enabled", "true")
+            .withProperty("app.bootstrap.password", "123456");
+        environment.setActiveProfiles("prod");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> processor.postProcessEnvironment(environment, null)
+        )
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("APP_BOOTSTRAP_PASSWORD")
+            .hasMessageContaining("生产环境");
+    }
+
+    @Test
+    void acceptsStrongBootstrapPasswordInProduction() {
+        MockEnvironment environment = validEnvironment()
+            .withProperty("app.bootstrap.enabled", "true")
+            .withProperty("app.bootstrap.password", "Bootstrap123");
+        environment.setActiveProfiles("prod");
+
+        processor.postProcessEnvironment(environment, null);
+    }
+
     private MockEnvironment validEnvironment() {
         return new MockEnvironment()
             .withProperty("spring.datasource.username", "test")

@@ -113,6 +113,74 @@ class ProjectIntegrationTest {
     }
 
     @Test
+    void publishedProjectContentAndHomepageTextAreSanitized() throws Exception {
+        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
+        payload.put("content", List.of(
+            Map.of("type", "block-highlight", "text", "<img src=x onerror=alert(1)>hi <b>ok</b>"),
+            Map.of("type", "block-column", "heading", "<span onclick=alert(1)>head</span>")
+        ));
+        long id = createProject(student, payload);
+        submitAndApprove(student, admin, id);
+
+        JsonNode published = json(get("/api/locations/" + id, student));
+        String text = published.get("content").get(0).get("text").asText();
+        String heading = published.get("content").get(1).get("heading").asText();
+        assertThat(text).contains("hi", "<b>ok</b>").doesNotContain("onerror", "<img");
+        assertThat(heading).contains("<span>head</span>").doesNotContain("onclick");
+
+        HttpResponse<String> config = put(
+            "/api/admin/projects/published/" + id + "/config",
+            admin,
+            Map.of(
+                "onHomepage", true,
+                "display", Map.of("text", "<script>alert(1)</script><strong>safe</strong>")
+            )
+        );
+        assertThat(config.statusCode()).isEqualTo(200);
+
+        String homepageText = json(get("/api/public/map/locations", null))
+            .get(0).get("content").get(0).get("text").asText();
+        assertThat(homepageText).contains("<strong>safe</strong>").doesNotContain("script", "alert(1)");
+    }
+
+    @Test
+    void overlongProjectNameReturnsValidationError() throws Exception {
+        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        String student = loginCookie("student@sjtu.edu.cn");
+        Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
+        payload.put("name", "x".repeat(121));
+
+        HttpResponse<String> response = post("/api/workspace/projects", student, payload);
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(json(response).get("error").asText()).isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
+    void overlongNestedDisplayTitleReturnsValidationError() throws Exception {
+        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        long id = createProject(student, projectPayload());
+        submitAndApprove(student, admin, id);
+
+        HttpResponse<String> response = put(
+            "/api/admin/projects/published/" + id + "/config",
+            admin,
+            Map.of("onHomepage", true, "display", Map.of("title", "x".repeat(121)))
+        );
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(json(response).get("error").asText()).isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
     void homepageConfigCuratesMapAndOverridesDisplay() throws Exception {
         createUser("student@sjtu.edu.cn", "\u6797\u77e5\u884c", Role.STUDENT);
         createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);

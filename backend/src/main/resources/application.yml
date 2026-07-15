@@ -61,9 +61,10 @@ app:
     security-code: ${APP_AMAP_SECURITY_CODE:}
     rest-host: ${APP_AMAP_REST_HOST:https://restapi.amap.com}
   bootstrap:
-    # 空库首次启动自动创建的超级管理员。账号固定为 admin，登录不加 @sjtu.edu.cn 后缀。
+    enabled: ${APP_BOOTSTRAP_ENABLED:false}
+    # 显式开启后，空库首次启动自动创建超级管理员。账号固定为 admin，登录不加 @sjtu.edu.cn 后缀。
     email: admin
-    password: ${APP_BOOTSTRAP_PASSWORD:change-me}
+    password: ${APP_BOOTSTRAP_PASSWORD:}
     name: 平台管理员
     student-id: ""
   email:

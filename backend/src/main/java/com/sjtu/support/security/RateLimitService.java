@@ -103,7 +103,7 @@ public class RateLimitService {
         String keyType
     ) {
         Instant now = Instant.now();
-        SecurityRateLimit limit = limits.findByRateKeyForUpdate(key).orElseGet(() -> newLimit(key, now));
+        SecurityRateLimit limit = limitForUpdate(key, now);
         if (isLocked(limit, now)) {
             auditLogger.requestLimited(error, keyType, ip);
             throw tooManyRequests(error, message);
@@ -130,7 +130,7 @@ public class RateLimitService {
 
     private void recordFailure(String key, RateLimitRule rule) {
         Instant now = Instant.now();
-        SecurityRateLimit limit = limits.findByRateKeyForUpdate(key).orElseGet(() -> newLimit(key, now));
+        SecurityRateLimit limit = limitForUpdate(key, now);
         if (isLocked(limit, now)) return;
 
         if (isExpired(limit, rule, now)) {
@@ -154,12 +154,10 @@ public class RateLimitService {
             .ifPresent(limit -> { throw tooManyRequests(error, message); });
     }
 
-    private SecurityRateLimit newLimit(String key, Instant now) {
-        SecurityRateLimit limit = new SecurityRateLimit();
-        limit.setRateKey(key);
-        limit.setRequestCount(0);
-        limit.setWindowStartedAt(now);
-        return limit;
+    private SecurityRateLimit limitForUpdate(String key, Instant now) {
+        limits.insertIfMissing(key, now, now);
+        return limits.findByRateKeyForUpdate(key)
+            .orElseThrow(() -> new IllegalStateException("Rate limit row was not created: " + key));
     }
 
     private boolean isExpired(SecurityRateLimit limit, RateLimitRule rule, Instant now) {

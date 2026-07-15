@@ -29,6 +29,20 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
         @Param("consumedAt") Instant consumedAt
     );
 
+    @Modifying
+    @Query("""
+        update EmailVerificationCode code
+        set code.consumedAt = :consumedAt
+        where code.id = :id
+          and code.consumedAt is null
+          and code.expiresAt > :now
+        """)
+    int consumeCodeIfActive(
+        @Param("id") Long id,
+        @Param("now") Instant now,
+        @Param("consumedAt") Instant consumedAt
+    );
+
     long deleteByExpiresAtBefore(Instant cutoff);
 
     long deleteByConsumedAtBefore(Instant cutoff);

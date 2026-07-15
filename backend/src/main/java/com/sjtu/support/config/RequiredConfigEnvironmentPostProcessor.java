@@ -9,6 +9,7 @@ import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.Profiles;
 
 /**
  * 启动前校验必配项，缺失就拒绝启动，避免带着空数据库密码或半配的邮件功能跑起来。
@@ -23,7 +24,15 @@ public class RequiredConfigEnvironmentPostProcessor implements EnvironmentPostPr
         List<String> missing = new ArrayList<>();
         require(environment, "spring.datasource.username", "DB_USERNAME（数据库用户名）", missing);
         require(environment, "spring.datasource.password", "DB_PASSWORD（数据库密码）", missing);
-        require(environment, "app.bootstrap.password", "APP_BOOTSTRAP_PASSWORD（超级管理员初始密码）", missing);
+        boolean bootstrapEnabled = environment.getProperty("app.bootstrap.enabled", Boolean.class, false);
+        if (bootstrapEnabled) {
+            String bootstrapPassword = environment.getProperty("app.bootstrap.password");
+            if (bootstrapPassword == null || bootstrapPassword.isBlank()) {
+                missing.add("APP_BOOTSTRAP_PASSWORD（超级管理员初始密码）");
+            } else if (environment.acceptsProfiles(Profiles.of("prod"))) {
+                validateProductionBootstrapPassword(bootstrapPassword, missing);
+            }
+        }
 
         if (environment.getProperty("app.email.smtp.enabled", Boolean.class, false)) {
             require(environment, "spring.mail.host", "MAIL_HOST（SMTP 主机）", missing);
@@ -64,6 +73,26 @@ public class RequiredConfigEnvironmentPostProcessor implements EnvironmentPostPr
         if (value == null || value.isBlank()) {
             missing.add(label);
         }
+    }
+
+    private void validateProductionBootstrapPassword(String password, List<String> errors) {
+        if (password == null || password.isBlank()
+            || password.length() < 8
+            || password.length() > 72
+            || !containsLetter(password)
+            || !containsDigit(password)
+            || "123456".equals(password)
+            || "change-me".equalsIgnoreCase(password)) {
+            errors.add("APP_BOOTSTRAP_PASSWORD（生产环境必须使用至少 8 位且同时包含字母和数字的非默认密码）");
+        }
+    }
+
+    private boolean containsLetter(String value) {
+        return value.chars().anyMatch(Character::isLetter);
+    }
+
+    private boolean containsDigit(String value) {
+        return value.chars().anyMatch(Character::isDigit);
     }
 
     @Override
