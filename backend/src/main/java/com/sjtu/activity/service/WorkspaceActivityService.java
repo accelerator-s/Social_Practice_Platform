@@ -10,7 +10,7 @@ import com.sjtu.activity.dto.ApplicationResponse;
 import com.sjtu.activity.repository.ActivityRepository;
 import com.sjtu.activity.repository.RegistrationRepository;
 import com.sjtu.project.domain.Project;
-import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.project.service.ProjectAccessService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -29,28 +29,28 @@ public class WorkspaceActivityService {
 
     private final ActivityRepository activities;
     private final RegistrationRepository registrations;
-    private final ProjectRepository projects;
     private final PermissionService permissions;
     private final ActivityCatalogService catalog;
+    private final ProjectAccessService access;
 
     public WorkspaceActivityService(
         ActivityRepository activities,
         RegistrationRepository registrations,
-        ProjectRepository projects,
         PermissionService permissions,
-        ActivityCatalogService catalog
+        ActivityCatalogService catalog,
+        ProjectAccessService access
     ) {
         this.activities = activities;
         this.registrations = registrations;
-        this.projects = projects;
         this.permissions = permissions;
         this.catalog = catalog;
+        this.access = access;
     }
 
     @Transactional(readOnly = true)
     public List<ActivityResponse> list(AuthenticatedUser currentUser, Long projectId) {
-        permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
-        loadOwnedProject(currentUser, projectId);
+        permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
+        access.requireParticipant(projectId, currentUser.id());
         return catalog.toResponses(activities.findByProjectIdOrderByStartDateAsc(projectId));
     }
 
@@ -130,9 +130,7 @@ public class WorkspaceActivityService {
     }
 
     private Project loadOwnedProject(AuthenticatedUser currentUser, Long projectId) {
-        return projects.findByIdAndOwnerId(projectId, currentUser.id())
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND",
-                "\u9879\u76ee\u4e0d\u5b58\u5728"));
+        return access.requireOwner(projectId, currentUser.id());
     }
 
     private Activity loadActivity(Long projectId, Long activityId) {

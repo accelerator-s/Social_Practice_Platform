@@ -116,6 +116,7 @@ export function createLocation(raw = {}) {
     cameraElevation: raw.cameraElevation ?? 0.08,
     hasResults: !!raw.hasResults,
     hasRegistration: !!raw.hasRegistration,
+    memberRecruitmentEnabled: !!raw.memberRecruitmentEnabled,
     summary: raw.summary || "",
     content: Array.isArray(raw.content) ? raw.content.filter(isValidBlock) : [],
     cover: raw.cover,

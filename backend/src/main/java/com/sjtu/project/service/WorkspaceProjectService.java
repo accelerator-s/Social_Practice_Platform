@@ -13,6 +13,7 @@ import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.domain.ProjectStage;
+import com.sjtu.project.dto.ProjectMemberResponse;
 import com.sjtu.project.dto.ProjectSaveRequest;
 import com.sjtu.project.dto.WorkspaceProjectResponse;
 import com.sjtu.project.dto.WorkspaceProjectStatsResponse;
@@ -24,14 +25,15 @@ import com.sjtu.support.security.PermissionService;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// 我的项目工作台：本人项目的读写与送审，视图带上报名申请与成果条目。
 @Service
 public class WorkspaceProjectService {
 
@@ -41,6 +43,8 @@ public class WorkspaceProjectService {
     private final OutcomeRepository outcomes;
     private final ProjectJson json;
     private final PermissionService permissions;
+    private final ProjectAccessService access;
+    private final ProjectMemberViewService memberViews;
 
     public WorkspaceProjectService(
         ProjectRepository projects,
@@ -48,7 +52,9 @@ public class WorkspaceProjectService {
         RegistrationRepository registrations,
         OutcomeRepository outcomes,
         ProjectJson json,
-        PermissionService permissions
+        PermissionService permissions,
+        ProjectAccessService access,
+        ProjectMemberViewService memberViews
     ) {
         this.projects = projects;
         this.activities = activities;
@@ -56,40 +62,56 @@ public class WorkspaceProjectService {
         this.outcomes = outcomes;
         this.json = json;
         this.permissions = permissions;
+        this.access = access;
+        this.memberViews = memberViews;
     }
 
     @Transactional(readOnly = true)
     public List<WorkspaceProjectResponse> listMine(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
-        return assemble(projects.findByOwnerIdOrderByCreatedAtDesc(currentUser.id()));
+        return assemble(currentUser, access.listParticipating(currentUser.id()));
     }
 
     @Transactional(readOnly = true)
     public WorkspaceProjectStatsResponse stats(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
-        List<Project> mine = projects.findByOwnerIdOrderByCreatedAtDesc(currentUser.id());
-        long ongoing = mine.stream().filter(p -> p.getStage() == ProjectStage.ONGOING).count();
+        List<Project> participating = access.listParticipating(currentUser.id());
+        long ongoing = participating.stream().filter(project -> project.getStage() == ProjectStage.ONGOING).count();
         long pendingApplications = 0;
         long pendingOutcomes = 0;
-        if (!mine.isEmpty()) {
-            List<Long> projectIds = mine.stream().map(Project::getId).toList();
-            List<Long> activityIds = activities.findByProjectIdInOrderByStartDateAsc(projectIds)
-                .stream()
-                .map(Activity::getId)
+        if (!participating.isEmpty()) {
+            List<Long> participantIds = participating.stream().map(Project::getId).toList();
+            List<Long> ownedIds = participating.stream()
+                .filter(project -> project.getOwnerId().equals(currentUser.id()))
+                .map(Project::getId)
                 .toList();
-            if (!activityIds.isEmpty()) {
-                pendingApplications =
-                    registrations.countByActivityIdInAndStatus(activityIds, RegistrationStatus.PENDING);
+            if (!ownedIds.isEmpty()) {
+                List<Long> activityIds = activities.findByProjectIdInOrderByStartDateAsc(ownedIds)
+                    .stream()
+                    .map(Activity::getId)
+                    .toList();
+                if (!activityIds.isEmpty()) {
+                    pendingApplications =
+                        registrations.countByActivityIdInAndStatus(activityIds, RegistrationStatus.PENDING);
+                }
             }
-            pendingOutcomes = outcomes.countByProjectIdInAndReviewStatus(projectIds, OutcomeReviewStatus.PENDING);
+            pendingOutcomes = outcomes.countByProjectIdInAndReviewStatus(
+                participantIds,
+                OutcomeReviewStatus.PENDING
+            );
         }
-        return new WorkspaceProjectStatsResponse(mine.size(), ongoing, pendingApplications, pendingOutcomes);
+        return new WorkspaceProjectStatsResponse(
+            participating.size(),
+            ongoing,
+            pendingApplications,
+            pendingOutcomes
+        );
     }
 
     @Transactional(readOnly = true)
     public WorkspaceProjectResponse getMine(AuthenticatedUser currentUser, Long id) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
-        return toResponse(loadOwned(currentUser, id));
+        return toResponse(currentUser, access.requireParticipant(id, currentUser.id()));
     }
 
     @Transactional
@@ -100,42 +122,53 @@ public class WorkspaceProjectService {
         project.setReviewStatus(ProjectReviewStatus.DRAFT);
         project.setStage(ProjectStage.ONGOING);
         applyRequest(project, request);
-        return toResponse(projects.save(project));
+        return toResponse(currentUser, projects.save(project));
     }
 
     @Transactional
-    public WorkspaceProjectResponse update(AuthenticatedUser currentUser, Long id, ProjectSaveRequest request) {
+    public WorkspaceProjectResponse update(
+        AuthenticatedUser currentUser,
+        Long id,
+        ProjectSaveRequest request
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_UPDATE_OWN);
-        Project project = loadOwned(currentUser, id);
+        Project project = access.requireOwner(id, currentUser.id());
         if (project.getReviewStatus() == ProjectReviewStatus.SUBMITTED) {
-            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_UNDER_REVIEW", "\u9879\u76ee\u5ba1\u6838\u4e2d\uff0c\u4e0d\u53ef\u7f16\u8f91");
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "PROJECT_UNDER_REVIEW",
+                "项目审核中，不可编辑"
+            );
         }
         if (project.getReviewStatus() == ProjectReviewStatus.APPROVED) {
-            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_PUBLISHED", "\u9879\u76ee\u5df2\u53d1\u5e03\uff0c\u4e0d\u53ef\u76f4\u63a5\u7f16\u8f91");
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "PROJECT_PUBLISHED",
+                "项目已发布，不可直接编辑"
+            );
         }
         applyRequest(project, request);
-        return toResponse(projects.save(project));
+        return toResponse(currentUser, projects.save(project));
     }
 
     @Transactional
     public WorkspaceProjectResponse submit(AuthenticatedUser currentUser, Long id) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_SUBMIT);
-        Project project = loadOwned(currentUser, id);
+        Project project = access.requireOwner(id, currentUser.id());
         if (project.getReviewStatus() != ProjectReviewStatus.DRAFT
             && project.getReviewStatus() != ProjectReviewStatus.REJECTED) {
-            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_SUBMITTABLE", "\u5f53\u524d\u72b6\u6001\u4e0d\u53ef\u63d0\u4ea4\u5ba1\u6838");
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "PROJECT_NOT_SUBMITTABLE",
+                "当前状态不可提交审核"
+            );
         }
         project.setReviewStatus(ProjectReviewStatus.SUBMITTED);
         project.setSubmittedAt(Instant.now());
         project.setReviewedAt(null);
         project.setReviewerId(null);
         project.setReviewNote(null);
-        return toResponse(projects.save(project));
-    }
-
-    private Project loadOwned(AuthenticatedUser currentUser, Long id) {
-        return projects.findByIdAndOwnerId(id, currentUser.id())
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "\u9879\u76ee\u4e0d\u5b58\u5728"));
+        return toResponse(currentUser, projects.save(project));
     }
 
     private void applyRequest(Project project, ProjectSaveRequest request) {
@@ -155,7 +188,6 @@ public class WorkspaceProjectService {
         project.setCover(request.cover());
         project.setContentJson(json.write(request.content()));
         project.setSchool(request.school());
-        project.setMembersJson(json.write(request.members()));
         project.setScheduleJson(json.write(request.schedule()));
         project.setOutcomesPlanJson(json.write(request.outcomesPlan()));
         project.setHasRegistration(Boolean.TRUE.equals(request.hasRegistration()));
@@ -172,39 +204,59 @@ public class WorkspaceProjectService {
         project.setCentroidLat(centroid.get(1));
     }
 
-    private WorkspaceProjectResponse toResponse(Project project) {
-        return assemble(List.of(project)).get(0);
+    private WorkspaceProjectResponse toResponse(AuthenticatedUser currentUser, Project project) {
+        return assemble(currentUser, List.of(project)).get(0);
     }
 
-    // 批量取报名与成果再按项目分组，避免列表页逐项目查询。
-    private List<WorkspaceProjectResponse> assemble(List<Project> list) {
-        if (list.isEmpty()) return List.of();
-        List<Long> projectIds = list.stream().map(Project::getId).toList();
+    private List<WorkspaceProjectResponse> assemble(
+        AuthenticatedUser currentUser,
+        List<Project> projectList
+    ) {
+        if (projectList.isEmpty()) return List.of();
+        List<Long> projectIds = projectList.stream().map(Project::getId).toList();
+        Set<Long> ownedIds = projectList.stream()
+            .filter(project -> project.getOwnerId().equals(currentUser.id()))
+            .map(Project::getId)
+            .collect(Collectors.toCollection(HashSet::new));
 
         List<Activity> projectActivities = activities.findByProjectIdInOrderByStartDateAsc(projectIds);
         Map<Long, Long> activityToProject = projectActivities.stream()
             .collect(Collectors.toMap(Activity::getId, Activity::getProjectId));
         Map<Long, List<ApplicationResponse>> applicationsByProject = new HashMap<>();
-        if (!activityToProject.isEmpty()) {
-            for (Registration r : registrations.findByActivityIdInOrderByCreatedAtAsc(activityToProject.keySet())) {
-                applicationsByProject
-                    .computeIfAbsent(activityToProject.get(r.getActivityId()), k -> new ArrayList<>())
-                    .add(ApplicationResponse.from(r));
+        if (!activityToProject.isEmpty() && !ownedIds.isEmpty()) {
+            Set<Long> ownerActivityIds = activityToProject.entrySet().stream()
+                .filter(entry -> ownedIds.contains(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
+            if (!ownerActivityIds.isEmpty()) {
+                for (Registration registration
+                    : registrations.findByActivityIdInOrderByCreatedAtAsc(ownerActivityIds)) {
+                    applicationsByProject
+                        .computeIfAbsent(activityToProject.get(registration.getActivityId()), key -> new ArrayList<>())
+                        .add(ApplicationResponse.from(registration));
+                }
             }
         }
 
         Map<Long, List<WorkspaceOutcomeResponse>> outcomesByProject = new HashMap<>();
-        for (Outcome o : outcomes.findByProjectIdInOrderBySubmittedAtDesc(projectIds)) {
+        for (Outcome outcome : outcomes.findByProjectIdInOrderBySubmittedAtDesc(projectIds)) {
             outcomesByProject
-                .computeIfAbsent(o.getProjectId(), k -> new ArrayList<>())
-                .add(WorkspaceOutcomeResponse.from(o));
+                .computeIfAbsent(outcome.getProjectId(), key -> new ArrayList<>())
+                .add(WorkspaceOutcomeResponse.from(outcome));
         }
 
-        return list.stream()
+        Map<Long, List<ProjectMemberResponse>> membersByProject = memberViews.forProjects(
+            projectList,
+            currentUser.id(),
+            false
+        );
+
+        return projectList.stream()
             .map(project -> WorkspaceProjectResponse.from(
                 project,
+                project.getOwnerId().equals(currentUser.id()) ? "owner" : "member",
                 json.readObjectList(project.getScheduleJson()),
-                json.readObjectList(project.getMembersJson()),
+                membersByProject.getOrDefault(project.getId(), List.of()),
                 applicationsByProject.getOrDefault(project.getId(), List.of()),
                 outcomesByProject.getOrDefault(project.getId(), List.of())
             ))

@@ -10,6 +10,7 @@ import com.sjtu.auth.dto.OkResponse;
 import com.sjtu.project.domain.ProjectListingStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.project.service.ProjectAccessService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -27,17 +28,20 @@ public class RegistrationService {
     private final RegistrationRepository registrations;
     private final ProjectRepository projects;
     private final PermissionService permissions;
+    private final ProjectAccessService access;
 
     public RegistrationService(
         ActivityRepository activities,
         RegistrationRepository registrations,
         ProjectRepository projects,
-        PermissionService permissions
+        PermissionService permissions,
+        ProjectAccessService access
     ) {
         this.activities = activities;
         this.registrations = registrations;
         this.projects = projects;
         this.permissions = permissions;
+        this.access = access;
     }
 
     @Transactional
@@ -62,6 +66,13 @@ public class RegistrationService {
         projects.findByIdAndReviewStatusAndListingStatus(
                 activity.getProjectId(), ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
             .orElseThrow(RegistrationService::activityNotFound);
+        if (!access.isParticipant(activity.getProjectId(), currentUser.id())) {
+            throw new BusinessException(
+                HttpStatus.FORBIDDEN,
+                "PROJECT_MEMBERS_ONLY",
+                "仅项目成员可以报名活动"
+            );
+        }
 
         if (registrations.existsByActivityIdAndUserId(activityId, currentUser.id())) {
             throw alreadyRegistered();

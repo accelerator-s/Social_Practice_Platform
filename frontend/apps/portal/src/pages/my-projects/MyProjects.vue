@@ -14,6 +14,26 @@
           </BaseCard>
         </BaseGrid>
 
+        <section v-if="invitations.length" class="ws-dash__invitations">
+          <h2 class="ws-dash__section-title">{{ $t("portal.myProjects.invitations") }}</h2>
+          <p v-if="actionError" class="ws-dash__error">{{ actionError }}</p>
+          <ul class="ws-dash__invitation-list">
+            <li v-for="invitation in invitations" :key="invitation.id" class="ws-dash__invitation">
+              <div>
+                <strong>{{ invitation.projectName }}</strong>
+                <p>{{ $t("portal.myProjects.invitedByOwner") }}</p>
+              </div>
+              <div class="ws-dash__invitation-actions">
+                <BaseButton size="sm" variant="solid" @click="handleInvitation(invitation.id, true)">
+                  {{ $t("portal.myProjects.acceptInvitation") }}
+                </BaseButton>
+                <BaseButton size="sm" variant="outline" @click="handleInvitation(invitation.id, false)">
+                  {{ $t("portal.myProjects.declineInvitation") }}
+                </BaseButton>
+              </div>
+            </li>
+          </ul>
+        </section>
         <BaseEmpty v-if="!projects.length" :text="$t('portal.myProjects.empty')" icon="alert" />
 
         <ul v-else class="ws-dash__list">
@@ -40,12 +60,19 @@
 </template>
 
 <script>
-import { fetchMyProjects, fetchMyProjectStats } from "@shared/data/my-projects.js";
+import {
+  fetchMyProjects,
+  fetchMyProjectStats,
+  fetchProjectInvitations,
+  acceptProjectInvitation,
+  declineProjectInvitation,
+} from "@shared/data/my-projects.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
+import BaseButton from "@shared/components/ui/BaseButton.vue";
 import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
 
 export default {
@@ -56,10 +83,11 @@ export default {
     BaseGrid,
     BaseEmpty,
     BaseLoading,
+    BaseButton,
     StatusTag,
   },
   data() {
-    return { projects: [], stats: null, loading: true };
+    return { projects: [], stats: null, invitations: [], loading: true, actionError: "" };
   },
   computed: {
     statItems() {
@@ -78,11 +106,28 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      [this.projects, this.stats] = await Promise.all([
+      [this.projects, this.stats, this.invitations] = await Promise.all([
         fetchMyProjects(),
         fetchMyProjectStats(),
+        fetchProjectInvitations(),
       ]);
       this.loading = false;
+    },
+    async handleInvitation(id, accept) {
+      this.actionError = "";
+      try {
+        if (accept) await acceptProjectInvitation(id);
+        else await declineProjectInvitation(id);
+        this.invitations = this.invitations.filter((item) => item.id !== id);
+        if (accept) {
+          [this.projects, this.stats] = await Promise.all([
+            fetchMyProjects(),
+            fetchMyProjectStats(),
+          ]);
+        }
+      } catch (e) {
+        this.actionError = e.message;
+      }
     },
     open(p) {
       this.$router.push(this.$loc({ name: this.$routes.workspace.projects.detail, params: { projectId: p.id } }));
@@ -127,7 +172,42 @@ export default {
   opacity: 0.7;
   margin-top: 0.2rem;
 }
-.ws-dash__list {
+.ws-dash__invitations {
+  margin-top: 2rem;
+}
+.ws-dash__section-title {
+  font-size: 1.1rem;
+  margin-bottom: 0.8rem;
+}
+.ws-dash__invitation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  list-style: none;
+}
+.ws-dash__invitation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.ws-dash__invitation p {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+.ws-dash__invitation-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.ws-dash__error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin-bottom: 0.7rem;
+}.ws-dash__list {
   margin-top: 2rem;
   display: flex;
   flex-direction: column;

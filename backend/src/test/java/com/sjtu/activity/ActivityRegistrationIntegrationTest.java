@@ -8,6 +8,7 @@ import com.sjtu.activity.repository.ActivityRepository;
 import com.sjtu.activity.repository.RegistrationRepository;
 import com.sjtu.auth.repository.AuthSessionRepository;
 import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
@@ -54,6 +55,9 @@ class ActivityRegistrationIntegrationTest {
     ProjectRepository projects;
 
     @Autowired
+    ProjectMembershipRepository memberships;
+
+    @Autowired
     UserRepository users;
 
     @Autowired
@@ -67,6 +71,7 @@ class ActivityRegistrationIntegrationTest {
         registrations.deleteAll();
         activities.deleteAll();
         outcomes.deleteAll();
+        memberships.deleteAll();
         projects.deleteAll();
         sessions.deleteAll();
         users.deleteAll();
@@ -83,6 +88,7 @@ class ActivityRegistrationIntegrationTest {
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
+        inviteAndAccept(owner, student, projectId, "student@sjtu.edu.cn");
 
         HttpResponse<String> created = post(
             "/api/workspace/projects/" + projectId + "/activities",
@@ -146,6 +152,7 @@ class ActivityRegistrationIntegrationTest {
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
+        inviteAndAccept(owner, student, projectId, "student@sjtu.edu.cn");
         long activityId = createActivity(owner, projectId, activityPayload("\u91cd\u590d\u62a5\u540d\u6d4b\u8bd5", 0));
 
         assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("\u5b66\u751f"))
@@ -173,6 +180,8 @@ class ActivityRegistrationIntegrationTest {
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
+        inviteAndAccept(owner, first, projectId, "first@sjtu.edu.cn");
+        inviteAndAccept(owner, second, projectId, "second@sjtu.edu.cn");
         long activityId = createActivity(owner, projectId, activityPayload("\u540d\u989d\u6d4b\u8bd5", 1));
 
         assertThat(post("/api/activities/" + activityId + "/register", first, registrationPayload("\u5b66\u751f\u4e00"))
@@ -251,6 +260,7 @@ class ActivityRegistrationIntegrationTest {
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
+        inviteAndAccept(owner, student, projectId, "student@sjtu.edu.cn");
         long activityId = createActivity(owner, projectId, activityPayload("\u8fb9\u754c\u6d4b\u8bd5", 0));
 
         // 未登录 401，他人项目按 404 处理避免泄露存在性。
@@ -405,6 +415,20 @@ class ActivityRegistrationIntegrationTest {
         assertThat(decision.statusCode()).isEqualTo(200);
     }
 
+    private void inviteAndAccept(String owner, String member, long projectId, String email) throws Exception {
+        HttpResponse<String> invitation = post(
+            "/api/workspace/projects/" + projectId + "/member-invitations",
+            owner,
+            Map.of("email", email)
+        );
+        assertThat(invitation.statusCode()).isEqualTo(200);
+        long membershipId = json(invitation).get("id").asLong();
+        assertThat(post(
+            "/api/workspace/project-invitations/" + membershipId + "/accept",
+            member,
+            null
+        ).statusCode()).isEqualTo(200);
+    }
     private long createProject(String cookie, Map<String, Object> payload) throws Exception {
         HttpResponse<String> response = post("/api/workspace/projects", cookie, payload);
         assertThat(response.statusCode()).isEqualTo(200);

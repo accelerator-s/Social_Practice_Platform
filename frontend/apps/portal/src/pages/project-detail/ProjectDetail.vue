@@ -33,11 +33,34 @@
         >{{ $t("ui.detail.registration") }}</router-link
       >
     </nav>
+
+    <section v-if="location.memberRecruitmentEnabled" class="membership">
+      <h2>{{ $t("portal.projectMembership.title") }}</h2>
+      <textarea
+        v-model.trim="membershipNote"
+        :placeholder="$t('portal.projectMembership.notePlaceholder')"
+        maxlength="500"
+      />
+      <BaseButton
+        variant="solid"
+        :disabled="membershipSubmitting || membershipApplied"
+        @click="applyMembership"
+      >
+        {{
+          membershipApplied
+            ? $t("portal.projectMembership.applied")
+            : $t("portal.projectMembership.apply")
+        }}
+      </BaseButton>
+      <p v-if="membershipError" class="membership__error">{{ membershipError }}</p>
+    </section>
   </div>
 </template>
 
 <script>
 import { fetchLocation } from "@shared/data/api.js";
+import { applyProjectMembership } from "@shared/data/my-projects.js";
+import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BlockParagraph from "@shared/components/content-blocks/BlockParagraph.vue";
 import BlockColumn from "@shared/components/content-blocks/BlockColumn.vue";
 import BlockImage from "@shared/components/content-blocks/BlockImage.vue";
@@ -51,9 +74,16 @@ export default {
     "block-column": BlockColumn,
     "block-image": BlockImage,
     "block-highlight": BlockHighlight,
+    BaseButton,
   },
   data() {
-    return { location: null };
+    return {
+      location: null,
+      membershipNote: "",
+      membershipSubmitting: false,
+      membershipApplied: false,
+      membershipError: "",
+    };
   },
   watch: {
     "$route.params.projectId": "load",
@@ -64,6 +94,20 @@ export default {
   methods: {
     async load() {
       this.location = await fetchLocation(this.$route.params.projectId);
+      this.membershipApplied = false;
+      this.membershipError = "";
+    },
+    async applyMembership() {
+      this.membershipSubmitting = true;
+      this.membershipError = "";
+      try {
+        await applyProjectMembership(this.location.id, this.membershipNote);
+        this.membershipApplied = true;
+      } catch (e) {
+        this.membershipError = e.message;
+      } finally {
+        this.membershipSubmitting = false;
+      }
     },
   },
 };
@@ -146,4 +190,31 @@ export default {
     padding: 1.5rem 1.2rem;
   }
 }
-</style>
+.membership {
+  max-width: 42rem;
+  margin: 2.5rem auto 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.membership h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.7rem;
+}
+.membership textarea {
+  display: block;
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+  margin-bottom: 0.8rem;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.membership__error {
+  margin-top: 0.6rem;
+  color: var(--danger);
+  font-size: 0.85rem;
+}</style>

@@ -5,7 +5,6 @@ import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.project.domain.Project;
 import java.util.List;
 
-// 我的项目工作台视图，对齐 frontend/shared/data/seed/my-projects.json。
 public record WorkspaceProjectResponse(
     String id,
     String name,
@@ -15,29 +14,32 @@ public record WorkspaceProjectResponse(
     String status,
     String reviewStatus,
     String memberRole,
+    boolean memberRecruitmentEnabled,
     String summary,
     List<Object> schedule,
-    List<Object> members,
+    List<ProjectMemberResponse> members,
     List<ApplicationResponse> applications,
     List<WorkspaceOutcomeResponse> outcomes
 ) {
     public static WorkspaceProjectResponse from(
-        Project p,
+        Project project,
+        String memberRole,
         List<Object> schedule,
-        List<Object> members,
+        List<ProjectMemberResponse> members,
         List<ApplicationResponse> applications,
         List<WorkspaceOutcomeResponse> outcomes
     ) {
         return new WorkspaceProjectResponse(
-            String.valueOf(p.getId()),
-            p.getName(),
-            p.getProvince(),
-            centroid(p),
-            p.getCategory(),
-            p.getStage().apiValue(),
-            p.getReviewStatus().apiValue(),
-            "owner",
-            p.getSummary(),
+            String.valueOf(project.getId()),
+            project.getName(),
+            project.getProvince(),
+            centroid(project),
+            project.getCategory(),
+            project.getStage().apiValue(),
+            project.getReviewStatus().apiValue(),
+            memberRole,
+            project.isMemberRecruitmentEnabled(),
+            project.getSummary(),
             schedule,
             members,
             applications,
@@ -45,8 +47,8 @@ public record WorkspaceProjectResponse(
         );
     }
 
-    private static List<Double> centroid(Project p) {
-        if (p.getCentroidLng() == null || p.getCentroidLat() == null) return null;
-        return List.of(p.getCentroidLng(), p.getCentroidLat());
+    private static List<Double> centroid(Project project) {
+        if (project.getCentroidLng() == null || project.getCentroidLat() == null) return null;
+        return List.of(project.getCentroidLng(), project.getCentroidLat());
     }
 }

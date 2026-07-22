@@ -23,6 +23,12 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     Optional<Registration> findByIdAndActivityIdIn(Long id, Collection<Long> activityIds);
 
+    List<Registration> findByUserIdAndActivityIdInAndStatusIn(
+        Long userId,
+        Collection<Long> activityIds,
+        Collection<RegistrationStatus> statuses
+    );
+
     // 目录页按活动汇总已占名额（待审+通过都占位），一次查询避免逐活动 count。
     @Query("""
         select r.activityId, count(r)

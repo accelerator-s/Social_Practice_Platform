@@ -61,7 +61,16 @@
           <MembersPanel
             v-else-if="tab === 'members'"
             :members="project.members"
+            :applications="membershipApplications"
             :can-manage="canManage"
+            :membership-enabled="project.reviewStatus === 'approved'"
+            :recruitment-enabled="project.memberRecruitmentEnabled"
+            :member-role="project.memberRole"
+            @set-recruitment="onSetRecruitment"
+            @invite="onInvite"
+            @decide-application="onMembershipDecision"
+            @decide-leave="onLeaveDecision"
+            @request-leave="onRequestLeave"
             @remove="onRemove"
           />
           <OutcomesPanel
@@ -83,6 +92,13 @@ import {
   decideApplication,
   submitOutcome,
   resubmitOutcome,
+  setProjectRecruitment,
+  inviteProjectMember,
+  fetchMembershipApplications,
+  decideMembershipApplication,
+  requestProjectLeave,
+  decideProjectLeave,
+  removeProjectMember,
 } from "@shared/data/my-projects.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
@@ -118,7 +134,13 @@ export default {
     OutcomesPanel,
   },
   data() {
-    return { project: null, loading: true, tab: "schedule", actionError: "" };
+    return {
+      project: null,
+      membershipApplications: [],
+      loading: true,
+      tab: "schedule",
+      actionError: "",
+    };
   },
   computed: {
     tabs() {
@@ -144,6 +166,10 @@ export default {
     async load() {
       this.loading = true;
       this.project = await fetchMyProject(this.$route.params.projectId);
+      this.membershipApplications =
+        this.project && this.project.memberRole === "owner"
+          ? await fetchMembershipApplications(this.project.id)
+          : [];
       this.loading = false;
     },
     async onDecide({ id, status }) {
@@ -156,9 +182,48 @@ export default {
         this.actionError = e.message;
       }
     },
-    onRemove(id) {
-      const m = this.project.members.find((x) => x.id === id);
-      if (m) m.status = "removed";
+    async onSetRecruitment(enabled) {
+      await this.runMemberAction(async () => {
+        await setProjectRecruitment(this.project.id, enabled);
+        this.project.memberRecruitmentEnabled = enabled;
+      });
+    },
+    async onInvite(email) {
+      await this.runMemberAction(async () => {
+        await inviteProjectMember(this.project.id, email);
+      });
+    },
+    async onMembershipDecision({ id, status }) {
+      await this.runMemberAction(async () => {
+        await decideMembershipApplication(this.project.id, id, status);
+        await this.load();
+      });
+    },
+    async onLeaveDecision({ id, status }) {
+      await this.runMemberAction(async () => {
+        await decideProjectLeave(this.project.id, id, status);
+        await this.load();
+      });
+    },
+    async onRequestLeave() {
+      await this.runMemberAction(async () => {
+        await requestProjectLeave(this.project.id);
+        await this.load();
+      });
+    },
+    async onRemove(id) {
+      await this.runMemberAction(async () => {
+        await removeProjectMember(this.project.id, id);
+        await this.load();
+      });
+    },
+    async runMemberAction(action) {
+      this.actionError = "";
+      try {
+        await action();
+      } catch (e) {
+        this.actionError = e.message;
+      }
     },
     async onResubmit(id) {
       this.actionError = "";

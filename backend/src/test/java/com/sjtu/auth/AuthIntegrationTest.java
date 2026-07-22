@@ -11,6 +11,7 @@ import com.sjtu.auth.domain.EmailVerificationCode;
 import com.sjtu.auth.repository.AuthSessionRepository;
 import com.sjtu.auth.repository.EmailVerificationCodeRepository;
 import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.support.security.AuthCleanupResult;
 import com.sjtu.support.security.AuthCleanupService;
@@ -85,6 +86,9 @@ class AuthIntegrationTest {
     ProjectRepository projects;
 
     @Autowired
+    ProjectMembershipRepository memberships;
+
+    @Autowired
     UserRepository users;
 
     @Autowired
@@ -113,6 +117,7 @@ class AuthIntegrationTest {
         registrations.deleteAll();
         activities.deleteAll();
         outcomes.deleteAll();
+        memberships.deleteAll();
         projects.deleteAll();
         users.deleteAll();
     }

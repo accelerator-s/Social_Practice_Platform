@@ -7,13 +7,12 @@ import com.sjtu.outcome.dto.OutcomeSubmitRequest;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.domain.Project;
-import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.project.service.ProjectAccessService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import java.time.Instant;
-import java.util.List;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,17 +26,17 @@ public class WorkspaceOutcomeService {
     private static final Pattern SAFE_URL = Pattern.compile("^(https?://|/).+");
 
     private final OutcomeRepository outcomes;
-    private final ProjectRepository projects;
     private final PermissionService permissions;
+    private final ProjectAccessService access;
 
     public WorkspaceOutcomeService(
         OutcomeRepository outcomes,
-        ProjectRepository projects,
-        PermissionService permissions
+        PermissionService permissions,
+        ProjectAccessService access
     ) {
         this.outcomes = outcomes;
-        this.projects = projects;
         this.permissions = permissions;
+        this.access = access;
     }
 
     @Transactional
@@ -60,7 +59,11 @@ public class WorkspaceOutcomeService {
     public WorkspaceOutcomeResponse resubmit(AuthenticatedUser currentUser, Long projectId, Long outcomeId) {
         permissions.requirePermission(currentUser, PermissionKeys.OUTCOME_CREATE_OWN);
         loadOwned(currentUser, projectId);
-        Outcome outcome = outcomes.findByIdAndProjectIdIn(outcomeId, List.of(projectId))
+        Outcome outcome = outcomes.findByIdAndProjectIdAndSubmitterId(
+                outcomeId,
+                projectId,
+                currentUser.id()
+            )
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "OUTCOME_NOT_FOUND",
                 "\u6210\u679c\u4e0d\u5b58\u5728"));
         if (outcome.getReviewStatus() != OutcomeReviewStatus.REJECTED) {
@@ -76,9 +79,7 @@ public class WorkspaceOutcomeService {
     }
 
     private Project loadOwned(AuthenticatedUser currentUser, Long projectId) {
-        return projects.findByIdAndOwnerId(projectId, currentUser.id())
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND",
-                "\u9879\u76ee\u4e0d\u5b58\u5728"));
+        return access.requireParticipant(projectId, currentUser.id());
     }
 
     private void apply(Outcome outcome, OutcomeSubmitRequest request) {

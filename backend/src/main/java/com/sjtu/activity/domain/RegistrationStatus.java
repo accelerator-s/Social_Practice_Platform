@@ -3,7 +3,8 @@ package com.sjtu.activity.domain;
 public enum RegistrationStatus {
     PENDING("pending"),
     APPROVED("approved"),
-    REJECTED("rejected");
+    REJECTED("rejected"),
+    CANCELLED("cancelled");
 
     private final String apiValue;
 

@@ -144,6 +144,10 @@ export default {
       members: "{n} members",
       pendingApplications: "{n} pending applications",
       outcomes: "{n} outcomes",
+      invitations: "Project invitations",
+      invitedByOwner: "The project lead invited you to join",
+      acceptInvitation: "Accept",
+      declineInvitation: "Decline",
     },
     myProjectEdit: {
       back: "Back to project",
@@ -196,6 +200,12 @@ export default {
       submit: "Submit sign-up",
       submitOk: "Sign-up successful! We will contact you soon.",
       submitErr: "Submission failed, please try again later.",
+    },
+    projectMembership: {
+      title: "Join this project",
+      notePlaceholder: "Application note (optional)",
+      apply: "Apply to join",
+      applied: "Application submitted",
     },
     publicResults: {
       caption: "Outcomes",
@@ -250,6 +260,10 @@ export default {
       removed: "Removed",
       owner: "Lead",
       member: "Member",
+      leave_requested: "Leave requested",
+      left: "Left",
+      closed: "Closed",
+      declined: "Declined",
     },
     activityForm: {
       submit: "Submit sign-up",
@@ -259,6 +273,16 @@ export default {
     membersPanel: {
       empty: "No members yet",
       remove: "Remove",
+      recruitmentEnabled: "Open project membership applications",
+      invitePlaceholder: "Enter an SJTU email address",
+      invite: "Send invitation",
+      applications: "Membership applications",
+      approve: "Approve",
+      reject: "Reject",
+      approvedOnly: "Members can be managed after project approval",
+      approveLeave: "Approve leave",
+      rejectLeave: "Reject leave",
+      requestLeave: "Request to leave project",
     },
     outcomesPanel: {
       empty: "No outcomes yet",

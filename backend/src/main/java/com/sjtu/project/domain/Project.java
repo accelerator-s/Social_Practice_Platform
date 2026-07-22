@@ -108,6 +108,9 @@ public class Project {
     @Column(name = "has_registration", nullable = false)
     private boolean hasRegistration;
 
+    @Column(name = "member_recruitment_enabled", nullable = false)
+    private boolean memberRecruitmentEnabled;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "listing_status", nullable = false, length = 32)
     private ProjectListingStatus listingStatus;
@@ -382,6 +385,14 @@ public class Project {
 
     public void setHasRegistration(boolean hasRegistration) {
         this.hasRegistration = hasRegistration;
+    }
+
+    public boolean isMemberRecruitmentEnabled() {
+        return memberRecruitmentEnabled;
+    }
+
+    public void setMemberRecruitmentEnabled(boolean memberRecruitmentEnabled) {
+        this.memberRecruitmentEnabled = memberRecruitmentEnabled;
     }
 
     public ProjectListingStatus getListingStatus() {

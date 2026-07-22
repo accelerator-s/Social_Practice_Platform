@@ -16,6 +16,10 @@ const LABEL_KEYS = {
   rejected: "portal.statusTag.rejected",
   active: "portal.statusTag.active",
   removed: "portal.statusTag.removed",
+  leave_requested: "portal.statusTag.leave_requested",
+  left: "portal.statusTag.left",
+  closed: "portal.statusTag.closed",
+  declined: "portal.statusTag.declined",
   owner: "portal.statusTag.owner",
   member: "portal.statusTag.member",
 };

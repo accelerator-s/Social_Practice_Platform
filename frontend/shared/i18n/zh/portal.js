@@ -144,6 +144,10 @@ export default {
       members: "{n} 名成员",
       pendingApplications: "{n} 份待处理申请",
       outcomes: "{n} 项成果",
+      invitations: "待处理的项目邀请",
+      invitedByOwner: "项目负责人邀请你加入",
+      acceptInvitation: "接受",
+      declineInvitation: "拒绝",
     },
     myProjectEdit: {
       back: "返回项目",
@@ -196,6 +200,12 @@ export default {
       submit: "提交报名",
       submitOk: "报名成功！我们会尽快与你联系。",
       submitErr: "提交失败，请稍后重试。",
+    },
+    projectMembership: {
+      title: "项目成员报名",
+      notePlaceholder: "可填写申请理由（选填）",
+      apply: "申请加入",
+      applied: "申请已提交",
     },
     publicResults: {
       caption: "成果库",
@@ -250,6 +260,10 @@ export default {
       removed: "已移除",
       owner: "负责人",
       member: "队员",
+      leave_requested: "申请退出中",
+      left: "已退出",
+      closed: "已关闭",
+      declined: "已拒绝",
     },
     activityForm: {
       submit: "提交报名",
@@ -259,6 +273,16 @@ export default {
     membersPanel: {
       empty: "暂无成员",
       remove: "移除",
+      recruitmentEnabled: "开放项目成员报名",
+      invitePlaceholder: "输入成员的交大邮箱",
+      invite: "发送邀请",
+      applications: "成员报名申请",
+      approve: "通过",
+      reject: "驳回",
+      approvedOnly: "项目审核通过后才能管理成员",
+      approveLeave: "同意退出",
+      rejectLeave: "拒绝退出",
+      requestLeave: "申请退出项目",
     },
     outcomesPanel: {
       empty: "暂无成果",

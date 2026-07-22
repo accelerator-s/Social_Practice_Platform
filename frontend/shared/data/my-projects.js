@@ -172,3 +172,116 @@ export async function deleteProjectActivity(projectId, activityId) {
   await delay(300);
   return { ok: true };
 }
+export async function fetchProjectInvitations() {
+  if (USE_API) return http(apiPath("/workspace/project-invitations"));
+  await delay(200);
+  return [];
+}
+
+export async function acceptProjectInvitation(membershipId) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/project-invitations/${encodeURIComponent(membershipId)}/accept`), {
+      method: "POST",
+    });
+  }
+  await delay(200);
+  return { ok: true };
+}
+
+export async function declineProjectInvitation(membershipId) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/project-invitations/${encodeURIComponent(membershipId)}/decline`), {
+      method: "POST",
+    });
+  }
+  await delay(200);
+  return { ok: true };
+}
+
+export async function applyProjectMembership(projectId, note = "") {
+  if (USE_API) {
+    return http(apiPath(`/locations/${encodeURIComponent(projectId)}/membership-applications`), {
+      method: "POST",
+      body: JSON.stringify({ note }),
+    });
+  }
+  await delay(200);
+  return { ok: true };
+}
+
+export async function setProjectRecruitment(projectId, enabled) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/recruitment`), {
+      method: "PUT",
+      body: JSON.stringify({ enabled }),
+    });
+  }
+  await delay(200);
+  return { ok: true };
+}
+
+export async function inviteProjectMember(projectId, email) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/member-invitations`), {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  }
+  await delay(200);
+  return { ok: true };
+}
+
+export async function fetchMembershipApplications(projectId) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/membership-applications`));
+  }
+  await delay(200);
+  return [];
+}
+
+export async function decideMembershipApplication(projectId, membershipId, status) {
+  if (USE_API) {
+    return http(
+      apiPath(
+        `/workspace/projects/${encodeURIComponent(projectId)}/membership-applications/${encodeURIComponent(membershipId)}/decision`
+      ),
+      { method: "POST", body: JSON.stringify({ status }) }
+    );
+  }
+  await delay(200);
+  return { ok: true };
+}
+
+export async function requestProjectLeave(projectId) {
+  if (USE_API) {
+    return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/leave`), {
+      method: "POST",
+    });
+  }
+  await delay(200);
+  return { ok: true };
+}
+
+export async function decideProjectLeave(projectId, membershipId, status) {
+  if (USE_API) {
+    return http(
+      apiPath(
+        `/workspace/projects/${encodeURIComponent(projectId)}/leave-requests/${encodeURIComponent(membershipId)}/decision`
+      ),
+      { method: "POST", body: JSON.stringify({ status }) }
+    );
+  }
+  await delay(200);
+  return { ok: true };
+}
+
+export async function removeProjectMember(projectId, userId) {
+  if (USE_API) {
+    return http(
+      apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`),
+      { method: "DELETE" }
+    );
+  }
+  await delay(200);
+  return { ok: true };
+}

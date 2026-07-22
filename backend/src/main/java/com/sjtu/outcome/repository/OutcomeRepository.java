@@ -15,6 +15,8 @@ public interface OutcomeRepository extends JpaRepository<Outcome, Long> {
 
     Optional<Outcome> findByIdAndProjectIdIn(Long id, Collection<Long> projectIds);
 
+    Optional<Outcome> findByIdAndProjectIdAndSubmitterId(Long id, Long projectId, Long submitterId);
+
     List<Outcome> findAllByOrderBySubmittedAtDesc();
 
     long countByReviewStatus(OutcomeReviewStatus reviewStatus);

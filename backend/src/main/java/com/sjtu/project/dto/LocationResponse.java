@@ -20,6 +20,7 @@ public record LocationResponse(
     Double cameraElevation,
     boolean hasResults,
     boolean hasRegistration,
+    boolean memberRecruitmentEnabled,
     String summary,
     List<Object> content,
     String cover
@@ -41,6 +42,7 @@ public record LocationResponse(
             p.getCameraElevation(),
             p.isHasResults(),
             p.isHasRegistration(),
+            p.isMemberRecruitmentEnabled(),
             p.getSummary(),
             content,
             p.getCover()
@@ -71,6 +73,7 @@ public record LocationResponse(
             p.getCameraElevation(),
             p.isHasResults(),
             p.isHasRegistration(),
+            p.isMemberRecruitmentEnabled(),
             summary,
             content,
             cover

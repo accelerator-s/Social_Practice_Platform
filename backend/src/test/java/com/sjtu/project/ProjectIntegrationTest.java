@@ -8,6 +8,7 @@ import com.sjtu.activity.repository.ActivityRepository;
 import com.sjtu.activity.repository.RegistrationRepository;
 import com.sjtu.auth.repository.AuthSessionRepository;
 import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
@@ -53,6 +54,9 @@ class ProjectIntegrationTest {
     ProjectRepository projects;
 
     @Autowired
+    ProjectMembershipRepository memberships;
+
+    @Autowired
     UserRepository users;
 
     @Autowired
@@ -66,6 +70,7 @@ class ProjectIntegrationTest {
         registrations.deleteAll();
         activities.deleteAll();
         outcomes.deleteAll();
+        memberships.deleteAll();
         projects.deleteAll();
         sessions.deleteAll();
         users.deleteAll();
