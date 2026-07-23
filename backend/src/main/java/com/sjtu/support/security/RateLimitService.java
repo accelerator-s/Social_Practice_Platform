@@ -1,5 +1,6 @@
 package com.sjtu.support.security;
 
+import com.sjtu.support.config.AccountActionRateLimitProperties;
 import com.sjtu.support.config.EmailVerificationRateLimitProperties;
 import com.sjtu.support.config.LoginProtectionProperties;
 import com.sjtu.support.config.RateLimitRule;
@@ -18,6 +19,7 @@ public class RateLimitService {
     private final RegisterRateLimitProperties registerLimits;
     private final EmailVerificationRateLimitProperties emailVerificationLimits;
     private final LoginProtectionProperties loginLimits;
+    private final AccountActionRateLimitProperties accountActionLimits;
     private final SecurityRateLimitRepository limits;
     private final SecurityAuditLogger auditLogger;
 
@@ -25,12 +27,14 @@ public class RateLimitService {
         RegisterRateLimitProperties registerLimits,
         EmailVerificationRateLimitProperties emailVerificationLimits,
         LoginProtectionProperties loginLimits,
+        AccountActionRateLimitProperties accountActionLimits,
         SecurityRateLimitRepository limits,
         SecurityAuditLogger auditLogger
     ) {
         this.registerLimits = registerLimits;
         this.emailVerificationLimits = emailVerificationLimits;
         this.loginLimits = loginLimits;
+        this.accountActionLimits = accountActionLimits;
         this.limits = limits;
         this.auditLogger = auditLogger;
     }
@@ -158,6 +162,50 @@ public class RateLimitService {
         limits.insertIfMissing(key, now, now);
         return limits.findByRateKeyForUpdate(key)
             .orElseThrow(() -> new IllegalStateException("Rate limit row was not created: " + key));
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkProfileSetupPreviewAllowed(String ip) {
+        hitOrThrow(
+            "profile-setup-preview:ip:" + normalizeIp(ip),
+            accountActionLimits.setupPreviewIp(),
+            "PROFILE_SETUP_RATE_LIMITED",
+            "资料设置请求过于频繁，请稍后再试",
+            ip,
+            "ip"
+        );
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkProfileSetupCompleteAllowed(String ip) {
+        hitOrThrow(
+            "profile-setup-complete:ip:" + normalizeIp(ip),
+            accountActionLimits.setupCompleteIp(),
+            "PROFILE_SETUP_RATE_LIMITED",
+            "资料设置请求过于频繁，请稍后再试",
+            ip,
+            "ip"
+        );
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkAvatarUploadAllowed(String ip, Long userId) {
+        hitOrThrow(
+            "avatar-upload:ip:" + normalizeIp(ip),
+            accountActionLimits.avatarIp(),
+            "AVATAR_RATE_LIMITED",
+            "头像上传过于频繁，请稍后再试",
+            ip,
+            "ip"
+        );
+        hitOrThrow(
+            "avatar-upload:user:" + userId,
+            accountActionLimits.avatarUser(),
+            "AVATAR_RATE_LIMITED",
+            "头像上传过于频繁，请稍后再试",
+            ip,
+            "user"
+        );
     }
 
     private boolean isExpired(SecurityRateLimit limit, RateLimitRule rule, Instant now) {

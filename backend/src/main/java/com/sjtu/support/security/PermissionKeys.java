@@ -8,6 +8,9 @@ public final class PermissionKeys {
     public static final String ACCOUNT_READ_SELF = "account:read:self";
     public static final String ACCOUNT_UPDATE_SELF = "account:update:self";
     public static final String ACCOUNT_READ_ANY = "account:read:any";
+    public static final String ACCOUNT_MANAGE_ANY = "account:manage:any";
+    public static final String NOTIFICATION_READ_OWN = "notification:read:own";
+    public static final String NOTIFICATION_UPDATE_OWN = "notification:update:own";
 
     public static final String REGISTRATION_CREATE = "registration:create";
     public static final String REGISTRATION_READ_SELF = "registration:read:self";

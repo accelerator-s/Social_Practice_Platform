@@ -6,6 +6,9 @@ import com.sjtu.activity.domain.RegistrationStatus;
 import com.sjtu.activity.repository.ActivityRepository;
 import com.sjtu.activity.repository.RegistrationRepository;
 import com.sjtu.auth.dto.OkResponse;
+import com.sjtu.notification.domain.NotificationType;
+import com.sjtu.notification.service.NotificationService;
+import com.sjtu.notification.service.NotificationTemplates;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectListingStatus;
 import com.sjtu.project.domain.ProjectMembership;
@@ -45,6 +48,7 @@ public class ProjectMembershipService {
     private final ActivityRepository activities;
     private final RegistrationRepository registrations;
     private final ProjectAccessService access;
+    private final NotificationService notifications;
 
     public ProjectMembershipService(
         ProjectRepository projects,
@@ -52,7 +56,8 @@ public class ProjectMembershipService {
         UserRepository users,
         ActivityRepository activities,
         RegistrationRepository registrations,
-        ProjectAccessService access
+        ProjectAccessService access,
+        NotificationService notifications
     ) {
         this.projects = projects;
         this.memberships = memberships;
@@ -60,6 +65,7 @@ public class ProjectMembershipService {
         this.activities = activities;
         this.registrations = registrations;
         this.access = access;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -95,7 +101,17 @@ public class ProjectMembershipService {
             ProjectMembershipRequestType.INVITATION,
             null
         );
-        return response(memberships.save(membership), project, target);
+        ProjectMembership saved = memberships.save(membership);
+        notifications.create(
+            target.getId(),
+            NotificationType.MEMBERSHIP,
+            NotificationTemplates.MEMBERSHIP_INVITED,
+            Map.of("projectName", project.getName()),
+            "project",
+            project.getId(),
+            membershipEventKey("invited", saved)
+        );
+        return response(saved, project, target);
     }
 
     @Transactional
@@ -122,7 +138,17 @@ public class ProjectMembershipService {
             ProjectMembershipRequestType.APPLICATION,
             normalizeNote(request.note())
         );
-        return response(memberships.save(membership), project, applicant);
+        ProjectMembership saved = memberships.save(membership);
+        notifications.create(
+            project.getOwnerId(),
+            NotificationType.MEMBERSHIP,
+            NotificationTemplates.MEMBERSHIP_APPLICATION_RECEIVED,
+            Map.of("projectName", project.getName(), "userName", applicant.getName()),
+            "project",
+            project.getId(),
+            membershipEventKey("application-received", saved)
+        );
+        return response(saved, project, applicant);
     }
 
     @Transactional(readOnly = true)
@@ -145,7 +171,17 @@ public class ProjectMembershipService {
         requirePendingForUser(membership, currentUser.id(), ProjectMembershipRequestType.INVITATION);
         requireApproved(project);
         activate(membership, project, currentUser.id());
-        return response(membership, project, user(membership.getUserId()));
+        User member = user(membership.getUserId());
+        notifications.create(
+            project.getOwnerId(),
+            NotificationType.MEMBERSHIP,
+            NotificationTemplates.MEMBERSHIP_INVITATION_ACCEPTED,
+            Map.of("projectName", project.getName(), "userName", member.getName()),
+            "project",
+            project.getId(),
+            membershipEventKey("invitation-accepted", membership)
+        );
+        return response(membership, project, member);
     }
 
     @Transactional
@@ -155,7 +191,17 @@ public class ProjectMembershipService {
         requirePendingForUser(membership, currentUser.id(), ProjectMembershipRequestType.INVITATION);
         end(membership, ProjectMembershipStatus.DECLINED, currentUser.id());
         Project project = projects.findById(membership.getProjectId()).orElseThrow(ProjectAccessService::notFound);
-        return response(membership, project, user(membership.getUserId()));
+        User member = user(membership.getUserId());
+        notifications.create(
+            project.getOwnerId(),
+            NotificationType.MEMBERSHIP,
+            NotificationTemplates.MEMBERSHIP_INVITATION_DECLINED,
+            Map.of("projectName", project.getName(), "userName", member.getName()),
+            "project",
+            project.getId(),
+            membershipEventKey("invitation-declined", membership)
+        );
+        return response(membership, project, member);
     }
 
     @Transactional(readOnly = true)
@@ -186,7 +232,19 @@ public class ProjectMembershipService {
         } else {
             end(membership, ProjectMembershipStatus.REJECTED, currentUser.id());
         }
-        return response(membership, project, user(membership.getUserId()));
+        User member = user(membership.getUserId());
+        notifications.create(
+            member.getId(),
+            NotificationType.MEMBERSHIP,
+            "approved".equalsIgnoreCase(request.status())
+                ? NotificationTemplates.MEMBERSHIP_APPLICATION_APPROVED
+                : NotificationTemplates.MEMBERSHIP_APPLICATION_REJECTED,
+            Map.of("projectName", project.getName()),
+            "project",
+            project.getId(),
+            membershipEventKey("application-" + membership.getStatus().apiValue(), membership)
+        );
+        return response(membership, project, member);
     }
 
     @Transactional
@@ -202,9 +260,20 @@ public class ProjectMembershipService {
         }
         if (membership.getStatus() != ProjectMembershipStatus.ACTIVE) throw membershipNotFound();
         membership.setStatus(ProjectMembershipStatus.LEAVE_REQUESTED);
-        membership.setLeaveRequestedAt(Instant.now());
+        Instant requestedAt = Instant.now();
+        membership.setLeaveRequestedAt(requestedAt);
         membership.setDecidedBy(null);
-        return response(membership, project, user(currentUser.id()));
+        User member = user(currentUser.id());
+        notifications.create(
+            project.getOwnerId(),
+            NotificationType.MEMBERSHIP,
+            NotificationTemplates.MEMBERSHIP_LEAVE_REQUESTED,
+            Map.of("projectName", project.getName(), "userName", member.getName()),
+            "project",
+            project.getId(),
+            "membership-leave-requested:" + membership.getId() + ":" + requestedAt
+        );
+        return response(membership, project, member);
     }
 
     @Transactional
@@ -228,7 +297,19 @@ public class ProjectMembershipService {
             membership.setLeaveRequestedAt(null);
             membership.setDecidedBy(currentUser.id());
         }
-        return response(membership, project, user(membership.getUserId()));
+        User member = user(membership.getUserId());
+        notifications.create(
+            member.getId(),
+            NotificationType.MEMBERSHIP,
+            "approved".equalsIgnoreCase(request.status())
+                ? NotificationTemplates.MEMBERSHIP_LEAVE_APPROVED
+                : NotificationTemplates.MEMBERSHIP_LEAVE_REJECTED,
+            Map.of("projectName", project.getName()),
+            "project",
+            project.getId(),
+            "membership-leave-decision:" + membership.getId() + ":" + membership.getStatus() + ":" + Instant.now()
+        );
+        return response(membership, project, member);
     }
 
     @Transactional
@@ -240,6 +321,15 @@ public class ProjectMembershipService {
             .orElseThrow(ProjectMembershipService::membershipNotFound);
         end(membership, ProjectMembershipStatus.REMOVED, currentUser.id());
         cancelUnfinishedRegistrations(projectId, userId, currentUser.id());
+        notifications.create(
+            userId,
+            NotificationType.MEMBERSHIP,
+            NotificationTemplates.MEMBERSHIP_REMOVED,
+            Map.of("projectName", project.getName()),
+            "project",
+            project.getId(),
+            "membership-removed:" + membership.getId() + ":" + membership.getEndedAt()
+        );
         return OkResponse.success();
     }
 
@@ -319,7 +409,7 @@ public class ProjectMembershipService {
 
     private void cancelUnfinishedRegistrations(Long projectId, Long userId, Long decidedBy) {
         LocalDate today = LocalDate.now();
-        List<Long> unfinishedActivityIds = activities.findByProjectIdOrderByStartDateAsc(projectId).stream()
+        List<Long> unfinishedActivityIds = activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId).stream()
             .filter(activity -> effectiveEnd(activity).compareTo(today) >= 0)
             .map(Activity::getId)
             .toList();
@@ -411,6 +501,10 @@ public class ProjectMembershipService {
             row.getNote(),
             row.getRequestedAt() == null ? null : row.getRequestedAt().toString()
         );
+    }
+
+    private String membershipEventKey(String event, ProjectMembership membership) {
+        return "membership:" + event + ":" + membership.getId() + ":" + membership.getRequestedAt();
     }
 
     private static BusinessException memberNotEligible() {

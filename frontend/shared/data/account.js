@@ -1,42 +1,18 @@
 import accountSeed from "./seed/account.json";
 import notificationsSeed from "./seed/notifications.json";
+import { USE_API, apiPath, http } from "./http-client.js";
+import { getCachedRole, setCachedRole } from "./role-cache.js";
 
 function delay(ms = 400) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const USE_API = import.meta.env.VITE_USE_API === "true";
-const API_BASE = "/api";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SJTU_EMAIL_RE = /^[^\s@]+@sjtu\.edu\.cn$/i;
 const AUTH_TOKEN_KEY = "social-practice-auth-token";
 const ACCOUNT_EMAIL_KEY = "social-practice-account-email";
 // Role cache is only for client-side UX gates; backend authorization uses the server session.
-const ROLE_KEY = "social-practice-role";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
-
-function apiPath(path) {
-  return `${API_BASE}${path}`;
-}
-
-async function http(path, options) {
-  const res = await fetch(path, {
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
-  if (!res.ok) {
-    let body = null;
-    try {
-      body = await res.json();
-    } catch (e) {}
-    const error = new Error((body && body.message) || `API ${res.status} ${path}`);
-    error.status = res.status;
-    error.body = body;
-    throw error;
-  }
-  return res.json();
-}
 
 function readStorage(key) {
   try {
@@ -73,16 +49,15 @@ function currentUser() {
 }
 
 export function isAuthenticated() {
-  return USE_API ? !!readStorage(ROLE_KEY) : !!readStorage(AUTH_TOKEN_KEY);
+  return USE_API ? !!getCachedRole() : !!readStorage(AUTH_TOKEN_KEY);
 }
 
 export function getRole() {
-  return readStorage(ROLE_KEY) || (USE_API ? null : accountSeed.user.role || null);
+  return getCachedRole() || (USE_API ? null : accountSeed.user.role || null);
 }
 
 export function setRole(role) {
-  if (role) writeStorage(ROLE_KEY, role);
-  else removeStorage(ROLE_KEY);
+  setCachedRole(role);
 }
 
 export function setAuthToken(on) {
@@ -124,6 +99,7 @@ export async function mockLogin({ account, password } = {}) {
     const result = await http(apiPath("/auth/login"), {
       method: "POST",
       body: JSON.stringify({ account, password }),
+      redirectOnUnauthorized: false,
     });
     if (result && result.user) setRole(result.user.role);
     return result;
@@ -161,43 +137,21 @@ export async function completeProfileSetup(code, profile, avatar) {
   const form = new FormData();
   form.append("profile", new Blob([JSON.stringify(profile)], { type: "application/json" }));
   if (avatar) form.append("avatar", avatar);
-  const res = await fetch(apiPath("/account/setup"), {
+  return http(apiPath("/account/setup"), {
     method: "POST",
-    credentials: "same-origin",
     headers: { "X-Profile-Setup-Code": code },
     body: form,
   });
-  if (!res.ok) {
-    let body = null;
-    try { body = await res.json(); } catch (e) {}
-    const error = new Error((body && body.message) || `API ${res.status}`);
-    error.status = res.status;
-    error.body = body;
-    throw error;
-  }
-  return res.json();
 }
 
 export async function uploadAvatar(file) {
   // multipart 上传不能带 JSON Content-Type，浏览器需自行生成 boundary。
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch(apiPath("/account/avatar"), {
+  return http(apiPath("/account/avatar"), {
     method: "POST",
-    credentials: "same-origin",
     body: form,
   });
-  if (!res.ok) {
-    let body = null;
-    try {
-      body = await res.json();
-    } catch (e) {}
-    const error = new Error((body && body.message) || `API ${res.status}`);
-    error.status = res.status;
-    error.body = body;
-    throw error;
-  }
-  return res.json();
 }
 
 export async function removeAvatar() {
@@ -253,16 +207,44 @@ export async function resetPassword(payload) {
   });
 }
 
-export async function fetchNotifications() {
+export async function fetchNotifications(cursor = null) {
+  if (USE_API) {
+    const query = new URLSearchParams({ limit: "50" });
+    if (cursor) query.set("beforeId", cursor);
+    return http(apiPath(`/account/notifications?${query.toString()}`));
+  }
   await delay();
-  return notificationsSeed
+  const items = notificationsSeed
     .map((notification) => ({ ...notification }))
     .sort((a, b) => (a.date < b.date ? 1 : -1));
+  return { items, nextCursor: null, hasMore: false };
 }
 
 export async function fetchUnreadCount() {
+  if (USE_API) {
+    const result = await http(apiPath("/account/notifications/unread-count"));
+    return result.count;
+  }
   await delay(200);
   return notificationsSeed.filter((notification) => !notification.read).length;
+}
+
+export async function markNotificationRead(notificationId) {
+  if (USE_API) {
+    return http(apiPath(`/account/notifications/${encodeURIComponent(notificationId)}/read`), {
+      method: "PUT",
+    });
+  }
+  await delay(100);
+  return { ok: true };
+}
+
+export async function markAllNotificationsRead() {
+  if (USE_API) {
+    return http(apiPath("/account/notifications/read-all"), { method: "PUT" });
+  }
+  await delay(100);
+  return { ok: true };
 }
 
 export { USE_API };

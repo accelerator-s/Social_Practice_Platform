@@ -13,7 +13,9 @@ import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.Iterator;
+import java.util.concurrent.Semaphore;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import org.springframework.http.HttpStatus;
@@ -30,12 +32,15 @@ import org.springframework.web.multipart.MultipartFile;
 public class AvatarStorageService {
 
     private static final long MAX_SIZE_BYTES = 2L * 1024 * 1024;
-    private static final int MAX_SOURCE_DIMENSION = 8192;
+    private static final int MAX_SOURCE_DIMENSION = 4096;
+    private static final long MAX_SOURCE_PIXELS = 4096L * 4096L;
     private static final int TARGET_MAX_DIMENSION = 512;
+    private static final int MAX_CONCURRENT_DECODES = 2;
     private static final String PUBLIC_PREFIX = "/uploads/avatars/";
 
     private final Path avatarDir;
     private final SecureRandom random = new SecureRandom();
+    private final Semaphore decodeSlots = new Semaphore(MAX_CONCURRENT_DECODES, true);
 
     public AvatarStorageService(UploadProperties uploadProperties) {
         this.avatarDir = Path.of(uploadProperties.dir())
@@ -48,8 +53,7 @@ public class AvatarStorageService {
     public String store(Long userId, MultipartFile file) {
         byte[] bytes = readBytes(file);
         requireImageMagicBytes(bytes);
-        requireSaneDimensions(bytes);
-        BufferedImage image = decodeFully(bytes);
+        BufferedImage image = decodeSafely(bytes);
         BufferedImage normalized = downscale(image);
 
         String fileName = userId + "-" + randomHex() + ".png";
@@ -104,8 +108,23 @@ public class AvatarStorageService {
         if (!png && !jpeg) throw invalidAvatar();
     }
 
-    // 只读图片头拿宽高，不触发整图解码，避免恶意超大尺寸图耗尽内存。
-    private void requireSaneDimensions(byte[] bytes) {
+    // 先读头校验尺寸，再让 ImageReader 直接输出缩小后的像素，避免构造完整原图。
+    private BufferedImage decodeSafely(byte[] bytes) {
+        if (!decodeSlots.tryAcquire()) {
+            throw new BusinessException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "AVATAR_PROCESSING_BUSY",
+                "头像处理繁忙，请稍后重试"
+            );
+        }
+        try {
+            return decodeSubsampled(bytes);
+        } finally {
+            decodeSlots.release();
+        }
+    }
+
+    private BufferedImage decodeSubsampled(byte[] bytes) {
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
             if (!readers.hasNext()) throw invalidAvatar();
@@ -115,23 +134,20 @@ public class AvatarStorageService {
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if (width <= 0 || height <= 0
-                    || width > MAX_SOURCE_DIMENSION || height > MAX_SOURCE_DIMENSION) {
+                    || width > MAX_SOURCE_DIMENSION || height > MAX_SOURCE_DIMENSION
+                    || (long) width * height > MAX_SOURCE_PIXELS) {
                     throw invalidAvatar();
                 }
+                int sample = Math.max(1, (Math.max(width, height) + TARGET_MAX_DIMENSION - 1)
+                    / TARGET_MAX_DIMENSION);
+                ImageReadParam params = reader.getDefaultReadParam();
+                params.setSourceSubsampling(sample, sample, 0, 0);
+                BufferedImage image = reader.read(0, params);
+                if (image == null) throw invalidAvatar();
+                return image;
             } finally {
                 reader.dispose();
             }
-        } catch (IOException e) {
-            throw invalidAvatar();
-        }
-    }
-
-    // 完整解码兜底：魔数正确但内容伪造的文件在这里解不出来。
-    private BufferedImage decodeFully(byte[] bytes) {
-        try {
-            BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
-            if (image == null) throw invalidAvatar();
-            return image;
         } catch (IOException e) {
             throw invalidAvatar();
         }

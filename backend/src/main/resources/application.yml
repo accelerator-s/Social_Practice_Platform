@@ -57,6 +57,12 @@ app:
       rate-limit-retention: ${APP_AUTH_CLEANUP_RATE_LIMIT_RETENTION:PT48H}
       expired-session-retention: ${APP_AUTH_CLEANUP_EXPIRED_SESSION_RETENTION:PT24H}
       revoked-session-retention: ${APP_AUTH_CLEANUP_REVOKED_SESSION_RETENTION:PT168H}
+  notification:
+    cleanup:
+      enabled: ${APP_NOTIFICATION_CLEANUP_ENABLED:true}
+      fixed-delay: ${APP_NOTIFICATION_CLEANUP_FIXED_DELAY:PT24H}
+      read-retention: ${APP_NOTIFICATION_READ_RETENTION:PT2160H}
+      unread-retention: ${APP_NOTIFICATION_UNREAD_RETENTION:PT8760H}
   amap:
     security-code: ${APP_AMAP_SECURITY_CODE:}
     rest-host: ${APP_AMAP_REST_HOST:https://restapi.amap.com}
@@ -106,6 +112,23 @@ app:
           max-attempts: ${APP_RATE_LIMIT_EMAIL_VERIFY_EMAIL_MAX_ATTEMPTS:5}
           window: ${APP_RATE_LIMIT_EMAIL_VERIFY_EMAIL_WINDOW:PT15M}
           lock-duration: ${APP_RATE_LIMIT_EMAIL_VERIFY_EMAIL_LOCK_DURATION:PT15M}
+      account-action:
+        setup-preview-ip:
+          max-attempts: ${APP_RATE_LIMIT_SETUP_PREVIEW_IP_MAX_ATTEMPTS:30}
+          window: ${APP_RATE_LIMIT_SETUP_PREVIEW_IP_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_SETUP_PREVIEW_IP_LOCK_DURATION:PT10M}
+        setup-complete-ip:
+          max-attempts: ${APP_RATE_LIMIT_SETUP_COMPLETE_IP_MAX_ATTEMPTS:10}
+          window: ${APP_RATE_LIMIT_SETUP_COMPLETE_IP_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_SETUP_COMPLETE_IP_LOCK_DURATION:PT10M}
+        avatar-ip:
+          max-attempts: ${APP_RATE_LIMIT_AVATAR_IP_MAX_ATTEMPTS:30}
+          window: ${APP_RATE_LIMIT_AVATAR_IP_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_AVATAR_IP_LOCK_DURATION:PT10M}
+        avatar-user:
+          max-attempts: ${APP_RATE_LIMIT_AVATAR_USER_MAX_ATTEMPTS:10}
+          window: ${APP_RATE_LIMIT_AVATAR_USER_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_AVATAR_USER_LOCK_DURATION:PT10M}
     login-protection:
       ip:
         max-attempts: ${APP_LOGIN_PROTECTION_IP_MAX_ATTEMPTS:30}

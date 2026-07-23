@@ -9,6 +9,9 @@ import com.sjtu.activity.dto.ApplicationDecisionRequest;
 import com.sjtu.activity.dto.ApplicationResponse;
 import com.sjtu.activity.repository.ActivityRepository;
 import com.sjtu.activity.repository.RegistrationRepository;
+import com.sjtu.notification.domain.NotificationType;
+import com.sjtu.notification.service.NotificationService;
+import com.sjtu.notification.service.NotificationTemplates;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.service.ProjectAccessService;
 import com.sjtu.support.exception.BusinessException;
@@ -19,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,26 +36,29 @@ public class WorkspaceActivityService {
     private final PermissionService permissions;
     private final ActivityCatalogService catalog;
     private final ProjectAccessService access;
+    private final NotificationService notifications;
 
     public WorkspaceActivityService(
         ActivityRepository activities,
         RegistrationRepository registrations,
         PermissionService permissions,
         ActivityCatalogService catalog,
-        ProjectAccessService access
+        ProjectAccessService access,
+        NotificationService notifications
     ) {
         this.activities = activities;
         this.registrations = registrations;
         this.permissions = permissions;
         this.catalog = catalog;
         this.access = access;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
     public List<ActivityResponse> list(AuthenticatedUser currentUser, Long projectId) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
         access.requireParticipant(projectId, currentUser.id());
-        return catalog.toResponses(activities.findByProjectIdOrderByStartDateAsc(projectId));
+        return catalog.toResponses(activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId));
     }
 
     @Transactional
@@ -73,10 +80,20 @@ public class WorkspaceActivityService {
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
         loadOwnedProject(currentUser, projectId);
-        Activity activity = loadActivity(projectId, activityId);
+        Activity activity = loadActivityForUpdate(projectId, activityId);
         apply(activity, request);
+        long enrolled = registrations.countByActivityIdAndStatusIn(
+            activity.getId(),
+            ActivityCatalogService.OCCUPYING
+        );
+        if (activity.getCapacity() > 0 && activity.getCapacity() < enrolled) {
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "CAPACITY_BELOW_ENROLLED",
+                "名额不能少于当前待审核和已通过人数"
+            );
+        }
         Activity saved = activities.save(activity);
-        long enrolled = registrations.countByActivityIdAndStatusIn(saved.getId(), ActivityCatalogService.OCCUPYING);
         return ActivityResponse.from(saved, enrolled);
     }
 
@@ -84,11 +101,12 @@ public class WorkspaceActivityService {
     public void delete(AuthenticatedUser currentUser, Long projectId, Long activityId) {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
         loadOwnedProject(currentUser, projectId);
-        Activity activity = loadActivity(projectId, activityId);
-        // 已有报名记录时删除会连带丢申请数据，先拒绝。
+        Activity activity = loadActivityForUpdate(projectId, activityId);
+        // 有历史报名时只从活动目录隐藏，保留报名记录供后续追溯。
         if (registrations.existsByActivityId(activity.getId())) {
-            throw new BusinessException(HttpStatus.CONFLICT, "ACTIVITY_HAS_REGISTRATIONS",
-                "\u8be5\u6d3b\u52a8\u5df2\u6709\u62a5\u540d\u8bb0\u5f55\uff0c\u4e0d\u53ef\u5220\u9664");
+            activity.setArchivedAt(Instant.now());
+            activities.save(activity);
+            return;
         }
         activities.delete(activity);
     }
@@ -101,20 +119,20 @@ public class WorkspaceActivityService {
         ApplicationDecisionRequest request
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
-        loadOwnedProject(currentUser, projectId);
+        Project project = loadOwnedProject(currentUser, projectId);
         String decision = request.status() == null ? "" : request.status().trim().toLowerCase();
         boolean approved = "approved".equals(decision);
         if (!approved && !"rejected".equals(decision)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DECISION",
                 "\u65e0\u6548\u7684\u5ba1\u6279\u7ed3\u679c");
         }
-        List<Long> activityIds = activities.findByProjectIdOrderByStartDateAsc(projectId)
+        List<Long> activityIds = activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId)
             .stream()
             .map(Activity::getId)
             .toList();
         Registration registration = activityIds.isEmpty()
             ? null
-            : registrations.findByIdAndActivityIdIn(applicationId, activityIds).orElse(null);
+            : registrations.findByIdAndActivityIdInForUpdate(applicationId, activityIds).orElse(null);
         if (registration == null) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "APPLICATION_NOT_FOUND",
                 "\u62a5\u540d\u7533\u8bf7\u4e0d\u5b58\u5728");
@@ -126,15 +144,26 @@ public class WorkspaceActivityService {
         registration.setStatus(approved ? RegistrationStatus.APPROVED : RegistrationStatus.REJECTED);
         registration.setDecidedAt(Instant.now());
         registration.setDecidedBy(currentUser.id());
-        return ApplicationResponse.from(registrations.save(registration));
+        Registration saved = registrations.save(registration);
+        String activityTitle = activities.findById(saved.getActivityId()).map(Activity::getTitle).orElse("");
+        notifications.create(
+            saved.getUserId(),
+            NotificationType.REGISTRATION,
+            approved ? NotificationTemplates.REGISTRATION_APPROVED : NotificationTemplates.REGISTRATION_REJECTED,
+            Map.of("activityTitle", activityTitle, "projectName", project.getName()),
+            "project",
+            projectId,
+            "registration-decision:" + saved.getId() + ":" + saved.getDecidedAt()
+        );
+        return ApplicationResponse.from(saved);
     }
 
     private Project loadOwnedProject(AuthenticatedUser currentUser, Long projectId) {
         return access.requireOwner(projectId, currentUser.id());
     }
 
-    private Activity loadActivity(Long projectId, Long activityId) {
-        return activities.findByIdAndProjectId(activityId, projectId)
+    private Activity loadActivityForUpdate(Long projectId, Long activityId) {
+        return activities.findByIdAndProjectIdForUpdate(activityId, projectId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND",
                 "\u6d3b\u52a8\u4e0d\u5b58\u5728"));
     }

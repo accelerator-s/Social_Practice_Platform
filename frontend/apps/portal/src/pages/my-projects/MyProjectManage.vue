@@ -225,23 +225,27 @@ export default {
         this.actionError = e.message;
       }
     },
-    async onResubmit(id) {
+    async onResubmit(id, payload, done) {
       this.actionError = "";
       try {
-        await resubmitOutcome(this.project.id, id);
-        const o = this.project.outcomes.find((x) => x.id === id);
-        if (o) o.status = "pending";
+        const updated = await resubmitOutcome(this.project.id, id, payload);
+        const outcome = this.project.outcomes.find((item) => item.id === id);
+        if (outcome) Object.assign(outcome, updated);
+        done();
       } catch (e) {
         this.actionError = e.message;
+        done(e);
       }
     },
-    async onSubmitOutcome(payload) {
+    async onSubmitOutcome(payload, done) {
       this.actionError = "";
       try {
-        await submitOutcome(this.project.id, payload);
-        await this.load();
+        const created = await submitOutcome(this.project.id, payload);
+        this.project.outcomes.unshift(created);
+        done();
       } catch (e) {
         this.actionError = e.message;
+        done(e);
       }
     },
   },

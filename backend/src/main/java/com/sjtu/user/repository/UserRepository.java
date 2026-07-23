@@ -2,9 +2,15 @@ package com.sjtu.user.repository;
 
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
@@ -13,6 +19,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByStudentId(String studentId);
 
     List<User> findByRoleOrderByIdAsc(Role role);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("""
+        select u from User u
+        where (:query is null
+            or lower(u.name) like lower(concat('%', :query, '%'))
+            or lower(u.email) like lower(concat('%', :query, '%'))
+            or lower(coalesce(u.studentId, '')) like lower(concat('%', :query, '%')))
+          and (:role is null or u.role = :role)
+          and (:status is null or u.status = :status)
+        """)
+    Page<User> search(
+        @Param("query") String query,
+        @Param("role") Role role,
+        @Param("status") com.sjtu.user.domain.UserStatus status,
+        Pageable pageable
+    );
 
     boolean existsByEmailIgnoreCase(String email);
 

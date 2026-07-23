@@ -177,8 +177,8 @@ class ProjectMembershipIntegrationTest {
         long completed = activity(
             owner,
             projectId,
-            LocalDate.now().minusDays(5),
-            LocalDate.now().minusDays(1),
+            LocalDate.now().plusDays(1),
+            LocalDate.now().plusDays(2),
             "Completed"
         );
         long unfinished = activity(
@@ -190,6 +190,10 @@ class ProjectMembershipIntegrationTest {
         );
         assertThat(register(member, completed).statusCode()).isEqualTo(200);
         assertThat(register(member, unfinished).statusCode()).isEqualTo(200);
+        var completedActivity = activities.findById(completed).orElseThrow();
+        completedActivity.setStartDate(LocalDate.now().minusDays(5));
+        completedActivity.setEndDate(LocalDate.now().minusDays(1));
+        activities.saveAndFlush(completedActivity);
 
         HttpResponse<String> leave = post("/api/workspace/projects/" + projectId + "/leave", member, null);
         assertThat(body(leave).get("status").asText()).isEqualTo("leave_requested");
@@ -253,12 +257,12 @@ class ProjectMembershipIntegrationTest {
         assertThat(post(
             "/api/workspace/projects/" + projectId + "/outcomes/" + memberOutcomeId + "/resubmit",
             member,
-            null
+            outcome("Member outcome revised")
         ).statusCode()).isEqualTo(200);
         assertError(post(
             "/api/workspace/projects/" + projectId + "/outcomes/" + ownerOutcomeId + "/resubmit",
             member,
-            null
+            outcome("Owner outcome tampered")
         ), 404, "OUTCOME_NOT_FOUND");
     }
     @Test

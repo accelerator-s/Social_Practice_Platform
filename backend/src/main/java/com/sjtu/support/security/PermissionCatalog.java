@@ -13,6 +13,8 @@ public final class PermissionCatalog {
         List<String> permissions = new ArrayList<>();
         permissions.add(PermissionKeys.ACCOUNT_READ_SELF);
         permissions.add(PermissionKeys.ACCOUNT_UPDATE_SELF);
+        permissions.add(PermissionKeys.NOTIFICATION_READ_OWN);
+        permissions.add(PermissionKeys.NOTIFICATION_UPDATE_OWN);
         permissions.add(PermissionKeys.REGISTRATION_CREATE);
         permissions.add(PermissionKeys.REGISTRATION_READ_SELF);
         permissions.add(PermissionKeys.PROJECT_CREATE);
@@ -32,6 +34,7 @@ public final class PermissionCatalog {
         if (role == Role.SUPERADMIN) {
             permissions.add(PermissionKeys.SUPERADMIN_ACCESS);
             permissions.add(PermissionKeys.ADMIN_MANAGE);
+            permissions.add(PermissionKeys.ACCOUNT_MANAGE_ANY);
         }
         return List.copyOf(permissions);
     }

@@ -46,6 +46,7 @@
           <BaseTextarea
             v-model="note"
             :rows="3"
+            maxlength="500"
             :placeholder="$t('admin.outcomeReviewDetail.notePlaceholder')"
           />
           <p v-if="error" class="ord__err">{{ error }}</p>

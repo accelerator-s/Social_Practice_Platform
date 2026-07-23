@@ -12,14 +12,19 @@ import org.springframework.data.repository.query.Param;
 
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
-    List<Activity> findByProjectIdOrderByStartDateAsc(Long projectId);
+    List<Activity> findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(Long projectId);
 
-    List<Activity> findByProjectIdInOrderByStartDateAsc(Collection<Long> projectIds);
-
-    Optional<Activity> findByIdAndProjectId(Long id, Long projectId);
+    List<Activity> findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(Collection<Long> projectIds);
 
     // 报名时锁活动行，配合名额判断避免并发超卖。
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select a from Activity a where a.id = :id")
+    @Query("select a from Activity a where a.id = :id and a.archivedAt is null")
     Optional<Activity> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Activity a where a.id = :id and a.projectId = :projectId and a.archivedAt is null")
+    Optional<Activity> findByIdAndProjectIdForUpdate(
+        @Param("id") Long id,
+        @Param("projectId") Long projectId
+    );
 }

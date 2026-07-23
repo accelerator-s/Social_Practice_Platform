@@ -71,6 +71,15 @@ public class User {
     @Column(name = "profile_setup_completed_at")
     private Instant profileSetupCompletedAt;
 
+    @Column(name = "status_reason", length = 200)
+    private String statusReason;
+
+    @Column(name = "status_changed_at")
+    private Instant statusChangedAt;
+
+    @Column(name = "status_changed_by")
+    private Long statusChangedBy;
+
     @Column(name = "joined_at", nullable = false)
     private LocalDate joinedAt;
 
@@ -199,6 +208,12 @@ public class User {
     public void setProfileSetupExpiresAt(Instant value) { this.profileSetupExpiresAt = value; }
     public Instant getProfileSetupCompletedAt() { return profileSetupCompletedAt; }
     public void setProfileSetupCompletedAt(Instant value) { this.profileSetupCompletedAt = value; }
+    public String getStatusReason() { return statusReason; }
+    public void setStatusReason(String value) { this.statusReason = value; }
+    public Instant getStatusChangedAt() { return statusChangedAt; }
+    public void setStatusChangedAt(Instant value) { this.statusChangedAt = value; }
+    public Long getStatusChangedBy() { return statusChangedBy; }
+    public void setStatusChangedBy(Long value) { this.statusChangedBy = value; }
 
     public String getBio() {
         return bio;

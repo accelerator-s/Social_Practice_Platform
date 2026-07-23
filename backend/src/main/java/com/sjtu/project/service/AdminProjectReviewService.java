@@ -1,6 +1,9 @@
 package com.sjtu.project.service;
 
 import com.sjtu.project.domain.Project;
+import com.sjtu.notification.domain.NotificationType;
+import com.sjtu.notification.service.NotificationService;
+import com.sjtu.notification.service.NotificationTemplates;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.dto.AdminProjectReviewResponse;
 import com.sjtu.project.dto.AdminReviewStatsResponse;
@@ -39,19 +42,22 @@ public class AdminProjectReviewService {
     private final UserRepository users;
     private final ProjectJson json;
     private final PermissionService permissions;
+    private final NotificationService notifications;
 
     public AdminProjectReviewService(
         ProjectRepository projects,
         OutcomeRepository outcomes,
         UserRepository users,
         ProjectJson json,
-        PermissionService permissions
+        PermissionService permissions,
+        NotificationService notifications
     ) {
         this.projects = projects;
         this.outcomes = outcomes;
         this.users = users;
         this.json = json;
         this.permissions = permissions;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -73,21 +79,34 @@ public class AdminProjectReviewService {
         String decision = request.decision() == null ? "" : request.decision().trim().toLowerCase();
         boolean approved = DECISION_APPROVED.equals(decision);
         boolean rejected = DECISION_REJECTED.equals(decision);
+        String note = normalizeNote(request.note());
         if (!approved && !rejected) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DECISION", "\u65e0\u6548\u7684\u5ba1\u6838\u88c1\u51b3");
         }
-        if (rejected && (request.note() == null || request.note().isBlank())) {
+        if (rejected && note == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "REVIEW_NOTE_REQUIRED", "\u9a73\u56de\u65f6\u5fc5\u987b\u586b\u5199\u5ba1\u6838\u610f\u89c1");
         }
-        Project project = load(id);
+        Project project = loadForUpdate(id);
         if (project.getReviewStatus() != ProjectReviewStatus.SUBMITTED) {
             throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_PENDING", "\u9879\u76ee\u4e0d\u5728\u5f85\u5ba1\u72b6\u6001");
         }
         project.setReviewStatus(approved ? ProjectReviewStatus.APPROVED : ProjectReviewStatus.REJECTED);
         project.setReviewedAt(Instant.now());
         project.setReviewerId(currentUser.id());
-        project.setReviewNote(request.note());
+        project.setReviewNote(note);
         Project saved = projects.save(project);
+        Map<String, Object> params = rejected
+            ? Map.of("projectName", saved.getName(), "note", note)
+            : Map.of("projectName", saved.getName());
+        notifications.create(
+            saved.getOwnerId(),
+            NotificationType.PROJECT,
+            approved ? NotificationTemplates.PROJECT_REVIEW_APPROVED : NotificationTemplates.PROJECT_REVIEW_REJECTED,
+            params,
+            "project",
+            saved.getId(),
+            "project-review:" + saved.getId() + ":" + saved.getReviewedAt()
+        );
         return toResponse(saved, ownerName(saved.getOwnerId()));
     }
 
@@ -119,6 +138,17 @@ public class AdminProjectReviewService {
     private Project load(Long id) {
         return projects.findById(id)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "\u9879\u76ee\u4e0d\u5b58\u5728"));
+    }
+
+    private Project loadForUpdate(Long id) {
+        return projects.findByIdForUpdate(id)
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND",
+                "\u9879\u76ee\u4e0d\u5b58\u5728"));
+    }
+
+    private static String normalizeNote(String note) {
+        if (note == null || note.isBlank()) return null;
+        return note.trim();
     }
 
     private AdminProjectReviewResponse toResponse(Project project, String ownerName) {

@@ -150,7 +150,7 @@ class OutcomeIntegrationTest {
         HttpResponse<String> resubmitPending = post(
             "/api/workspace/projects/" + projectId + "/outcomes/" + outcomeId + "/resubmit",
             owner,
-            null
+            outcomePayload("待驳成果")
         );
         assertThat(resubmitPending.statusCode()).isEqualTo(409);
         assertThat(json(resubmitPending).get("error").asText()).isEqualTo("OUTCOME_NOT_RESUBMITTABLE");
@@ -167,20 +167,27 @@ class OutcomeIntegrationTest {
         HttpResponse<String> rejected = post(
             "/api/admin/outcomes/reviews/" + outcomeId + "/decision",
             admin,
-            Map.of("decision", "rejected", "note", "\u7d20\u6750\u4e0d\u6e05\u6670")
+            Map.of("decision", "rejected", "note", "  \u7d20\u6750\u4e0d\u6e05\u6670  ")
         );
         assertThat(rejected.statusCode()).isEqualTo(200);
         assertThat(json(rejected).get("status").asText()).isEqualTo("rejected");
         assertThat(json(rejected).get("reviewNote").asText()).isEqualTo("\u7d20\u6750\u4e0d\u6e05\u6670");
 
         // 被驳回后可重新提交，回到待审并清掉旧审核记录。
+        Map<String, Object> edited = outcomePayload("修改后的成果");
+        edited.put("url", "/img/record-v2.jpg");
+        edited.put("description", "补充清晰素材后的说明。");
         HttpResponse<String> resubmitted = post(
             "/api/workspace/projects/" + projectId + "/outcomes/" + outcomeId + "/resubmit",
             owner,
-            null
+            edited
         );
         assertThat(resubmitted.statusCode()).isEqualTo(200);
         assertThat(json(resubmitted).get("status").asText()).isEqualTo("pending");
+        assertThat(json(resubmitted).get("title").asText()).isEqualTo("修改后的成果");
+        assertThat(json(resubmitted).get("url").asText()).isEqualTo("/img/record-v2.jpg");
+        assertThat(json(resubmitted).get("description").asText()).isEqualTo("补充清晰素材后的说明。");
+        assertThat(json(resubmitted).get("reviewNote").isNull()).isTrue();
 
         JsonNode detail = json(get("/api/admin/outcomes/reviews/" + outcomeId, admin));
         assertThat(detail.get("status").asText()).isEqualTo("pending");
@@ -270,6 +277,35 @@ class OutcomeIntegrationTest {
         assertThat(badDecision.statusCode()).isEqualTo(400);
         assertThat(json(badDecision).get("error").asText()).isEqualTo("INVALID_DECISION");
         assertThat(get("/api/admin/outcomes/reviews/999999", admin).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void reviewNoteAcceptsFiveHundredCharactersAndRejectsLongerInput() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+
+        long acceptedId = submitOutcome(owner, projectId, outcomePayload("五百字审核意见"));
+        HttpResponse<String> accepted = post(
+            "/api/admin/outcomes/reviews/" + acceptedId + "/decision",
+            admin,
+            Map.of("decision", "rejected", "note", "评".repeat(500))
+        );
+        assertThat(accepted.statusCode()).isEqualTo(200);
+        assertThat(json(accepted).get("reviewNote").asText()).hasSize(500);
+
+        long rejectedId = submitOutcome(owner, projectId, outcomePayload("超长审核意见"));
+        HttpResponse<String> rejected = post(
+            "/api/admin/outcomes/reviews/" + rejectedId + "/decision",
+            admin,
+            Map.of("decision", "rejected", "note", "评".repeat(501))
+        );
+        assertThat(rejected.statusCode()).isEqualTo(400);
+        assertThat(outcomes.findById(rejectedId).orElseThrow().getReviewStatus().apiValue())
+            .isEqualTo("pending");
     }
 
     @Test

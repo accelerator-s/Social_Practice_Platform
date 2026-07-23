@@ -21,6 +21,7 @@
         :aria-label="$t('common.notifications')"
       >
         <BaseIcon name="bell" :size="22" />
+        <span v-if="unreadCount" class="notification-badge">{{ unreadLabel }}</span>
       </router-link>
 
       <div
@@ -117,7 +118,7 @@
 import BaseIcon from "../ui/BaseIcon.vue";
 import LanguageToggle from "../ui/LanguageToggle.vue";
 import { getTheme, toggleTheme, onThemeChange } from "../../theme.js";
-import { mockLogout, getRole } from "../../data/account.js";
+import { mockLogout, getRole, fetchUnreadCount } from "../../data/account.js";
 import { goToAppRoute } from "../../navigation/app-links.js";
 import { consoleEntriesFor } from "../../navigation/console-entries.js";
 import { ROUTE } from "../../router/route-names.js";
@@ -131,6 +132,7 @@ export default {
       drawerOpen: false,
       isScrolled: false,
       accountMenuOpen: false,
+      unreadCount: 0,
     };
   },
   computed: {
@@ -143,6 +145,9 @@ export default {
     consoleEntries() {
       return consoleEntriesFor(getRole(), this.$route.params.locale);
     },
+    unreadLabel() {
+      return this.unreadCount > 99 ? "99+" : String(this.unreadCount);
+    },
   },
   mounted() {
     this._offTheme = onThemeChange((t) => {
@@ -150,10 +155,15 @@ export default {
     });
     window.addEventListener("scroll", this.onScroll, true);
     this.onScroll();
+    this.refreshUnreadCount();
+    window.addEventListener("focus", this.refreshUnreadCount);
+    window.addEventListener("social-practice-notifications-updated", this.refreshUnreadCount);
   },
   beforeDestroy() {
     if (this._offTheme) this._offTheme();
     window.removeEventListener("scroll", this.onScroll, true);
+    window.removeEventListener("focus", this.refreshUnreadCount);
+    window.removeEventListener("social-practice-notifications-updated", this.refreshUnreadCount);
   },
   watch: {
     $route() {
@@ -165,6 +175,9 @@ export default {
     },
   },
   methods: {
+    async refreshUnreadCount() {
+      try { this.unreadCount = await fetchUnreadCount(); } catch (e) { this.unreadCount = 0; }
+    },
     onToggleTheme() {
       toggleTheme();
     },
@@ -267,6 +280,7 @@ export default {
   transform: translateY(6px);
 }
 .icon-btn {
+  position: relative;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -279,6 +293,22 @@ export default {
   opacity: 0.8;
   border-radius: 6px;
   transition: opacity 0.2s, background 0.2s;
+}
+.notification-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--danger);
+  color: white;
+  font-size: 0.65rem;
+  line-height: 1;
 }
 .icon-btn:hover {
   opacity: 1;

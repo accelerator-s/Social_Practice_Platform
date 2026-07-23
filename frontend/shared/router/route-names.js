@@ -57,6 +57,7 @@ export const ROUTE = {
       list: "superadmin.users.list",
       detail: "superadmin.users.detail",
     },
+    admins: "superadmin.admins",
     governance: "superadmin.governance",
     monitoring: "superadmin.monitoring",
     alerts: "superadmin.alerts",

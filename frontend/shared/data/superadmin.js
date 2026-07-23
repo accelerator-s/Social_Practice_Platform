@@ -1,60 +1,130 @@
-// 运维控制台的前端模拟数据服务：不连后端、不持久化。
-// 处置动作（禁用用户、确认/静默告警、治理处置）只改内存，刷新后还原。
+// Superadmin data access. Operational dashboards remain seed-backed; user and
+// administrator management use real APIs when VITE_USE_API=true.
 
 import seed from "./seed/superadmin.json";
+import { USE_API, apiPath, http } from "./http-client.js";
 
 function delay(ms = 400) {
-  return new Promise((r) => setTimeout(r, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function clone(obj) {
-  return JSON.parse(JSON.stringify(obj));
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
 }
 
-/** 运维总览指标（模拟）。 */
+let mockUsers = clone(seed.users);
+
 export async function fetchOverview() {
   await delay(200);
   return clone(seed.overview);
 }
 
-/** 用户列表（模拟）。 */
-export async function fetchUsers() {
+export async function fetchUsers({ query = "", role = "", status = "", page = 0, size = 20 } = {}) {
+  if (USE_API) {
+    const params = new URLSearchParams({ page: String(page), size: String(size) });
+    if (query) params.set("query", query);
+    if (role) params.set("role", role);
+    if (status) params.set("status", status);
+    return http(apiPath(`/superadmin/users?${params.toString()}`));
+  }
+
   await delay();
-  return clone(seed.users);
+  const needle = query.trim().toLowerCase();
+  const filtered = mockUsers.filter((user) => {
+    const matchesQuery = !needle || [user.name, user.email, user.studentId]
+      .some((value) => String(value || "").toLowerCase().includes(needle));
+    return matchesQuery && (!role || user.role === role) && (!status || user.status === status);
+  });
+  const start = page * size;
+  return {
+    items: clone(filtered.slice(start, start + size)),
+    totalElements: filtered.length,
+    page,
+    size,
+    totalPages: Math.ceil(filtered.length / size),
+  };
 }
 
-/** 单个用户详情（模拟）。 */
 export async function fetchUser(id) {
+  if (USE_API) {
+    try {
+      return await http(apiPath(`/superadmin/users/${encodeURIComponent(id)}`));
+    } catch (error) {
+      if (error.status === 404) return null;
+      throw error;
+    }
+  }
   await delay();
-  const found = seed.users.find((u) => u.id === id);
+  const found = mockUsers.find((user) => String(user.id) === String(id));
   return found ? clone(found) : null;
 }
 
-/** 行为异常检测：被标记的用户与内容（模拟）。 */
+export async function updateUserStatus(id, status, reason = "") {
+  if (USE_API) {
+    return http(apiPath(`/superadmin/users/${encodeURIComponent(id)}/status`), {
+      method: "PUT",
+      body: JSON.stringify({ status, reason: reason || null }),
+    });
+  }
+  await delay(200);
+  const user = mockUsers.find((item) => String(item.id) === String(id));
+  if (!user) throw new Error("User not found");
+  user.status = status;
+  user.statusReason = status === "disabled" ? reason : null;
+  return clone(user);
+}
+
+export async function fetchAdmins() {
+  if (USE_API) return http(apiPath("/superadmin/admins"));
+  await delay();
+  return clone(mockUsers.filter((user) => user.role === "admin"));
+}
+
+export async function promoteAdmin(userId) {
+  if (USE_API) {
+    return http(apiPath("/superadmin/admins"), {
+      method: "POST",
+      body: JSON.stringify({ userId }),
+    });
+  }
+  await delay(200);
+  const user = mockUsers.find((item) => String(item.id) === String(userId));
+  if (!user) throw new Error("User not found");
+  user.role = "admin";
+  return clone(user);
+}
+
+export async function revokeAdmin(userId) {
+  if (USE_API) {
+    return http(apiPath(`/superadmin/admins/${encodeURIComponent(userId)}`), { method: "DELETE" });
+  }
+  await delay(200);
+  const user = mockUsers.find((item) => String(item.id) === String(userId));
+  if (!user) throw new Error("User not found");
+  user.role = "student";
+  return clone(user);
+}
+
 export async function fetchGovernance() {
   await delay();
   return clone(seed.governance);
 }
 
-/** 流量监控：趋势点与接口指标（模拟）。 */
 export async function fetchMonitoring() {
   await delay();
   return clone(seed.monitoring);
 }
 
-/** 告警列表（模拟）。 */
 export async function fetchAlerts() {
   await delay();
   return clone(seed.alerts);
 }
 
-/** 操作日志（模拟）。 */
 export async function fetchAuditLogs() {
   await delay();
   return clone(seed.audit);
 }
 
-/** 网站运行统计（模拟）。 */
 export async function fetchRunStats() {
   await delay();
   return clone(seed.stats);

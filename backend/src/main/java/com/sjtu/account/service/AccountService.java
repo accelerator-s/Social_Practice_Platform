@@ -6,6 +6,7 @@ import com.sjtu.account.dto.AccountStatsResponse;
 import com.sjtu.account.dto.AccountSetupRequest;
 import com.sjtu.account.dto.AccountSetupPreviewResponse;
 import com.sjtu.auth.dto.OkResponse;
+import com.sjtu.notification.service.NotificationService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthProperties;
 import com.sjtu.support.security.AuthenticatedUser;
@@ -41,6 +42,7 @@ public class AccountService {
     private final TokenService tokenService;
     private final AuthProperties authProperties;
     private final AvatarStorageService avatarStorage;
+    private final NotificationService notifications;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AccountService(
@@ -51,7 +53,8 @@ public class AccountService {
         RateLimitService rateLimits,
         TokenService tokenService,
         AuthProperties authProperties,
-        AvatarStorageService avatarStorage
+        AvatarStorageService avatarStorage,
+        NotificationService notifications
     ) {
         this.permissions = permissions;
         this.users = users;
@@ -61,6 +64,7 @@ public class AccountService {
         this.tokenService = tokenService;
         this.authProperties = authProperties;
         this.avatarStorage = avatarStorage;
+        this.notifications = notifications;
     }
 
     public UserResponse currentUser(AuthenticatedUser currentUser) {
@@ -70,7 +74,7 @@ public class AccountService {
 
     public AccountStatsResponse stats(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_READ_SELF);
-        return AccountStatsResponse.empty();
+        return new AccountStatsResponse(0, 0, 0, notifications.unreadCount(currentUser.id()));
     }
 
     @Transactional
@@ -86,19 +90,26 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public AccountSetupPreviewResponse setupPreview(String code) {
+    public AccountSetupPreviewResponse setupPreview(String code, HttpServletRequest servletRequest) {
+        rateLimits.checkProfileSetupPreviewAllowed(servletRequest.getRemoteAddr());
         User user = findSetupUser(code);
         return new AccountSetupPreviewResponse(user.getName(), user.getEmail());
     }
 
     @Transactional
-    public UserResponse completeSetup(String code, AccountSetupRequest request, MultipartFile avatar) {
+    public UserResponse completeSetup(
+        String code,
+        AccountSetupRequest request,
+        MultipartFile avatar,
+        HttpServletRequest servletRequest
+    ) {
+        rateLimits.checkProfileSetupCompleteAllowed(servletRequest.getRemoteAddr());
         User user = findSetupUser(code);
         String studentId = normalizeField(request.studentId(), 32);
         if (studentId != null && users.findByStudentId(studentId).filter(found -> !found.getId().equals(user.getId())).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, "STUDENT_ID_ALREADY_USED", "学号已被使用");
         }
-        user.setStudentId(studentId);
+        if (studentId != null) user.setStudentId(studentId);
         user.setPhone(normalizeField(request.phone(), 32));
         user.setCollege(normalizeField(request.college(), 120));
         user.setGradeLabel(normalizeField(request.grade(), 40));
@@ -184,8 +195,13 @@ public class AccountService {
     }
 
     @Transactional
-    public UserResponse updateAvatar(AuthenticatedUser currentUser, MultipartFile file) {
+    public UserResponse updateAvatar(
+        AuthenticatedUser currentUser,
+        MultipartFile file,
+        HttpServletRequest servletRequest
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_UPDATE_SELF);
+        rateLimits.checkAvatarUploadAllowed(servletRequest.getRemoteAddr(), currentUser.id());
         User user = findSelf(currentUser);
         String previousUrl = user.getAvatarUrl();
         user.setAvatarUrl(avatarStorage.store(user.getId(), file));

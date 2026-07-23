@@ -18,7 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// 负责人在本人项目下提交 / 重新提交成果，提交后进入待审状态。
+// 项目成员提交 / 重新提交自己的成果，提交后进入待审状态。
 @Service
 public class WorkspaceOutcomeService {
 
@@ -46,20 +46,25 @@ public class WorkspaceOutcomeService {
         OutcomeSubmitRequest request
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.OUTCOME_CREATE_OWN);
-        loadOwned(currentUser, projectId);
+        requireParticipant(currentUser, projectId);
         Outcome outcome = new Outcome();
         outcome.setProjectId(projectId);
         outcome.setSubmitterId(currentUser.id());
         apply(outcome, request);
         outcome.setReviewStatus(OutcomeReviewStatus.PENDING);
-        return WorkspaceOutcomeResponse.from(outcomes.save(outcome));
+        return WorkspaceOutcomeResponse.from(outcomes.save(outcome), currentUser.id());
     }
 
     @Transactional
-    public WorkspaceOutcomeResponse resubmit(AuthenticatedUser currentUser, Long projectId, Long outcomeId) {
+    public WorkspaceOutcomeResponse resubmit(
+        AuthenticatedUser currentUser,
+        Long projectId,
+        Long outcomeId,
+        OutcomeSubmitRequest request
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.OUTCOME_CREATE_OWN);
-        loadOwned(currentUser, projectId);
-        Outcome outcome = outcomes.findByIdAndProjectIdAndSubmitterId(
+        requireParticipant(currentUser, projectId);
+        Outcome outcome = outcomes.findByIdAndProjectIdAndSubmitterIdForUpdate(
                 outcomeId,
                 projectId,
                 currentUser.id()
@@ -70,15 +75,16 @@ public class WorkspaceOutcomeService {
             throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_NOT_RESUBMITTABLE",
                 "\u4ec5\u88ab\u9a73\u56de\u7684\u6210\u679c\u53ef\u91cd\u65b0\u63d0\u4ea4");
         }
+        apply(outcome, request);
         outcome.setReviewStatus(OutcomeReviewStatus.PENDING);
         outcome.setSubmittedAt(Instant.now());
         outcome.setReviewedAt(null);
         outcome.setReviewerId(null);
         outcome.setReviewNote(null);
-        return WorkspaceOutcomeResponse.from(outcomes.save(outcome));
+        return WorkspaceOutcomeResponse.from(outcomes.save(outcome), currentUser.id());
     }
 
-    private Project loadOwned(AuthenticatedUser currentUser, Long projectId) {
+    private Project requireParticipant(AuthenticatedUser currentUser, Long projectId) {
         return access.requireParticipant(projectId, currentUser.id());
     }
 

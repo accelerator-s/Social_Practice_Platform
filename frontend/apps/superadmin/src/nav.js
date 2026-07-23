@@ -12,6 +12,7 @@ export const superadminNav = [
     caption: "superadmin.nav.groups.userGov",
     items: [
       { name: ROUTE.superadmin.users.list, key: "superadmin.nav.users", icon: "users" },
+      { name: ROUTE.superadmin.admins, key: "superadmin.nav.admins", icon: "user-circle" },
       { name: ROUTE.superadmin.governance, key: "superadmin.nav.governance", icon: "alert" },
     ],
   },

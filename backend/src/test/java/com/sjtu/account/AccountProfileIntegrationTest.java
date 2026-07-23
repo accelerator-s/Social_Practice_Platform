@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sjtu.auth.repository.AuthSessionRepository;
+import com.sjtu.account.dto.AccountSetupRequest;
+import com.sjtu.account.service.AccountService;
+import com.sjtu.support.security.SecurityRateLimitRepository;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
 import com.sjtu.user.domain.UserStatus;
@@ -28,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -64,8 +68,15 @@ class AccountProfileIntegrationTest {
     @Autowired
     PasswordEncoder passwordEncoder;
 
+    @Autowired
+    AccountService accountService;
+
+    @Autowired
+    SecurityRateLimitRepository rateLimits;
+
     @BeforeEach
     void cleanDatabase() {
+        rateLimits.deleteAll();
         sessions.deleteAll();
         users.deleteAll();
     }
@@ -151,8 +162,8 @@ class AccountProfileIntegrationTest {
         assertThat(fake.statusCode()).isEqualTo(400);
         assertThat(json(fake).get("error").asText()).isEqualTo("INVALID_AVATAR");
 
-        // 单边超过 8192 的超尺寸图：只读头部即拒绝。
-        HttpResponse<String> huge = uploadAvatar(cookie, pngBytes(10000, 10), "wide.png", "image/png");
+        // 单边超过 4096 的超尺寸图：只读头部即拒绝。
+        HttpResponse<String> huge = uploadAvatar(cookie, pngBytes(4097, 10), "wide.png", "image/png");
         assertThat(huge.statusCode()).isEqualTo(400);
         assertThat(json(huge).get("error").asText()).isEqualTo("INVALID_AVATAR");
 
@@ -189,6 +200,39 @@ class AccountProfileIntegrationTest {
         assertThat(json(removed).get("avatarUrl").isNull()).isTrue();
         assertThat(Files.exists(avatarFile(secondUrl))).isFalse();
         assertThat(json(get("/api/account/me", cookie)).get("avatarUrl").isNull()).isTrue();
+    }
+
+    @Test
+    void avatarUploadIsRateLimitedPerUser() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        String cookie = loginCookie("student@sjtu.edu.cn");
+        byte[] image = pngBytes(8, 8);
+
+        for (int i = 0; i < 10; i++) {
+            assertThat(uploadAvatar(cookie, image, "avatar.png", "image/png").statusCode()).isEqualTo(200);
+        }
+        HttpResponse<String> limited = uploadAvatar(cookie, image, "avatar.png", "image/png");
+        assertThat(limited.statusCode()).isEqualTo(429);
+        assertThat(json(limited).get("error").asText()).isEqualTo("AVATAR_RATE_LIMITED");
+    }
+
+    @Test
+    void blankSetupStudentIdPreservesExistingValue() {
+        User user = createUser("student@sjtu.edu.cn");
+        user.setStudentId("523030910001");
+        String setupCode = accountService.issueProfileSetup(user);
+        users.saveAndFlush(user);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("127.0.0.50");
+
+        accountService.completeSetup(
+            setupCode,
+            new AccountSetupRequest("  ", "13800000000", "软件学院", "大三", "简介"),
+            null,
+            request
+        );
+
+        assertThat(users.findById(user.getId()).orElseThrow().getStudentId()).isEqualTo("523030910001");
     }
 
     @Test
@@ -253,11 +297,11 @@ class AccountProfileIntegrationTest {
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private void createUser(String email) {
-        createUser(email, Role.STUDENT);
+    private User createUser(String email) {
+        return createUser(email, Role.STUDENT);
     }
 
-    private void createUser(String email, Role role) {
+    private User createUser(String email, Role role) {
         User user = new User();
         user.setName("\u540c\u5b66");
         user.setEmail(email);
@@ -265,7 +309,7 @@ class AccountProfileIntegrationTest {
         user.setRole(role);
         user.setStatus(UserStatus.ACTIVE);
         user.setEmailVerified(true);
-        users.save(user);
+        return users.save(user);
     }
 
     private String loginCookie(String email) throws Exception {

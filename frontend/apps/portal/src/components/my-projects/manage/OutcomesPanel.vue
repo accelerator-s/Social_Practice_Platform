@@ -8,7 +8,7 @@
 
     <form v-if="showForm" class="outcomes__form" novalidate @submit.prevent="onSubmit">
       <BaseFormItem :label="$t('portal.outcomesPanel.fieldTitle')" required for-id="out-title">
-        <BaseInput id="out-title" v-model="form.title" />
+        <BaseInput id="out-title" v-model="form.title" maxlength="120" />
       </BaseFormItem>
       <div class="outcomes__form-row">
         <BaseFormItem :label="$t('portal.outcomesPanel.fieldType')" required for-id="out-type">
@@ -20,19 +20,21 @@
           />
         </BaseFormItem>
         <BaseFormItem :label="$t('portal.outcomesPanel.fieldUrl')" required for-id="out-url">
-          <BaseInput id="out-url" v-model="form.url" />
+          <BaseInput id="out-url" v-model="form.url" maxlength="500" />
         </BaseFormItem>
       </div>
       <BaseFormItem :label="$t('portal.outcomesPanel.fieldCover')" for-id="out-cover">
-        <BaseInput id="out-cover" v-model="form.cover" />
+        <BaseInput id="out-cover" v-model="form.cover" maxlength="500" />
       </BaseFormItem>
       <BaseFormItem :label="$t('portal.outcomesPanel.fieldDescription')" for-id="out-desc">
-        <BaseTextarea id="out-desc" v-model="form.description" :rows="3" />
+        <BaseTextarea id="out-desc" v-model="form.description" :rows="3" maxlength="2000" />
       </BaseFormItem>
       <p v-if="formError" class="outcomes__error">{{ formError }}</p>
       <div class="outcomes__form-actions">
-        <BaseButton type="submit" size="sm">{{ $t("portal.outcomesPanel.submitConfirm") }}</BaseButton>
-        <BaseButton variant="outline" size="sm" @click="toggleForm">
+        <BaseButton type="submit" size="sm" :loading="submitting">
+          {{ $t("portal.outcomesPanel.submitConfirm") }}
+        </BaseButton>
+        <BaseButton variant="outline" size="sm" :disabled="submitting" @click="closeForm">
           {{ $t("portal.outcomesPanel.cancel") }}
         </BaseButton>
       </div>
@@ -47,10 +49,10 @@
         </div>
         <StatusTag :status="o.status" />
         <BaseButton
-          v-if="canManage && o.status === 'rejected'"
+          v-if="canManage && o.canResubmit"
           variant="outline"
           size="sm"
-          @click="$emit('resubmit', o.id)"
+          @click="startResubmit(o)"
         >
           {{ $t("portal.outcomesPanel.resubmit") }}
         </BaseButton>
@@ -86,7 +88,13 @@ export default {
     canManage: { type: Boolean, default: false },
   },
   data() {
-    return { showForm: false, form: emptyForm(), formError: "" };
+    return {
+      showForm: false,
+      form: emptyForm(),
+      formError: "",
+      submitting: false,
+      editingOutcomeId: null,
+    };
   },
   computed: {
     typeOptions() {
@@ -99,7 +107,30 @@ export default {
       return key ? this.$t(key) : this.$t("portal.outcomesPanel.typeDefault");
     },
     toggleForm() {
-      this.showForm = !this.showForm;
+      if (this.showForm && !this.editingOutcomeId) {
+        this.closeForm();
+        return;
+      }
+      this.showForm = true;
+      this.editingOutcomeId = null;
+      this.form = emptyForm();
+      this.formError = "";
+    },
+    startResubmit(outcome) {
+      this.showForm = true;
+      this.editingOutcomeId = outcome.id;
+      this.form = {
+        title: outcome.title || "",
+        type: outcome.type || "",
+        url: outcome.url || "",
+        cover: outcome.cover || "",
+        description: outcome.description || "",
+      };
+      this.formError = "";
+    },
+    closeForm() {
+      this.showForm = false;
+      this.editingOutcomeId = null;
       this.form = emptyForm();
       this.formError = "";
     },
@@ -109,9 +140,20 @@ export default {
         return;
       }
       this.formError = "";
-      this.$emit("submit", { ...this.form });
-      this.showForm = false;
-      this.form = emptyForm();
+      this.submitting = true;
+      const done = (error) => {
+        this.submitting = false;
+        if (error) {
+          this.formError = error.message || String(error);
+          return;
+        }
+        this.closeForm();
+      };
+      if (this.editingOutcomeId) {
+        this.$emit("resubmit", this.editingOutcomeId, { ...this.form }, done);
+      } else {
+        this.$emit("submit", { ...this.form }, done);
+      }
     },
   },
 };

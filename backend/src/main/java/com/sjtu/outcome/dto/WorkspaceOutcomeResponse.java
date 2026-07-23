@@ -7,14 +7,25 @@ public record WorkspaceOutcomeResponse(
     String id,
     String title,
     String type,
-    String status
+    String url,
+    String cover,
+    String description,
+    String status,
+    String reviewNote,
+    boolean canResubmit
 ) {
-    public static WorkspaceOutcomeResponse from(Outcome o) {
+    public static WorkspaceOutcomeResponse from(Outcome o, Long currentUserId) {
         return new WorkspaceOutcomeResponse(
             String.valueOf(o.getId()),
             o.getTitle(),
             o.getType().apiValue(),
-            o.getReviewStatus().apiValue()
+            o.getUrl(),
+            o.getCover(),
+            o.getDescription(),
+            o.getReviewStatus().apiValue(),
+            o.getReviewNote(),
+            o.getReviewStatus() == com.sjtu.outcome.domain.OutcomeReviewStatus.REJECTED
+                && o.getSubmitterId().equals(currentUserId)
         );
     }
 }

@@ -105,21 +105,33 @@ export async function submitOutcome(projectId, payload) {
     });
   }
   await delay(300);
-  return { ok: true };
+  return {
+    id: `mock-outcome-${Date.now()}`,
+    ...clone(payload),
+    status: "pending",
+    reviewNote: null,
+    canResubmit: false,
+  };
 }
 
 /** 被驳回的成果重新送审。 */
-export async function resubmitOutcome(projectId, outcomeId) {
+export async function resubmitOutcome(projectId, outcomeId, payload) {
   if (USE_API) {
     return http(
       apiPath(
         `/workspace/projects/${encodeURIComponent(projectId)}/outcomes/${encodeURIComponent(outcomeId)}/resubmit`
       ),
-      { method: "POST" }
+      { method: "POST", body: JSON.stringify(payload) }
     );
   }
   await delay(300);
-  return { ok: true };
+  return {
+    id: outcomeId,
+    ...clone(payload),
+    status: "pending",
+    reviewNote: null,
+    canResubmit: false,
+  };
 }
 
 /** 本项目下的活动列表（含名额占用数）。 */

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sjtu.activity.repository.ActivityRepository;
 import com.sjtu.activity.repository.RegistrationRepository;
+import com.sjtu.activity.domain.RegistrationStatus;
 import com.sjtu.auth.repository.AuthSessionRepository;
 import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.repository.ProjectMembershipRepository;
@@ -18,6 +19,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -168,6 +171,119 @@ class ActivityRegistrationIntegrationTest {
     }
 
     @Test
+    void rejectedRegistrationCanBeReplacedAndSubmittedAgain() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        inviteAndAccept(owner, student, projectId, "student@sjtu.edu.cn");
+        long activityId = createActivity(owner, projectId, activityPayload("可重新报名活动", 0));
+
+        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("学生"))
+            .statusCode()).isEqualTo(200);
+        long registrationId = registrations.findByActivityIdAndUserId(
+            activityId,
+            users.findByEmailIgnoreCase("student@sjtu.edu.cn").orElseThrow().getId()
+        ).orElseThrow().getId();
+        assertThat(patch(
+            "/api/workspace/projects/" + projectId + "/applications/" + registrationId,
+            owner,
+            Map.of("status", "rejected")
+        ).statusCode()).isEqualTo(200);
+
+        Map<String, Object> replacement = new HashMap<>(registrationPayload("新姓名"));
+        replacement.put("contact", "13900000000");
+        replacement.put("note", "重新提交");
+        assertThat(post("/api/activities/" + activityId + "/register", student, replacement)
+            .statusCode()).isEqualTo(200);
+
+        var reused = registrations.findById(registrationId).orElseThrow();
+        assertThat(registrations.count()).isEqualTo(1);
+        assertThat(reused.getStatus()).isEqualTo(RegistrationStatus.PENDING);
+        assertThat(reused.getName()).isEqualTo("新姓名");
+        assertThat(reused.getContact()).isEqualTo("13900000000");
+        assertThat(reused.getDecidedAt()).isNull();
+        assertThat(reused.getDecidedBy()).isNull();
+    }
+
+    @Test
+    void registrationCutoffIsInclusiveAndFallsBackToStartDate() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        inviteAndAccept(owner, student, projectId, "student@sjtu.edu.cn");
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Shanghai"));
+
+        Map<String, Object> endingToday = activityPayload("今天结束", 0);
+        endingToday.put("date", today.minusDays(1).toString());
+        endingToday.put("endDate", today.toString());
+        long endingTodayId = createActivity(owner, projectId, endingToday);
+        assertThat(post("/api/activities/" + endingTodayId + "/register", student, registrationPayload("学生"))
+            .statusCode()).isEqualTo(200);
+
+        Map<String, Object> noEndDate = activityPayload("无结束日期", 0);
+        noEndDate.put("date", today.toString());
+        noEndDate.put("endDate", "");
+        long noEndDateId = createActivity(owner, projectId, noEndDate);
+        assertThat(post("/api/activities/" + noEndDateId + "/register", student, registrationPayload("学生"))
+            .statusCode()).isEqualTo(200);
+
+        Map<String, Object> ended = activityPayload("已经结束", 0);
+        ended.put("date", today.minusDays(2).toString());
+        ended.put("endDate", today.minusDays(1).toString());
+        long endedId = createActivity(owner, projectId, ended);
+        HttpResponse<String> response = post(
+            "/api/activities/" + endedId + "/register",
+            student,
+            registrationPayload("学生")
+        );
+        assertThat(response.statusCode()).isEqualTo(409);
+        assertThat(json(response).get("error").asText()).isEqualTo("ACTIVITY_ENDED");
+    }
+
+    @Test
+    void capacityCannotShrinkBelowPendingAndApprovedRegistrations() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("first@sjtu.edu.cn", "学生一", Role.STUDENT);
+        createUser("second@sjtu.edu.cn", "学生二", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String first = loginCookie("first@sjtu.edu.cn");
+        String second = loginCookie("second@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        inviteAndAccept(owner, first, projectId, "first@sjtu.edu.cn");
+        inviteAndAccept(owner, second, projectId, "second@sjtu.edu.cn");
+        long activityId = createActivity(owner, projectId, activityPayload("容量更新", 3));
+        assertThat(post("/api/activities/" + activityId + "/register", first, registrationPayload("学生一"))
+            .statusCode()).isEqualTo(200);
+        assertThat(post("/api/activities/" + activityId + "/register", second, registrationPayload("学生二"))
+            .statusCode()).isEqualTo(200);
+
+        HttpResponse<String> response = put(
+            "/api/workspace/projects/" + projectId + "/activities/" + activityId,
+            owner,
+            activityPayload("容量更新", 1)
+        );
+        assertThat(response.statusCode()).isEqualTo(409);
+        assertThat(json(response).get("error").asText()).isEqualTo("CAPACITY_BELOW_ENROLLED");
+        assertThat(activities.findById(activityId).orElseThrow().getCapacity()).isEqualTo(3);
+    }
+
+    @Test
     void capacityBlocksNewRegistrationUntilRejectionFreesSeat() throws Exception {
         createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
         createUser("first@sjtu.edu.cn", "\u5b66\u751f\u4e00", Role.STUDENT);
@@ -305,15 +421,8 @@ class ActivityRegistrationIntegrationTest {
         assertThat(incomplete.statusCode()).isEqualTo(400);
         assertThat(json(incomplete).get("error").asText()).isEqualTo("INVALID_REGISTRATION");
 
-        // 有报名记录的活动不可删除。
         assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("\u5b66\u751f"))
             .statusCode()).isEqualTo(200);
-        HttpResponse<String> deleteBlocked = delete(
-            "/api/workspace/projects/" + projectId + "/activities/" + activityId,
-            owner
-        );
-        assertThat(deleteBlocked.statusCode()).isEqualTo(409);
-        assertThat(json(deleteBlocked).get("error").asText()).isEqualTo("ACTIVITY_HAS_REGISTRATIONS");
 
         // 审批边界：非法裁决、重复裁决。
         long applicationId = json(get("/api/workspace/projects/" + projectId, owner))
@@ -339,11 +448,20 @@ class ActivityRegistrationIntegrationTest {
         assertThat(decidedTwice.statusCode()).isEqualTo(409);
         assertThat(json(decidedTwice).get("error").asText()).isEqualTo("APPLICATION_NOT_PENDING");
 
+        // 有历史报名的活动删除后归档，不再出现在活动目录中。
+        assertThat(delete(
+            "/api/workspace/projects/" + projectId + "/activities/" + activityId,
+            owner
+        ).statusCode()).isEqualTo(200);
+        assertThat(activities.findById(activityId).orElseThrow().getArchivedAt()).isNotNull();
+        assertThat(registrations.existsByActivityId(activityId)).isTrue();
+        assertThat(json(get("/api/workspace/projects/" + projectId + "/activities", owner))).isEmpty();
+
         // 无报名的新活动可以删除。
         long removable = createActivity(owner, projectId, activityPayload("\u53ef\u5220\u6d3b\u52a8", 0));
         assertThat(delete("/api/workspace/projects/" + projectId + "/activities/" + removable, owner)
             .statusCode()).isEqualTo(200);
-        assertThat(json(get("/api/workspace/projects/" + projectId + "/activities", owner))).hasSize(1);
+        assertThat(json(get("/api/workspace/projects/" + projectId + "/activities", owner))).isEmpty();
     }
 
     @Test
@@ -368,8 +486,9 @@ class ActivityRegistrationIntegrationTest {
     private Map<String, Object> activityPayload(String title, int capacity) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("title", title);
-        payload.put("date", "2026-08-01");
-        payload.put("endDate", "2026-08-03");
+        LocalDate start = LocalDate.now(ZoneId.of("Asia/Shanghai")).plusDays(7);
+        payload.put("date", start.toString());
+        payload.put("endDate", start.plusDays(2).toString());
         payload.put("place", "\u5ef6\u5b89\u5e02\u5b9d\u5854\u5c71");
         payload.put("capacity", capacity);
         payload.put("description", "\u5b9e\u5730\u8d70\u8bbf\u4e0e\u53e3\u8ff0\u91c7\u8bbf\u3002");

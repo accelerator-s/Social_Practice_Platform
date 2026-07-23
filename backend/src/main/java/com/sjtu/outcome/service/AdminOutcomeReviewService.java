@@ -1,6 +1,9 @@
 package com.sjtu.outcome.service;
 
 import com.sjtu.outcome.domain.Outcome;
+import com.sjtu.notification.domain.NotificationType;
+import com.sjtu.notification.service.NotificationService;
+import com.sjtu.notification.service.NotificationTemplates;
 import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.dto.AdminOutcomeReviewResponse;
 import com.sjtu.outcome.repository.OutcomeRepository;
@@ -32,17 +35,20 @@ public class AdminOutcomeReviewService {
     private final ProjectRepository projects;
     private final UserRepository users;
     private final PermissionService permissions;
+    private final NotificationService notifications;
 
     public AdminOutcomeReviewService(
         OutcomeRepository outcomes,
         ProjectRepository projects,
         UserRepository users,
-        PermissionService permissions
+        PermissionService permissions,
+        NotificationService notifications
     ) {
         this.outcomes = outcomes;
         this.projects = projects;
         this.users = users;
         this.permissions = permissions;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -72,15 +78,16 @@ public class AdminOutcomeReviewService {
         String decision = request.decision() == null ? "" : request.decision().trim().toLowerCase();
         boolean approved = DECISION_APPROVED.equals(decision);
         boolean rejected = DECISION_REJECTED.equals(decision);
+        String note = normalizeNote(request.note());
         if (!approved && !rejected) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DECISION",
                 "\u65e0\u6548\u7684\u5ba1\u6838\u88c1\u51b3");
         }
-        if (rejected && (request.note() == null || request.note().isBlank())) {
+        if (rejected && note == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "REVIEW_NOTE_REQUIRED",
                 "\u9a73\u56de\u65f6\u5fc5\u987b\u586b\u5199\u5ba1\u6838\u610f\u89c1");
         }
-        Outcome outcome = load(id);
+        Outcome outcome = loadForUpdate(id);
         if (outcome.getReviewStatus() != OutcomeReviewStatus.PENDING) {
             throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_NOT_PENDING",
                 "\u6210\u679c\u4e0d\u5728\u5f85\u5ba1\u72b6\u6001");
@@ -88,14 +95,39 @@ public class AdminOutcomeReviewService {
         outcome.setReviewStatus(approved ? OutcomeReviewStatus.APPROVED : OutcomeReviewStatus.REJECTED);
         outcome.setReviewedAt(Instant.now());
         outcome.setReviewerId(currentUser.id());
-        outcome.setReviewNote(request.note());
-        return toResponse(outcomes.save(outcome));
+        outcome.setReviewNote(note);
+        Outcome saved = outcomes.save(outcome);
+        String projectName = projects.findById(saved.getProjectId()).map(Project::getName).orElse("");
+        Map<String, Object> params = rejected
+            ? Map.of("outcomeTitle", saved.getTitle(), "projectName", projectName, "note", note)
+            : Map.of("outcomeTitle", saved.getTitle(), "projectName", projectName);
+        notifications.create(
+            saved.getSubmitterId(),
+            NotificationType.OUTCOME,
+            approved ? NotificationTemplates.OUTCOME_APPROVED : NotificationTemplates.OUTCOME_REJECTED,
+            params,
+            "project",
+            saved.getProjectId(),
+            "outcome-review:" + saved.getId() + ":" + saved.getReviewedAt()
+        );
+        return toResponse(saved);
     }
 
     private Outcome load(Long id) {
         return outcomes.findById(id)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "OUTCOME_NOT_FOUND",
                 "\u6210\u679c\u4e0d\u5b58\u5728"));
+    }
+
+    private Outcome loadForUpdate(Long id) {
+        return outcomes.findByIdForUpdate(id)
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "OUTCOME_NOT_FOUND",
+                "\u6210\u679c\u4e0d\u5b58\u5728"));
+    }
+
+    private static String normalizeNote(String note) {
+        if (note == null || note.isBlank()) return null;
+        return note.trim();
     }
 
     private AdminOutcomeReviewResponse toResponse(Outcome outcome) {

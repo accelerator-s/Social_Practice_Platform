@@ -32,6 +32,12 @@ const routes = [
     meta: { ...guard },
   },
   {
+    path: "/:locale/admins",
+    name: ROUTE.superadmin.admins,
+    component: () => import("../pages/users/AdminManagement.vue"),
+    meta: { ...guard },
+  },
+  {
     path: "/:locale/governance",
     name: ROUTE.superadmin.governance,
     component: () => import("../pages/governance/SuperadminGovernance.vue"),

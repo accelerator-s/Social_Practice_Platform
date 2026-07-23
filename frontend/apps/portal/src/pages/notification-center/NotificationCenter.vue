@@ -8,6 +8,7 @@
           v-if="unreadCount"
           variant="outline"
           size="sm"
+          :loading="markingAll"
           @click="markAllRead"
         >
           {{ $t("portal.notificationCenter.markAllRead", { n: unreadCount }) }}
@@ -15,34 +16,52 @@
       </div>
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
+      <BaseEmpty v-else-if="loadError" :text="loadError" icon="alert">
+        <BaseButton variant="outline" size="sm" class="notice__retry" @click="load">
+          {{ $t("portal.notificationCenter.retry") }}
+        </BaseButton>
+      </BaseEmpty>
+
       <BaseEmpty v-else-if="!list.length" :text="$t('portal.notificationCenter.empty')" icon="alert" />
 
-      <ul v-else class="notice__list">
-        <li v-for="n in list" :key="n.id">
-          <BaseCard
-            class="notice__item"
-            :class="{ 'is-unread': !n.read }"
-            pad="md"
-            radius="3px"
-            interactive
-            @click.native="markRead(n)"
-          >
-            <div class="notice__row">
-              <BaseTag variant="chip">{{ typeLabel(n.type) }}</BaseTag>
-              <span class="notice__date">{{ formatDate(n.date) }}</span>
-              <span v-if="!n.read" class="notice__dot" :aria-label="$t('portal.notificationCenter.unread')"></span>
-            </div>
-            <h2 class="notice__item-title">{{ n.title }}</h2>
-            <p class="notice__body">{{ n.body }}</p>
-          </BaseCard>
-        </li>
-      </ul>
+      <template v-else>
+        <p v-if="actionError" class="notice__error">{{ actionError }}</p>
+        <ul class="notice__list">
+          <li v-for="n in list" :key="n.id">
+            <BaseCard
+              class="notice__item"
+              :class="{ 'is-unread': !n.read, 'is-busy': busyIds.includes(n.id) }"
+              pad="md"
+              radius="3px"
+              interactive
+              @click.native="openNotification(n)"
+            >
+              <div class="notice__row">
+                <BaseTag variant="chip">{{ typeLabel(n.type) }}</BaseTag>
+                <span class="notice__date">{{ formatDate(n.date) }}</span>
+                <span v-if="!n.read" class="notice__dot" :aria-label="$t('portal.notificationCenter.unread')"></span>
+              </div>
+              <h2 class="notice__item-title">{{ notificationTitle(n) }}</h2>
+              <p class="notice__body">{{ notificationBody(n) }}</p>
+            </BaseCard>
+          </li>
+        </ul>
+        <div v-if="hasMore" class="notice__more">
+          <BaseButton variant="outline" size="sm" :loading="loadingMore" @click="loadMore">
+            {{ $t("portal.notificationCenter.loadMore") }}
+          </BaseButton>
+        </div>
+      </template>
     </main>
   </div>
 </template>
 
 <script>
-import { fetchNotifications } from "@shared/data/account.js";
+import {
+  fetchNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from "@shared/data/account.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -55,6 +74,32 @@ const TYPE_KEYS = {
   result: "portal.notificationCenter.typeResult",
   system: "portal.notificationCenter.typeSystem",
   project: "portal.notificationCenter.typeProject",
+  membership: "portal.notificationCenter.typeMembership",
+  account: "portal.notificationCenter.typeAccount",
+  outcome: "portal.notificationCenter.typeResult",
+};
+
+const TEMPLATE_KEYS = {
+  "project.review.approved": "projectReviewApproved",
+  "project.review.rejected": "projectReviewRejected",
+  "membership.invited": "membershipInvited",
+  "membership.invitation.accepted": "membershipInvitationAccepted",
+  "membership.invitation.declined": "membershipInvitationDeclined",
+  "membership.application.received": "membershipApplicationReceived",
+  "membership.application.approved": "membershipApplicationApproved",
+  "membership.application.rejected": "membershipApplicationRejected",
+  "membership.leave.requested": "membershipLeaveRequested",
+  "membership.leave.approved": "membershipLeaveApproved",
+  "membership.leave.rejected": "membershipLeaveRejected",
+  "membership.removed": "membershipRemoved",
+  "registration.approved": "registrationApproved",
+  "registration.rejected": "registrationRejected",
+  "outcome.approved": "outcomeApproved",
+  "outcome.rejected": "outcomeRejected",
+  "account.disabled": "accountDisabled",
+  "account.enabled": "accountEnabled",
+  "account.promotedAdmin": "accountPromotedAdmin",
+  "account.revokedAdmin": "accountRevokedAdmin",
 };
 
 export default {
@@ -68,7 +113,17 @@ export default {
     BaseLoading,
   },
   data() {
-    return { list: [], loading: true };
+    return {
+      list: [],
+      loading: true,
+      loadError: "",
+      actionError: "",
+      markingAll: false,
+      busyIds: [],
+      nextCursor: null,
+      hasMore: false,
+      loadingMore: false,
+    };
   },
   computed: {
     unreadCount() {
@@ -81,16 +136,94 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.list = await fetchNotifications();
-      this.loading = false;
+      this.loadError = "";
+      this.actionError = "";
+      this.nextCursor = null;
+      this.hasMore = false;
+      try {
+        const result = await fetchNotifications();
+        this.list = result.items;
+        this.nextCursor = result.nextCursor;
+        this.hasMore = result.hasMore;
+      } catch (e) {
+        this.list = [];
+        this.loadError = e.message || this.$t("portal.notificationCenter.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
-    markRead(n) {
-      n.read = true;
+    async loadMore() {
+      if (this.loadingMore || !this.hasMore) return;
+      this.actionError = "";
+      this.loadingMore = true;
+      try {
+        const result = await fetchNotifications(this.nextCursor);
+        this.list = [...this.list, ...result.items];
+        this.nextCursor = result.nextCursor;
+        this.hasMore = result.hasMore;
+      } catch (e) {
+        this.actionError = e.message || this.$t("portal.notificationCenter.loadFailed");
+      } finally {
+        this.loadingMore = false;
+      }
     },
-    markAllRead() {
-      this.list.forEach((n) => {
+    async markRead(n) {
+      if (n.read) return true;
+      if (this.busyIds.includes(n.id)) return false;
+      this.actionError = "";
+      this.busyIds = [...this.busyIds, n.id];
+      try {
+        await markNotificationRead(n.id);
         n.read = true;
-      });
+        window.dispatchEvent(new CustomEvent("social-practice-notifications-updated"));
+        return true;
+      } catch (e) {
+        this.actionError = e.message || this.$t("portal.notificationCenter.actionFailed");
+        return false;
+      } finally {
+        this.busyIds = this.busyIds.filter((id) => id !== n.id);
+      }
+    },
+    async markAllRead() {
+      if (this.markingAll) return;
+      this.actionError = "";
+      this.markingAll = true;
+      try {
+        await markAllNotificationsRead();
+        this.list.forEach((n) => {
+          n.read = true;
+        });
+        window.dispatchEvent(new CustomEvent("social-practice-notifications-updated"));
+      } catch (e) {
+        this.actionError = e.message || this.$t("portal.notificationCenter.actionFailed");
+      } finally {
+        this.markingAll = false;
+      }
+    },
+    async openNotification(n) {
+      if (!(await this.markRead(n))) return;
+      const location = this.notificationLocation(n);
+      if (location) this.$router.push(this.$loc(location)).catch(() => {});
+    },
+    notificationLocation(n) {
+      if (n.templateKey && n.templateKey.startsWith("membership.")) {
+        return { name: this.$routes.workspace.projects.list };
+      }
+      if (n.resourceType === "project" && n.resourceId) {
+        return { name: this.$routes.workspace.projects.detail, params: { projectId: n.resourceId } };
+      }
+      if (n.resourceType === "account") return { name: this.$routes.portal.account.profile };
+      return null;
+    },
+    notificationTitle(n) {
+      if (!n.templateKey) return n.title;
+      const key = TEMPLATE_KEYS[n.templateKey];
+      return key ? this.$t(`portal.notificationTemplates.${key}.title`, n.params || {}) : n.templateKey;
+    },
+    notificationBody(n) {
+      if (!n.templateKey) return n.body;
+      const key = TEMPLATE_KEYS[n.templateKey];
+      return key ? this.$t(`portal.notificationTemplates.${key}.body`, n.params || {}) : "";
     },
     typeLabel(type) {
       const key = TYPE_KEYS[type];
@@ -142,6 +275,10 @@ export default {
 .notice__item {
   cursor: pointer;
 }
+.notice__item.is-busy {
+  pointer-events: none;
+  opacity: 0.65;
+}
 .notice__item.is-unread {
   border-color: var(--pencil);
 }
@@ -170,5 +307,18 @@ export default {
   line-height: 1.6;
   opacity: 0.8;
   margin-top: 0.3rem;
+}
+.notice__retry {
+  margin-top: 1rem;
+}
+.notice__error {
+  margin-top: 1.5rem;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+.notice__more {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.2rem;
 }
 </style>

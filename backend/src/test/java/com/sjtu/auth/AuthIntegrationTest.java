@@ -713,6 +713,23 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void superadminCannotPromoteDisabledUser() throws Exception {
+        createUser("root@sjtu.edu.cn", null, Role.SUPERADMIN, UserStatus.ACTIVE, true);
+        User student = createUser("disabled@sjtu.edu.cn", null, Role.STUDENT, UserStatus.DISABLED, true);
+        String cookie = loginCookie("root@sjtu.edu.cn");
+
+        HttpResponse<String> response = postJson(
+            "/api/superadmin/admins",
+            cookie,
+            Map.of("userId", student.getId())
+        );
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(json(response).get("error").asText()).isEqualTo("USER_NOT_ACTIVE");
+        assertThat(users.findById(student.getId()).orElseThrow().getRole()).isEqualTo(Role.STUDENT);
+    }
+
+    @Test
     void superadminCanRevokeAdminToStudent() throws Exception {
         createUser("root@sjtu.edu.cn", null, Role.SUPERADMIN, UserStatus.ACTIVE, true);
         User admin = createUser("admin@sjtu.edu.cn", null, Role.ADMIN, UserStatus.ACTIVE, true);
@@ -735,6 +752,79 @@ class AuthIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(403);
         assertThat(json(response).get("error").asText()).isEqualTo("CANNOT_REVOKE_SUPERADMIN");
+    }
+
+    @Test
+    void superadminCanSearchDisableAndEnableUsers() throws Exception {
+        createUser("root@sjtu.edu.cn", null, Role.SUPERADMIN, UserStatus.ACTIVE, true);
+        User student = createUser("managed@sjtu.edu.cn", "520001", Role.STUDENT, UserStatus.ACTIVE, true);
+        String rootCookie = loginCookie("root@sjtu.edu.cn");
+        String studentCookie = loginCookie(student.getEmail());
+
+        HttpResponse<String> list = get("/api/superadmin/users?query=managed&role=student", rootCookie);
+        assertThat(list.statusCode()).isEqualTo(200);
+        assertThat(json(list).get("items")).hasSize(1);
+        assertThat(json(list).get("items").get(0).get("email").asText()).isEqualTo(student.getEmail());
+
+        HttpResponse<String> disabled = putJson(
+            "/api/superadmin/users/" + student.getId() + "/status",
+            rootCookie,
+            Map.of("status", "disabled", "reason", "Repeated policy violations")
+        );
+        assertThat(disabled.statusCode()).isEqualTo(200);
+        assertThat(json(disabled).get("status").asText()).isEqualTo("disabled");
+        assertThat(get("/api/account/me", studentCookie).statusCode()).isEqualTo(401);
+
+        HttpResponse<String> enabled = putJson(
+            "/api/superadmin/users/" + student.getId() + "/status",
+            rootCookie,
+            Map.of("status", "active")
+        );
+        assertThat(enabled.statusCode()).isEqualTo(200);
+        assertThat(get("/api/account/me", studentCookie).statusCode()).isEqualTo(401);
+        assertThat(login(student.getEmail(), LOGIN_PASSWORD).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void accountNotificationsAreRecipientScopedAndReadIsIdempotent() throws Exception {
+        createUser("root@sjtu.edu.cn", null, Role.SUPERADMIN, UserStatus.ACTIVE, true);
+        User student = createUser("notify@sjtu.edu.cn", null, Role.STUDENT, UserStatus.ACTIVE, true);
+        User other = createUser("other-notify@sjtu.edu.cn", null, Role.STUDENT, UserStatus.ACTIVE, true);
+        String rootCookie = loginCookie("root@sjtu.edu.cn");
+
+        assertThat(postJson(
+            "/api/superadmin/admins",
+            rootCookie,
+            Map.of("userId", student.getId())
+        ).statusCode()).isEqualTo(200);
+
+        String studentCookie = loginCookie(student.getEmail());
+        String otherCookie = loginCookie(other.getEmail());
+        JsonNode page = json(get("/api/account/notifications", studentCookie));
+        assertThat(page.get("items")).hasSize(1);
+        JsonNode notification = page.get("items").get(0);
+        assertThat(notification.get("templateKey").asText()).isEqualTo("account.promotedAdmin");
+        long notificationId = notification.get("id").asLong();
+
+        assertThat(json(get("/api/account/notifications/unread-count", studentCookie)).get("count").asLong())
+            .isEqualTo(1);
+        assertThat(putJson(
+            "/api/account/notifications/" + notificationId + "/read",
+            otherCookie,
+            Map.of()
+        ).statusCode()).isEqualTo(404);
+        assertThat(putJson(
+            "/api/account/notifications/" + notificationId + "/read",
+            studentCookie,
+            Map.of()
+        ).statusCode()).isEqualTo(200);
+        assertThat(putJson(
+            "/api/account/notifications/" + notificationId + "/read",
+            studentCookie,
+            Map.of()
+        ).statusCode()).isEqualTo(200);
+        assertThat(json(get("/api/account/notifications/unread-count", studentCookie)).get("count").asLong())
+            .isZero();
     }
 
     @Test

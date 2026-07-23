@@ -2,10 +2,12 @@ package com.sjtu.activity.repository;
 
 import com.sjtu.activity.domain.Registration;
 import com.sjtu.activity.domain.RegistrationStatus;
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -13,7 +15,7 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     List<Registration> findByActivityIdInOrderByCreatedAtAsc(Collection<Long> activityIds);
 
-    boolean existsByActivityIdAndUserId(Long activityId, Long userId);
+    Optional<Registration> findByActivityIdAndUserId(Long activityId, Long userId);
 
     boolean existsByActivityId(Long activityId);
 
@@ -21,7 +23,12 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     long countByActivityIdInAndStatus(Collection<Long> activityIds, RegistrationStatus status);
 
-    Optional<Registration> findByIdAndActivityIdIn(Long id, Collection<Long> activityIds);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Registration r where r.id = :id and r.activityId in :activityIds")
+    Optional<Registration> findByIdAndActivityIdInForUpdate(
+        @Param("id") Long id,
+        @Param("activityIds") Collection<Long> activityIds
+    );
 
     List<Registration> findByUserIdAndActivityIdInAndStatusIn(
         Long userId,

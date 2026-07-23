@@ -15,6 +15,9 @@ import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 // 学生报名：锁活动行判断名额，唯一约束兜底并发下的重复报名。
 @Service
 public class RegistrationService {
+
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
 
     private final ActivityRepository activities;
     private final RegistrationRepository registrations;
@@ -66,6 +71,12 @@ public class RegistrationService {
         projects.findByIdAndReviewStatusAndListingStatus(
                 activity.getProjectId(), ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
             .orElseThrow(RegistrationService::activityNotFound);
+        LocalDate registrationCutoff = activity.getEndDate() == null
+            ? activity.getStartDate()
+            : activity.getEndDate();
+        if (LocalDate.now(BUSINESS_ZONE).isAfter(registrationCutoff)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ACTIVITY_ENDED", "活动报名已截止");
+        }
         if (!access.isParticipant(activity.getProjectId(), currentUser.id())) {
             throw new BusinessException(
                 HttpStatus.FORBIDDEN,
@@ -74,7 +85,9 @@ public class RegistrationService {
             );
         }
 
-        if (registrations.existsByActivityIdAndUserId(activityId, currentUser.id())) {
+        Optional<Registration> existing = registrations.findByActivityIdAndUserId(activityId, currentUser.id());
+        if (existing.filter(registration -> registration.getStatus() == RegistrationStatus.PENDING
+            || registration.getStatus() == RegistrationStatus.APPROVED).isPresent()) {
             throw alreadyRegistered();
         }
         if (activity.getCapacity() > 0
@@ -84,7 +97,7 @@ public class RegistrationService {
                 "\u8be5\u6d3b\u52a8\u540d\u989d\u5df2\u6ee1");
         }
 
-        Registration registration = new Registration();
+        Registration registration = existing.orElseGet(Registration::new);
         registration.setActivityId(activityId);
         registration.setUserId(currentUser.id());
         registration.setName(name);
@@ -92,6 +105,8 @@ public class RegistrationService {
         registration.setContact(contact);
         registration.setNote(note.isEmpty() ? null : note);
         registration.setStatus(RegistrationStatus.PENDING);
+        registration.setDecidedAt(null);
+        registration.setDecidedBy(null);
         try {
             registrations.saveAndFlush(registration);
         } catch (DataIntegrityViolationException e) {

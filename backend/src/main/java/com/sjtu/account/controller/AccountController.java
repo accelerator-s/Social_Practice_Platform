@@ -63,25 +63,30 @@ public class AccountController {
     }
 
     @GetMapping("/setup")
-    public AccountSetupPreviewResponse setupPreview(@org.springframework.web.bind.annotation.RequestHeader("X-Profile-Setup-Code") String code) {
-        return accountService.setupPreview(code);
+    public AccountSetupPreviewResponse setupPreview(
+        @org.springframework.web.bind.annotation.RequestHeader("X-Profile-Setup-Code") String code,
+        HttpServletRequest servletRequest
+    ) {
+        return accountService.setupPreview(code, servletRequest);
     }
 
     @PostMapping("/setup")
     public UserResponse completeSetup(
         @org.springframework.web.bind.annotation.RequestHeader("X-Profile-Setup-Code") String code,
         @RequestPart("profile") AccountSetupRequest profile,
-        @RequestPart(value = "avatar", required = false) MultipartFile avatar
+        @RequestPart(value = "avatar", required = false) MultipartFile avatar,
+        HttpServletRequest servletRequest
     ) {
-        return accountService.completeSetup(code, profile, avatar);
+        return accountService.completeSetup(code, profile, avatar, servletRequest);
     }
 
     @PostMapping("/avatar")
     public UserResponse updateAvatar(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @RequestPart("file") MultipartFile file
+        @RequestPart("file") MultipartFile file,
+        HttpServletRequest servletRequest
     ) {
-        return accountService.updateAvatar(currentUser, file);
+        return accountService.updateAvatar(currentUser, file, servletRequest);
     }
 
     @DeleteMapping("/avatar")

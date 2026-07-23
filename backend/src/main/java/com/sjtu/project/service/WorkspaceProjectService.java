@@ -86,7 +86,7 @@ public class WorkspaceProjectService {
                 .map(Project::getId)
                 .toList();
             if (!ownedIds.isEmpty()) {
-                List<Long> activityIds = activities.findByProjectIdInOrderByStartDateAsc(ownedIds)
+                List<Long> activityIds = activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(ownedIds)
                     .stream()
                     .map(Activity::getId)
                     .toList();
@@ -219,7 +219,7 @@ public class WorkspaceProjectService {
             .map(Project::getId)
             .collect(Collectors.toCollection(HashSet::new));
 
-        List<Activity> projectActivities = activities.findByProjectIdInOrderByStartDateAsc(projectIds);
+        List<Activity> projectActivities = activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(projectIds);
         Map<Long, Long> activityToProject = projectActivities.stream()
             .collect(Collectors.toMap(Activity::getId, Activity::getProjectId));
         Map<Long, List<ApplicationResponse>> applicationsByProject = new HashMap<>();
@@ -242,7 +242,7 @@ public class WorkspaceProjectService {
         for (Outcome outcome : outcomes.findByProjectIdInOrderBySubmittedAtDesc(projectIds)) {
             outcomesByProject
                 .computeIfAbsent(outcome.getProjectId(), key -> new ArrayList<>())
-                .add(WorkspaceOutcomeResponse.from(outcome));
+                .add(WorkspaceOutcomeResponse.from(outcome, currentUser.id()));
         }
 
         Map<Long, List<ProjectMemberResponse>> membersByProject = memberViews.forProjects(

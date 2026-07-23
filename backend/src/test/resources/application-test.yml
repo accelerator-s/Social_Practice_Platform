@@ -15,6 +15,12 @@ app:
   auth:
     cleanup:
       enabled: false
+  notification:
+    cleanup:
+      enabled: false
+      fixed-delay: PT24H
+      read-retention: PT2160H
+      unread-retention: PT8760H
   email:
     smtp:
       enabled: false

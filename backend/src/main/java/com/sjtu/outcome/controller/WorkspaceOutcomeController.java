@@ -35,8 +35,9 @@ public class WorkspaceOutcomeController {
     public WorkspaceOutcomeResponse resubmit(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @PathVariable Long projectId,
-        @PathVariable Long outcomeId
+        @PathVariable Long outcomeId,
+        @Valid @RequestBody OutcomeSubmitRequest request
     ) {
-        return workspace.resubmit(currentUser, projectId, outcomeId);
+        return workspace.resubmit(currentUser, projectId, outcomeId, request);
     }
 }

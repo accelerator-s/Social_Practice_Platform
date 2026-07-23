@@ -44,20 +44,20 @@ public class ActivityCatalogService {
     public List<ActivityResponse> listAll() {
         List<Long> projectIds = publishedProjectIds();
         if (projectIds.isEmpty()) return List.of();
-        return toResponses(activities.findByProjectIdInOrderByStartDateAsc(projectIds));
+        return toResponses(activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(projectIds));
     }
 
     @Transactional(readOnly = true)
     public List<ActivityResponse> listForProject(Long projectId) {
         requirePublished(projectId);
-        return toResponses(activities.findByProjectIdOrderByStartDateAsc(projectId));
+        return toResponses(activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId));
     }
 
     @Transactional(readOnly = true)
     public List<PublicMapActivityResponse> listForPublicMap() {
         List<Long> projectIds = publishedProjectIds();
         if (projectIds.isEmpty()) return List.of();
-        return activities.findByProjectIdInOrderByStartDateAsc(projectIds)
+        return activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(projectIds)
             .stream()
             .map(PublicMapActivityResponse::from)
             .toList();
