@@ -84,7 +84,7 @@ export default {
       rules: {
         name: [required()],
         email: [required(), email()],
-        password: [required(), minLen(6, this.$t("auth.register.passwordMinLen"))],
+        password: [required(), minLen(8, this.$t("auth.register.passwordMinLen"))],
         confirm: [required()],
       },
       code: "",

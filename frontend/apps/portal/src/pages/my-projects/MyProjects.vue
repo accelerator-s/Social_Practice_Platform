@@ -2,7 +2,10 @@
   <div class="ws-dash">
     <main class="ws-dash__main">
       <HeadingSeparator :caption="$t('portal.myProjects.caption')" />
-      <h1 class="ws-dash__title">{{ $t("portal.myProjects.title") }}</h1>
+      <div class="ws-dash__heading">
+        <h1 class="ws-dash__title">{{ $t("portal.myProjects.title") }}</h1>
+        <BaseButton size="sm" @click="openCreate">+ {{ $t("portal.myProjects.create") }}</BaseButton>
+      </div>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
@@ -132,6 +135,9 @@ export default {
     open(p) {
       this.$router.push(this.$loc({ name: this.$routes.workspace.projects.detail, params: { projectId: p.id } }));
     },
+    openCreate() {
+      this.$router.push(this.$loc({ name: this.$routes.workspace.projects.create }));
+    },
   },
 };
 </script>
@@ -152,6 +158,13 @@ export default {
   font-family: "ShipleyRegular", serif;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   margin-top: 0.6rem;
+}
+.ws-dash__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 .ws-dash__note {
   margin-top: 0.6rem;

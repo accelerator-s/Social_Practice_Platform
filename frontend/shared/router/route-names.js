@@ -26,6 +26,7 @@ export const ROUTE = {
   workspace: {
     projects: {
       list: "workspace.projects.list",
+      create: "workspace.projects.create",
       detail: "workspace.projects.detail",
       edit: "workspace.projects.edit",
     },

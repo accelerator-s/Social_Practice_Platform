@@ -3,14 +3,14 @@
     <main class="edit__main">
       <router-link
         class="edit__back"
-        :to="$loc({ name: $routes.workspace.projects.detail, params: { projectId: $route.params.projectId } })"
+        :to="$loc(backRoute)"
       >
-        {{ $t("portal.myProjectEdit.back") }}
+        {{ $t(isCreate ? "portal.myProjectEdit.backToList" : "portal.myProjectEdit.back") }}
       </router-link>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
-      <BaseEmpty v-else-if="!project" :text="$t('portal.myProjectEdit.notFound')" icon="alert" />
+      <BaseEmpty v-else-if="!isCreate && !project" :text="$t('portal.myProjectEdit.notFound')" icon="alert" />
 
       <BaseEmpty
         v-else-if="!canEdit"
@@ -19,9 +19,12 @@
       />
 
       <template v-else>
-        <HeadingSeparator class="edit__eyebrow" :caption="$t('portal.myProjectEdit.caption')" />
+        <HeadingSeparator
+          class="edit__eyebrow"
+          :caption="$t(isCreate ? 'portal.myProjectEdit.createCaption' : 'portal.myProjectEdit.caption')"
+        />
 
-        <ol class="edit__steps">
+        <ol v-if="!isCreate" class="edit__steps">
           <li
             v-for="(s, i) in steps"
             :key="s.value"
@@ -59,19 +62,21 @@
             </BaseFormItem>
             <p v-if="saved" class="edit__ok">{{ $t("portal.myProjectEdit.saved") }}</p>
             <p v-if="error" class="edit__err">{{ error }}</p>
-            <BaseButton type="submit" :loading="saving">{{ $t("portal.myProjectEdit.saveIntro") }}</BaseButton>
+            <BaseButton type="submit" :loading="saving">
+              {{ $t(isCreate ? "portal.myProjectEdit.create" : "portal.myProjectEdit.saveIntro") }}
+            </BaseButton>
           </BaseForm>
 
-          <MembersPanel v-show="step === 'members'" :members="project.members" :can-manage="false" />
+          <MembersPanel v-if="!isCreate" v-show="step === 'members'" :members="project.members" :can-manage="false" />
 
           <!-- 步骤 3：预期成果 -->
-          <OutcomesPanel v-show="step === 'outcomes'" :outcomes="project.outcomes" :can-manage="false" />
+          <OutcomesPanel v-if="!isCreate" v-show="step === 'outcomes'" :outcomes="project.outcomes" :can-manage="false" />
 
           <!-- 步骤 4：行程 -->
-          <SchedulePanel v-show="step === 'schedule'" :schedule="project.schedule" />
+          <SchedulePanel v-if="!isCreate" v-show="step === 'schedule'" :schedule="project.schedule" />
         </section>
 
-        <div class="edit__nav">
+        <div v-if="!isCreate" class="edit__nav">
           <BaseButton variant="outline" size="sm" :disabled="stepIndex === 0" @click="prev">
             {{ $t("portal.myProjectEdit.prev") }}
           </BaseButton>
@@ -85,7 +90,7 @@
 </template>
 
 <script>
-import { fetchMyProject, saveMyProject } from "@shared/data/my-projects.js";
+import { createProject, fetchMyProject, saveMyProject } from "@shared/data/my-projects.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseForm from "@shared/components/ui/form/BaseForm.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
@@ -136,6 +141,16 @@ export default {
     };
   },
   computed: {
+    isCreate() {
+      return this.$route.name === this.$routes.workspace.projects.create;
+    },
+    backRoute() {
+      if (this.isCreate) return { name: this.$routes.workspace.projects.list };
+      return {
+        name: this.$routes.workspace.projects.detail,
+        params: { projectId: this.$route.params.projectId },
+      };
+    },
     steps() {
       return STEPS.map((s) => ({ value: s.value, label: this.$t(s.labelKey) }));
     },
@@ -143,7 +158,7 @@ export default {
       return this.steps[this.stepIndex].value;
     },
     canEdit() {
-      return !!this.project && this.project.memberRole === "owner";
+      return this.isCreate || (!!this.project && this.project.memberRole === "owner");
     },
   },
   created() {
@@ -152,6 +167,10 @@ export default {
   methods: {
     async load() {
       this.loading = true;
+      if (this.isCreate) {
+        this.loading = false;
+        return;
+      }
       this.project = await fetchMyProject(this.$route.params.projectId);
       if (this.project) {
         this.form.name = this.project.name;
@@ -179,6 +198,16 @@ export default {
       this.saved = false;
       this.error = "";
       try {
+        if (this.isCreate) {
+          const created = await createProject(this.form);
+          await this.$router.push(
+            this.$loc({
+              name: this.$routes.workspace.projects.detail,
+              params: { projectId: created.id },
+            })
+          );
+          return;
+        }
         await saveMyProject({ id: this.project.id, ...this.form });
         this.saved = true;
       } catch (e) {

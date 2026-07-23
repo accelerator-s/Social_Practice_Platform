@@ -96,6 +96,12 @@ const routes = [
     meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
+    path: "/:locale/workspace/projects/new",
+    name: ROUTE.workspace.projects.create,
+    component: () => import("../pages/my-projects/MyProjectEdit.vue"),
+    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+  },
+  {
     path: "/:locale/workspace/projects/:projectId",
     name: ROUTE.workspace.projects.detail,
     component: () => import("../pages/my-projects/MyProjectManage.vue"),

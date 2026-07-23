@@ -48,6 +48,42 @@ export async function fetchMyProjectStats() {
   };
 }
 
+export async function createProject(payload = {}) {
+  if (USE_API) {
+    return http(apiPath("/workspace/projects"), {
+      method: "POST",
+      body: JSON.stringify({
+        name: payload.name,
+        summary: payload.summary,
+        province: payload.province,
+        centroid: payload.centroid,
+      }),
+    });
+  }
+  await delay(500);
+  if (!payload.name || !payload.summary) {
+    throw new Error("请填写项目名称与简介");
+  }
+  const project = {
+    id: "mock-project-" + Date.now(),
+    name: payload.name,
+    summary: payload.summary,
+    province: payload.province || "",
+    centroid: payload.centroid || null,
+    category: 0,
+    status: "ongoing",
+    reviewStatus: "draft",
+    memberRole: "owner",
+    memberRecruitmentEnabled: false,
+    schedule: [],
+    members: [],
+    applications: [],
+    outcomes: [],
+  };
+  myProjectsSeed.projects.unshift(project);
+  return clone(project);
+}
+
 export async function saveMyProject(payload = {}) {
   if (USE_API) {
     const resp = await http(apiPath(`/workspace/projects/${encodeURIComponent(payload.id)}`), {

@@ -62,7 +62,7 @@ export default {
       error: "",
       resetRules: {
         code: [required()],
-        password: [required(), minLen(6, this.$t("auth.reset.passwordMin"))],
+        password: [required(), minLen(8, this.$t("auth.reset.passwordMin"))],
         confirm: [required()],
       },
     };

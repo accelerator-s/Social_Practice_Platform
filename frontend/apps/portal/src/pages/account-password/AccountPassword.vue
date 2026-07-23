@@ -84,7 +84,7 @@ export default {
       form: { currentPassword: "", newPassword: "", confirmPassword: "" },
       rules: {
         currentPassword: [required()],
-        newPassword: [required(), minLen(6, this.$t("portal.accountPassword.newPasswordMin"))],
+        newPassword: [required(), minLen(8, this.$t("portal.accountPassword.newPasswordMin"))],
         confirmPassword: [
           required(),
           (value) =>
