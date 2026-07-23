@@ -40,10 +40,38 @@ public class RequiredConfigEnvironmentPostProcessor implements EnvironmentPostPr
             require(environment, "spring.mail.password", "MAIL_PASSWORD（SMTP 密码）", missing);
         }
 
+        if (environment.acceptsProfiles(Profiles.of("prod"))) {
+            validateProductionSecurity(environment, missing);
+        }
+
         if (!missing.isEmpty()) {
             throw new IllegalStateException(
                 "后端启动缺少必要配置，请在 backend/.env 中补全后重试：\n  - " + String.join("\n  - ", missing));
         }
+    }
+
+    // 生产环境安全配置兜底：配错直接拒绝启动，避免带着不安全设置上线。
+    private void validateProductionSecurity(ConfigurableEnvironment environment, List<String> missing) {
+        if (!environment.getProperty("app.auth.cookie-secure", Boolean.class, false)) {
+            missing.add("AUTH_COOKIE_SECURE（生产环境必须为 true，会话 cookie 才走 HTTPS）");
+        }
+        if (environment.getProperty("app.email.verification.dev-code-response", Boolean.class, false)) {
+            missing.add("APP_EMAIL_DEV_CODE_RESPONSE（生产环境必须为 false，不能把验证码回显到响应）");
+        }
+        if (!environment.getProperty("app.security.origin-check.enabled", Boolean.class, false)) {
+            missing.add("APP_SECURITY_ORIGIN_CHECK_ENABLED（生产环境必须为 true）");
+        }
+        String origins = environment.getProperty("app.security.origin-check.allowed-origins");
+        if (origins == null || origins.isBlank()) {
+            missing.add("APP_SECURITY_ORIGIN_ALLOWED_ORIGINS（生产环境必须配置正式站点 Origin）");
+        } else if (containsLocalOrigin(origins)) {
+            missing.add("APP_SECURITY_ORIGIN_ALLOWED_ORIGINS（生产环境不能包含 localhost/127.0.0.1）");
+        }
+    }
+
+    private boolean containsLocalOrigin(String origins) {
+        String value = origins.toLowerCase(java.util.Locale.ROOT);
+        return value.contains("localhost") || value.contains("127.0.0.1");
     }
 
     /**

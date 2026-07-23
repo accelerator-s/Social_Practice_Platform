@@ -34,4 +34,8 @@ public interface SecurityRateLimitRepository extends JpaRepository<SecurityRateL
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from SecurityRateLimit r where r.rateKey = :rateKey")
     Optional<SecurityRateLimit> findByRateKeyForUpdate(@Param("rateKey") String rateKey);
+
+    // 统计某 IP 在窗口内失败波及的不同账号数（喷洒检测）。标记行键形如 login:spray:<ip>:<account>。
+    @Query("select count(r) from SecurityRateLimit r where r.rateKey like :prefix and r.updatedAt > :windowStart")
+    long countActiveByRateKeyPrefix(@Param("prefix") String prefix, @Param("windowStart") Instant windowStart);
 }

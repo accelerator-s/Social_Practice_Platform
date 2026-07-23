@@ -74,7 +74,56 @@ class RequiredConfigEnvironmentPostProcessorTest {
         MockEnvironment environment = validEnvironment()
             .withProperty("app.bootstrap.enabled", "true")
             .withProperty("app.bootstrap.password", "Bootstrap123");
+        prodSecurityDefaults(environment);
         environment.setActiveProfiles("prod");
+
+        processor.postProcessEnvironment(environment, null);
+    }
+
+    @Test
+    void rejectsInsecureCookieInProduction() {
+        MockEnvironment environment = validEnvironment();
+        prodSecurityDefaults(environment).withProperty("app.auth.cookie-secure", "false");
+        environment.setActiveProfiles("prod");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> processor.postProcessEnvironment(environment, null)
+        )
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("AUTH_COOKIE_SECURE");
+    }
+
+    @Test
+    void rejectsDevCodeResponseInProduction() {
+        MockEnvironment environment = validEnvironment();
+        prodSecurityDefaults(environment).withProperty("app.email.verification.dev-code-response", "true");
+        environment.setActiveProfiles("prod");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> processor.postProcessEnvironment(environment, null)
+        )
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("APP_EMAIL_DEV_CODE_RESPONSE");
+    }
+
+    @Test
+    void rejectsLocalhostOriginsInProduction() {
+        MockEnvironment environment = validEnvironment();
+        prodSecurityDefaults(environment)
+            .withProperty("app.security.origin-check.allowed-origins", "https://real.site,http://localhost:5173");
+        environment.setActiveProfiles("prod");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> processor.postProcessEnvironment(environment, null)
+        )
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("APP_SECURITY_ORIGIN_ALLOWED_ORIGINS");
+    }
+
+    @Test
+    void doesNotValidateSecurityOutsideProduction() {
+        MockEnvironment environment = validEnvironment();
+        // 非 prod 环境即使 cookie 不安全、来源含 localhost 也不拦。
 
         processor.postProcessEnvironment(environment, null);
     }
@@ -84,5 +133,13 @@ class RequiredConfigEnvironmentPostProcessorTest {
             .withProperty("spring.datasource.username", "test")
             .withProperty("spring.datasource.password", "test")
             .withProperty("app.bootstrap.password", "test");
+    }
+
+    private MockEnvironment prodSecurityDefaults(MockEnvironment environment) {
+        return environment
+            .withProperty("app.auth.cookie-secure", "true")
+            .withProperty("app.email.verification.dev-code-response", "false")
+            .withProperty("app.security.origin-check.enabled", "true")
+            .withProperty("app.security.origin-check.allowed-origins", "https://practice.sjtu.edu.cn");
     }
 }

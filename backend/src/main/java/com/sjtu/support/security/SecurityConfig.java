@@ -30,6 +30,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(
         HttpSecurity http,
+        OriginCheckFilter originCheckFilter,
         AuthTokenFilter authTokenFilter
     ) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable);
@@ -76,6 +77,7 @@ public class SecurityConfig {
                 "\u6743\u9650\u4e0d\u8db3"
             ))
         );
+        http.addFilterBefore(originCheckFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

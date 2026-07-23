@@ -18,6 +18,7 @@ import com.sjtu.support.email.EmailSendException;
 import com.sjtu.support.email.EmailSender;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthProperties;
+import com.sjtu.support.security.ClientIpResolver;
 import com.sjtu.support.security.PasswordPolicyService;
 import com.sjtu.support.security.RateLimitService;
 import com.sjtu.support.security.SecurityAuditLogger;
@@ -58,6 +59,7 @@ public class AuthService {
     private final EmailVerificationProperties emailVerificationProperties;
     private final EmailSender emailSender;
     private final AccountService accountService;
+    private final ClientIpResolver clientIpResolver;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(
@@ -71,7 +73,8 @@ public class AuthService {
         AuthProperties properties,
         EmailVerificationProperties emailVerificationProperties,
         EmailSender emailSender,
-        AccountService accountService
+        AccountService accountService,
+        ClientIpResolver clientIpResolver
     ) {
         this.users = users;
         this.verificationCodes = verificationCodes;
@@ -84,6 +87,7 @@ public class AuthService {
         this.emailVerificationProperties = emailVerificationProperties;
         this.emailSender = emailSender;
         this.accountService = accountService;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Transactional
@@ -198,7 +202,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         tokenService.revokeUserSessions(user.getId());
         rateLimits.clearVerificationAttempts(ip, email);
-        rateLimits.clearLoginFailures(email);
+        rateLimits.clearLoginFailures(ip, email);
         return OkResponse.success();
     }
 
@@ -234,7 +238,7 @@ public class AuthService {
             throw new BusinessException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", "\u8bf7\u5148\u5b8c\u6210\u90ae\u7bb1\u9a8c\u8bc1");
         }
 
-        rateLimits.clearLoginFailures(account);
+        rateLimits.clearLoginFailures(ip, account);
         auditLogger.loginSuccess(account, ip);
         String token = tokenService.createSession(user, servletRequest);
         response.addHeader(HttpHeaders.SET_COOKIE, authCookie(token, properties.tokenTtl()).toString());
@@ -360,7 +364,7 @@ public class AuthService {
     }
 
     private String clientIp(HttpServletRequest request) {
-        return request.getRemoteAddr();
+        return clientIpResolver.resolve(request);
     }
 
     private java.util.Optional<String> readToken(HttpServletRequest request) {

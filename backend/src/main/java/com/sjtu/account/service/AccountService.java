@@ -10,6 +10,7 @@ import com.sjtu.notification.service.NotificationService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthProperties;
 import com.sjtu.support.security.AuthenticatedUser;
+import com.sjtu.support.security.ClientIpResolver;
 import com.sjtu.support.security.PasswordPolicyService;
 import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
@@ -43,6 +44,7 @@ public class AccountService {
     private final AuthProperties authProperties;
     private final AvatarStorageService avatarStorage;
     private final NotificationService notifications;
+    private final ClientIpResolver clientIpResolver;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AccountService(
@@ -54,7 +56,8 @@ public class AccountService {
         TokenService tokenService,
         AuthProperties authProperties,
         AvatarStorageService avatarStorage,
-        NotificationService notifications
+        NotificationService notifications,
+        ClientIpResolver clientIpResolver
     ) {
         this.permissions = permissions;
         this.users = users;
@@ -65,6 +68,7 @@ public class AccountService {
         this.authProperties = authProperties;
         this.avatarStorage = avatarStorage;
         this.notifications = notifications;
+        this.clientIpResolver = clientIpResolver;
     }
 
     public UserResponse currentUser(AuthenticatedUser currentUser) {
@@ -91,7 +95,7 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public AccountSetupPreviewResponse setupPreview(String code, HttpServletRequest servletRequest) {
-        rateLimits.checkProfileSetupPreviewAllowed(servletRequest.getRemoteAddr());
+        rateLimits.checkProfileSetupPreviewAllowed(clientIpResolver.resolve(servletRequest));
         User user = findSetupUser(code);
         return new AccountSetupPreviewResponse(user.getName(), user.getEmail());
     }
@@ -103,7 +107,7 @@ public class AccountService {
         MultipartFile avatar,
         HttpServletRequest servletRequest
     ) {
-        rateLimits.checkProfileSetupCompleteAllowed(servletRequest.getRemoteAddr());
+        rateLimits.checkProfileSetupCompleteAllowed(clientIpResolver.resolve(servletRequest));
         User user = findSetupUser(code);
         String studentId = normalizeField(request.studentId(), 32);
         if (studentId != null && users.findByStudentId(studentId).filter(found -> !found.getId().equals(user.getId())).isPresent()) {
@@ -201,7 +205,7 @@ public class AccountService {
         HttpServletRequest servletRequest
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_UPDATE_SELF);
-        rateLimits.checkAvatarUploadAllowed(servletRequest.getRemoteAddr(), currentUser.id());
+        rateLimits.checkAvatarUploadAllowed(clientIpResolver.resolve(servletRequest), currentUser.id());
         User user = findSelf(currentUser);
         String previousUrl = user.getAvatarUrl();
         user.setAvatarUrl(avatarStorage.store(user.getId(), file));
@@ -225,7 +229,7 @@ public class AccountService {
         HttpServletRequest servletRequest
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_UPDATE_SELF);
-        String ip = servletRequest.getRemoteAddr();
+        String ip = clientIpResolver.resolve(servletRequest);
         rateLimits.checkPasswordChangeAllowed(ip, currentUser.id());
 
         User user = findSelf(currentUser);

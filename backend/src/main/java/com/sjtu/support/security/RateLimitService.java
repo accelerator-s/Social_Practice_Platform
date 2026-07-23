@@ -59,19 +59,22 @@ public class RateLimitService {
 
     @Transactional(readOnly = true)
     public void checkLoginAllowed(String ip, String account) {
-        ensureNotLocked("login:ip:" + normalizeIp(ip), "LOGIN_RATE_LIMITED", "\u767b\u5f55\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
+        ensureNotSpraying(normalizeIp(ip));
         ensureNotLocked("login:email:" + normalize(account), "LOGIN_RATE_LIMITED", "\u767b\u5f55\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordLoginFailure(String ip, String account) {
-        recordFailure("login:ip:" + normalizeIp(ip), loginLimits.ip());
         recordFailure("login:email:" + normalize(account), loginLimits.email());
+        // IP \u7ef4\u5ea6\uff1a\u8bb0\u4e00\u884c\u300c\u8be5 IP \u649e\u8fc7\u8be5\u8d26\u53f7\u300d\u7684\u55b7\u6d12\u6807\u8bb0\uff0c\u6309\u4e0d\u540c\u8d26\u53f7\u6570\u5224\u65ad\u6a2a\u5411\u649e\u5e93\uff0c\u907f\u514d\u540c IP \u6b63\u5e38\u7528\u6237\u8fde\u5750\u3002
+        Instant now = Instant.now();
+        limits.insertIfMissing("login:spray:" + normalizeIp(ip) + ":" + normalize(account), now, now);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void clearLoginFailures(String account) {
+    public void clearLoginFailures(String ip, String account) {
         limits.deleteByRateKey("login:email:" + normalize(account));
+        limits.deleteByRateKey("login:spray:" + normalizeIp(ip) + ":" + normalize(account));
     }
 
     @Transactional(readOnly = true)
@@ -162,6 +165,17 @@ public class RateLimitService {
         limits.insertIfMissing(key, now, now);
         return limits.findByRateKeyForUpdate(key)
             .orElseThrow(() -> new IllegalStateException("Rate limit row was not created: " + key));
+    }
+
+    // 按 IP 检测密码喷洒：窗口内失败波及的不同账号数达到阈值即拦。阈值来自 login-protection.ip.max-attempts，
+    // 语义已从「总失败次数」改为「不同账号数」；lock-duration 对该维度不再使用，窗口滑过即自然解除。
+    private void ensureNotSpraying(String ip) {
+        Instant windowStart = Instant.now().minus(loginLimits.ip().window());
+        long accounts = limits.countActiveByRateKeyPrefix("login:spray:" + ip + ":%", windowStart);
+        if (accounts >= loginLimits.ip().maxAttempts()) {
+            auditLogger.requestLimited("LOGIN_RATE_LIMITED", "ip", ip);
+            throw tooManyRequests("LOGIN_RATE_LIMITED", "登录失败次数过多，请稍后再试");
+        }
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
