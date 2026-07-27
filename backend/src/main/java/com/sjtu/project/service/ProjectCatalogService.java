@@ -48,7 +48,7 @@ public class ProjectCatalogService {
     public LocationResponse getPublished(Long id) {
         Project project = projects
             .findByIdAndReviewStatusAndListingStatus(id, ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "\u9879\u76ee\u4e0d\u5b58\u5728"));
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "项目不存在"));
         return toLocation(project);
     }
 

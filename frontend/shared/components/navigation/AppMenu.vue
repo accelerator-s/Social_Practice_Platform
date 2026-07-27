@@ -118,7 +118,7 @@
 import BaseIcon from "../ui/BaseIcon.vue";
 import LanguageToggle from "../ui/LanguageToggle.vue";
 import { getTheme, toggleTheme, onThemeChange } from "../../theme.js";
-import { mockLogout, getRole, fetchUnreadCount } from "../../data/account.js";
+import { logout, getRole, fetchUnreadCount } from "../../data/account.js";
 import { goToAppRoute } from "../../navigation/app-links.js";
 import { consoleEntriesFor } from "../../navigation/console-entries.js";
 import { ROUTE } from "../../router/route-names.js";
@@ -187,7 +187,7 @@ export default {
       this.$router.push(this.$loc({ name: ROUTE.portal.account.password })).catch(() => {});
     },
     async onLogout() {
-      await mockLogout();
+      await logout();
       this.accountMenuOpen = false;
       this.drawerOpen = false;
       goToAppRoute("login", { locale: this.$route.params.locale });
@@ -229,6 +229,18 @@ export default {
   background-color: color-mix(in srgb, var(--paper) 78%, transparent);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
 }
+/* 非地图页：实心 64px 顶栏 + 底边框；地图页保留上方的悬浮/毛玻璃形态。 */
+.app-menu.not-map-page,
+.app-menu.not-map-page.is-scrolled {
+  height: 64px;
+  padding: 0 2rem;
+  pointer-events: auto;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
 .brand,
 .links a,
 .icon-btn,
@@ -237,47 +249,61 @@ export default {
   pointer-events: auto;
 }
 .brand {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: 1.1rem;
   letter-spacing: 0.06em;
   color: var(--ink);
   white-space: nowrap;
-  transition: font-size 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-}
-.app-menu.not-map-page .brand {
-  font-size: 1.3rem;
 }
 .links {
   display: flex;
   gap: 1.6rem;
-  transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-}
-.app-menu.not-map-page .links {
-  transform: translateY(6px);
 }
 .links a {
   font-size: 0.85rem;
   letter-spacing: 0.15em;
   color: var(--ink);
   opacity: 0.7;
-  transition: opacity 0.2s, font-size 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-}
-.app-menu.not-map-page .links a {
-  font-size: 1.05rem;
+  transition: opacity 0.2s, color 0.2s;
 }
 .links a:hover,
 .links a.router-link-exact-active {
   opacity: 1;
   color: var(--pencil);
 }
+/* 非地图页链接：全高排布，激活项 2px 绿下划线贴栏底。 */
+.app-menu.not-map-page .links {
+  align-self: stretch;
+  gap: 0.4rem;
+}
+.app-menu.not-map-page .links a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 0.8rem;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  color: var(--ink-secondary);
+  opacity: 1;
+}
+.app-menu.not-map-page .links a:hover,
+.app-menu.not-map-page .links a.router-link-exact-active {
+  color: var(--pencil);
+}
+.app-menu.not-map-page .links a.router-link-exact-active::after {
+  content: "";
+  position: absolute;
+  left: 0.8rem;
+  right: 0.8rem;
+  bottom: -1px;
+  height: 2px;
+  background: var(--pencil);
+}
 .actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-}
-.app-menu.not-map-page .actions {
-  transform: translateY(6px);
 }
 .icon-btn {
   position: relative;
@@ -312,7 +338,7 @@ export default {
 }
 .icon-btn:hover {
   opacity: 1;
-  background: var(--border);
+  background: var(--accent-soft);
 }
 .account-menu {
   position: relative;
@@ -323,12 +349,10 @@ export default {
   right: 0;
   width: 8.8rem;
   padding: 0.35rem;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 0.9rem 2rem color-mix(in srgb, var(--shadow) 85%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px var(--shadow);
 }
 .account-menu__panel::before {
   content: "";
@@ -344,7 +368,7 @@ export default {
   align-items: center;
   padding: 0.62rem 0.75rem;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink);
   font-size: 0.9rem;
@@ -353,7 +377,7 @@ export default {
 }
 .account-menu__item:hover {
   color: var(--pencil);
-  background: color-mix(in srgb, var(--border) 76%, transparent);
+  background: var(--accent-soft);
 }
 .account-pop-enter-active,
 .account-pop-leave-active {
@@ -419,15 +443,16 @@ export default {
   .app-menu {
     padding: 0.8rem 1rem;
   }
+  .app-menu.not-map-page,
+  .app-menu.not-map-page.is-scrolled {
+    padding: 0 1rem;
+  }
   .brand {
     max-width: calc(100vw - 7.5rem);
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: clamp(0.9rem, 3.9vw, 1.05rem);
     letter-spacing: 0.02em;
-  }
-  .app-menu.not-map-page .brand {
-    font-size: clamp(0.96rem, 4.1vw, 1.16rem);
   }
   .links.desktop {
     display: none;

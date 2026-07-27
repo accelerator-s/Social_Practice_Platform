@@ -7,11 +7,11 @@
     </div>
 
     <form v-if="showForm" class="outcomes__form" novalidate @submit.prevent="onSubmit">
-      <BaseFormItem :label="$t('portal.outcomesPanel.fieldTitle')" required for-id="out-title">
+      <BaseFormItem stacked :label="$t('portal.outcomesPanel.fieldTitle')" required for-id="out-title">
         <BaseInput id="out-title" v-model="form.title" maxlength="120" />
       </BaseFormItem>
       <div class="outcomes__form-row">
-        <BaseFormItem :label="$t('portal.outcomesPanel.fieldType')" required for-id="out-type">
+        <BaseFormItem stacked :label="$t('portal.outcomesPanel.fieldType')" required for-id="out-type">
           <BaseSelect
             id="out-type"
             v-model="form.type"
@@ -19,14 +19,14 @@
             :placeholder="$t('portal.outcomesPanel.typePlaceholder')"
           />
         </BaseFormItem>
-        <BaseFormItem :label="$t('portal.outcomesPanel.fieldUrl')" required for-id="out-url">
+        <BaseFormItem stacked :label="$t('portal.outcomesPanel.fieldUrl')" required for-id="out-url">
           <BaseInput id="out-url" v-model="form.url" maxlength="500" />
         </BaseFormItem>
       </div>
-      <BaseFormItem :label="$t('portal.outcomesPanel.fieldCover')" for-id="out-cover">
+      <BaseFormItem stacked :label="$t('portal.outcomesPanel.fieldCover')" for-id="out-cover">
         <BaseInput id="out-cover" v-model="form.cover" maxlength="500" />
       </BaseFormItem>
-      <BaseFormItem :label="$t('portal.outcomesPanel.fieldDescription')" for-id="out-desc">
+      <BaseFormItem stacked :label="$t('portal.outcomesPanel.fieldDescription')" for-id="out-desc">
         <BaseTextarea id="out-desc" v-model="form.description" :rows="3" maxlength="2000" />
       </BaseFormItem>
       <p v-if="formError" class="outcomes__error">{{ formError }}</p>
@@ -171,9 +171,9 @@ export default {
   gap: 0.8rem;
   padding: 1rem;
   margin-bottom: 1rem;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 .outcomes__form-row {
   display: grid;
@@ -200,9 +200,9 @@ export default {
   gap: 0.8rem;
   flex-wrap: wrap;
   padding: 0.8rem 1rem;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 .outcomes__id {
   display: flex;

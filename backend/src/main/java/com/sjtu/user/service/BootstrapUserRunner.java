@@ -31,7 +31,6 @@ public class BootstrapUserRunner implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (!properties.enabled()) return;
         if (users.count() > 0) return;
 
         User user = new User();

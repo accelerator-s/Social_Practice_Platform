@@ -45,44 +45,57 @@ class RequiredConfigEnvironmentPostProcessorTest {
     }
 
     @Test
-    void doesNotRequireBootstrapPasswordWhenBootstrapIsDisabled() {
-        MockEnvironment environment = new MockEnvironment()
-            .withProperty("spring.datasource.username", "test")
-            .withProperty("spring.datasource.password", "test")
-            .withProperty("app.bootstrap.enabled", "false");
+    void rejectsStartupWhenBootstrapPasswordMissing() {
+        MockEnvironment environment = validEnvironment();
+        environment.setProperty("app.bootstrap.password", "");
 
-        processor.postProcessEnvironment(environment, null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> processor.postProcessEnvironment(environment, null)
+        )
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("APP_BOOTSTRAP_PASSWORD");
     }
 
     @Test
-    void rejectsWeakBootstrapPasswordInProduction() {
-        MockEnvironment environment = validEnvironment()
-            .withProperty("app.bootstrap.enabled", "true")
-            .withProperty("app.bootstrap.password", "123456");
-        environment.setActiveProfiles("prod");
+    void rejectsStartupWhenMailConfigMissing() {
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("spring.datasource.username", "test")
+            .withProperty("spring.datasource.password", "test");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> processor.postProcessEnvironment(environment, null)
+        )
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("MAIL_HOST")
+            .hasMessageContaining("MAIL_USERNAME")
+            .hasMessageContaining("MAIL_PASSWORD");
+    }
+
+    @Test
+    void rejectsWeakBootstrapPassword() {
+        MockEnvironment environment = validEnvironment();
+        environment.setProperty("app.bootstrap.password", "123456");
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
             () -> processor.postProcessEnvironment(environment, null)
         )
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("APP_BOOTSTRAP_PASSWORD")
-            .hasMessageContaining("生产环境");
+            .hasMessageContaining("字母和数字");
     }
 
     @Test
-    void acceptsStrongBootstrapPasswordInProduction() {
-        MockEnvironment environment = validEnvironment()
-            .withProperty("app.bootstrap.enabled", "true")
-            .withProperty("app.bootstrap.password", "Bootstrap123");
-        environment.setActiveProfiles("prod");
-
-        processor.postProcessEnvironment(environment, null);
+    void acceptsStrongBootstrapPassword() {
+        processor.postProcessEnvironment(validEnvironment(), null);
     }
 
     private MockEnvironment validEnvironment() {
         return new MockEnvironment()
             .withProperty("spring.datasource.username", "test")
             .withProperty("spring.datasource.password", "test")
-            .withProperty("app.bootstrap.password", "test");
+            .withProperty("spring.mail.host", "smtp.test.invalid")
+            .withProperty("spring.mail.username", "noreply@test.invalid")
+            .withProperty("spring.mail.password", "test")
+            .withProperty("app.bootstrap.password", "Bootstrap123");
     }
 }

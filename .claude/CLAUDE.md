@@ -36,7 +36,6 @@
 - 具名跳转必须保留当前语言：模板用 `:to="$loc({ name: $routes.xxx, params })"`，脚本用 `this.$router.push(this.$loc({ name, params }))`。`$routes` 与 `$loc` 由 `@shared/router/nav-plugin.js` 注入。
 - 跨应用跳转走 `@shared/navigation/app-links.js` 的 `crossAppUrl` / `goToAppRoute`，只传逻辑目标 + locale，禁止硬编码 `/zh/...` 或直接拼 `appUrl("portal","/zh")`。
 - 登录/语言/角色校验统一由 `@shared/router/guards.js` 的 `registerGuards` 处理；受保护路由标 `meta.requiresAuth`；驱动 3D 地图聚焦的参数用 `meta.mapFocusParam` 声明，`AppShell` 据此读取，勿在壳组件里写死参数名。
-- showcase 为本地开发工具，不接 locale 与守卫，模板用 `{ name: $routes.showcase.* }` 而不包 `$loc`。
 - 路由/路径改动的回归复用 `frontend/scripts/inspect.mjs`（就地更新 URL 列表），不新增测试文件或目录。
 
 ## 后端要求

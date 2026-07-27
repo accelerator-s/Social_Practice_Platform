@@ -25,15 +25,18 @@ public class SuperadminAdminService {
     private final UserRepository users;
     private final PermissionService permissions;
     private final NotificationService notifications;
+    private final AuditLogService audit;
 
     public SuperadminAdminService(
         UserRepository users,
         PermissionService permissions,
-        NotificationService notifications
+        NotificationService notifications,
+        AuditLogService audit
     ) {
         this.users = users;
         this.permissions = permissions;
         this.notifications = notifications;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -46,17 +49,17 @@ public class SuperadminAdminService {
     }
 
     @Transactional
-    public AdminUserResponse promoteAdmin(AuthenticatedUser currentUser, Long userId) {
+    public AdminUserResponse promoteAdmin(AuthenticatedUser currentUser, Long userId, String ip) {
         permissions.requirePermission(currentUser, PermissionKeys.ADMIN_MANAGE);
         User user = findUserForUpdate(userId);
         if (user.getRole() == Role.SUPERADMIN) {
-            throw new BusinessException(HttpStatus.CONFLICT, "USER_IS_SUPERADMIN", "\u8be5\u7528\u6237\u5df2\u662f\u8d85\u7ea7\u7ba1\u7406\u5458");
+            throw new BusinessException(HttpStatus.CONFLICT, "USER_IS_SUPERADMIN", "该用户已是超级管理员");
         }
         if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "USER_NOT_ACTIVE", "\u53ea\u80fd\u4efb\u547d\u542f\u7528\u72b6\u6001\u7684\u7528\u6237");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "USER_NOT_ACTIVE", "只能任命启用状态的用户");
         }
         if (!user.isEmailVerified()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "EMAIL_NOT_VERIFIED", "\u53ea\u80fd\u4efb\u547d\u5df2\u5b8c\u6210\u90ae\u7bb1\u9a8c\u8bc1\u7684\u7528\u6237");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "EMAIL_NOT_VERIFIED", "只能任命已完成邮箱验证的用户");
         }
         if (user.getRole() != Role.ADMIN) {
             user.setRole(Role.ADMIN);
@@ -69,16 +72,25 @@ public class SuperadminAdminService {
                 user.getId(),
                 "admin-promoted:" + user.getId() + ":" + Instant.now()
             );
+            audit.record(
+                currentUser.id(),
+                currentUser.user().getName(),
+                "admin.promote",
+                "user",
+                String.valueOf(user.getId()),
+                user.getName(),
+                ip
+            );
         }
         return AdminUserResponse.from(user);
     }
 
     @Transactional
-    public AdminUserResponse revokeAdmin(AuthenticatedUser currentUser, Long userId) {
+    public AdminUserResponse revokeAdmin(AuthenticatedUser currentUser, Long userId, String ip) {
         permissions.requirePermission(currentUser, PermissionKeys.ADMIN_MANAGE);
         User user = findUserForUpdate(userId);
         if (user.getRole() == Role.SUPERADMIN) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "CANNOT_REVOKE_SUPERADMIN", "\u4e0d\u80fd\u64a4\u9500\u8d85\u7ea7\u7ba1\u7406\u5458");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "CANNOT_REVOKE_SUPERADMIN", "不能撤销超级管理员");
         }
         if (user.getRole() == Role.ADMIN) {
             user.setRole(Role.STUDENT);
@@ -91,12 +103,21 @@ public class SuperadminAdminService {
                 user.getId(),
                 "admin-revoked:" + user.getId() + ":" + Instant.now()
             );
+            audit.record(
+                currentUser.id(),
+                currentUser.user().getName(),
+                "admin.revoke",
+                "user",
+                String.valueOf(user.getId()),
+                user.getName(),
+                ip
+            );
         }
         return AdminUserResponse.from(user);
     }
 
     private User findUserForUpdate(Long userId) {
         return users.findByIdForUpdate(userId)
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "\u7528\u6237\u4e0d\u5b58\u5728"));
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "用户不存在"));
     }
 }

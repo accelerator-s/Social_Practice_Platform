@@ -5,6 +5,7 @@ import com.sjtu.project.dto.AdminReviewStatsResponse;
 import com.sjtu.project.dto.ReviewDecisionRequest;
 import com.sjtu.project.service.AdminProjectReviewService;
 import com.sjtu.support.security.AuthenticatedUser;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -42,9 +43,10 @@ public class AdminProjectController {
     public AdminProjectReviewResponse decide(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @PathVariable Long id,
-        @Valid @RequestBody ReviewDecisionRequest request
+        @Valid @RequestBody ReviewDecisionRequest request,
+        HttpServletRequest servletRequest
     ) {
-        return review.decide(currentUser, id, request);
+        return review.decide(currentUser, id, request, servletRequest.getRemoteAddr());
     }
 
     @GetMapping

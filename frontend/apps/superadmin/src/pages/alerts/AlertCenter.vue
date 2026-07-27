@@ -1,5 +1,4 @@
-<!-- 告警中心：告警列表 + 确认/静默动作。
-     数据读本地 seed，确认/静默只改内存，刷新后还原。 -->
+<!-- 告警中心：告警列表 + 确认/静默动作。 -->
 <template>
   <div class="alt__main">
     <HeadingSeparator :caption="$t('superadmin.alerts.caption')" />
@@ -7,9 +6,11 @@
     <p class="alt__note">{{ $t("superadmin.alerts.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
+    <p v-else-if="loadFailed" class="alt__note">{{ $t("superadmin.common.loadFailed") }}</p>
 
     <template v-else>
       <BaseTabs v-model="filter" :items="filters" class="alt__tabs" />
+      <p v-if="actionFailed" class="alt__error">{{ $t("superadmin.common.actionFailed") }}</p>
 
       <BaseEmpty v-if="!visible.length" :text="$t('superadmin.alerts.empty')" icon="bell" />
       <ul v-else class="alt__list">
@@ -27,10 +28,10 @@
               </div>
               <BaseTag variant="chip">{{ statusLabel(a.status) }}</BaseTag>
               <div v-if="a.status === 'firing'" class="alt__actions">
-                <BaseButton variant="outline" size="sm" @click="setStatus(a, 'acknowledged')">
+                <BaseButton variant="outline" size="sm" :disabled="saving" @click="setStatus(a, 'acknowledged')">
                   {{ $t("superadmin.alerts.acknowledge") }}
                 </BaseButton>
-                <BaseButton variant="outline" size="sm" @click="setStatus(a, 'silenced')">
+                <BaseButton variant="outline" size="sm" :disabled="saving" @click="setStatus(a, 'silenced')">
                   {{ $t("superadmin.alerts.silence") }}
                 </BaseButton>
               </div>
@@ -43,7 +44,7 @@
 </template>
 
 <script>
-import { fetchAlerts } from "@shared/data/superadmin.js";
+import { fetchAlerts, updateAlertStatus } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -63,7 +64,14 @@ export default {
   name: "AlertCenter",
   components: { HeadingSeparator, BaseCard, BaseTag, BaseButton, BaseTabs, BaseEmpty, BaseLoading },
   data() {
-    return { alerts: [], filter: "all", loading: true };
+    return {
+      alerts: [],
+      filter: "all",
+      loading: true,
+      loadFailed: false,
+      saving: false,
+      actionFailed: false,
+    };
   },
   computed: {
     filters() {
@@ -85,8 +93,14 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.alerts = await fetchAlerts();
-      this.loading = false;
+      this.loadFailed = false;
+      try {
+        this.alerts = await fetchAlerts();
+      } catch (e) {
+        this.loadFailed = true;
+      } finally {
+        this.loading = false;
+      }
     },
     levelLabel(level) {
       const key = LEVEL_KEYS[level];
@@ -96,8 +110,18 @@ export default {
       const key = STATUS_KEYS[status];
       return key ? this.$t(`superadmin.alerts.${key}`) : status;
     },
-    setStatus(alert, status) {
-      alert.status = status;
+    async setStatus(alert, status) {
+      if (this.saving) return;
+      this.saving = true;
+      this.actionFailed = false;
+      try {
+        const updated = await updateAlertStatus(alert.id, status);
+        alert.status = updated.status;
+      } catch (e) {
+        this.actionFailed = true;
+      } finally {
+        this.saving = false;
+      }
     },
   },
 };
@@ -110,7 +134,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .alt__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
@@ -123,6 +147,12 @@ export default {
 .alt__tabs {
   margin-top: 1.4rem;
   margin-bottom: 1.2rem;
+}
+.alt__error {
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+  color: var(--pencil);
+  opacity: 0.8;
 }
 .alt__list {
   display: flex;

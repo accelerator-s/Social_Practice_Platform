@@ -66,7 +66,7 @@ public class AvatarStorageService {
             throw new BusinessException(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "AVATAR_STORE_FAILED",
-                "\u5934\u50cf\u4fdd\u5b58\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5"
+                "头像保存失败，请稍后重试"
             );
         }
         return PUBLIC_PREFIX + fileName;
@@ -90,7 +90,7 @@ public class AvatarStorageService {
             throw new BusinessException(
                 HttpStatus.BAD_REQUEST,
                 "AVATAR_TOO_LARGE",
-                "\u5934\u50cf\u6587\u4ef6\u4e0d\u80fd\u8d85\u8fc7 2MB"
+                "头像文件不能超过 2MB"
             );
         }
         try {
@@ -185,7 +185,7 @@ public class AvatarStorageService {
         return new BusinessException(
             HttpStatus.BAD_REQUEST,
             "INVALID_AVATAR",
-            "\u5934\u50cf\u6587\u4ef6\u65e0\u6548\uff0c\u4ec5\u652f\u6301 PNG \u6216 JPEG \u56fe\u7247"
+            "头像文件无效，仅支持 PNG 或 JPEG 图片"
         );
     }
 }

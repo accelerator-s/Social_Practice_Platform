@@ -1,34 +1,12 @@
 /* 全局基样式 —— 全屏沉浸布局与 --vh 移动端视口修正。 */
 
+/* 变量字体单文件承担 100-900 全字重;笔触字体仅供首页 hero 与地图标签。 */
 @font-face {
-  font-family: "ShipleyRegular";
-  src: url("/fonts/ShipleyRegular.woff2") format("woff2"),
-    url("/fonts/ShipleyRegular.woff") format("woff");
-  font-weight: normal;
+  font-family: "Noto Sans SC";
+  src: url("/fonts/NotoSansSC-VF.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
-@font-face {
-  font-family: "ShipleyItalic";
-  src: url("/fonts/ShipleyItalic.woff2") format("woff2"),
-    url("/fonts/ShipleyItalic.woff") format("woff");
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "SabonLTStd";
-  src: url("/fonts/SabonLTStd-Roman.woff2") format("woff2"),
-    url("/fonts/SabonLTStd-Roman.woff") format("woff");
-  font-weight: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "SabonLTStd";
-  src: url("/fonts/SabonLTStd-Bold.woff2") format("woff2"),
-    url("/fonts/SabonLTStd-Bold.woff") format("woff");
-  font-weight: bold;
-  font-display: swap;
-}
-
 @font-face {
   font-family: "AaLaoFuZi";
   src: url("/fonts/AaShenYeShiTang-2.ttf") format("truetype");
@@ -42,53 +20,60 @@
   font-display: swap;
 }
 
-/* 主题变量 —— 亮色（默认）。软化色板，避免大红大蓝。
+/* 主题变量 —— 亮色（默认）。中性浅灰底 + 白卡 + 绿强调。
    --paper 同时是 3D 场景背景（canvas alpha:true，body 背景透出）。 */
 :root {
   --vh: 1vh;
-  --paper: #f1f5e8; /* 纸底 / 3D 背景 */
-  --ink: #173321; /* 主文字 / 地图边界 */
-  --pencil: #007b23; /* 强调色：logo 深绿 */
-  --surface: #fbfdf4; /* 卡片面 */
-  --placeholder: #dfead3; /* 占位/图片底 */
-  --border: rgba(0, 123, 35, 0.16); /* 描边 */
-  --shadow: rgba(0, 84, 31, 0.14); /* 投影 */
-  --ok: #4c9755; /* 成功/生态绿 */
-  --danger: #b3402e; /* 报错：与墨绿协调的暖砖红，仅表单校验消费 */
-  --on-accent: #fff; /* 强调底上的文字 */
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --paper: #f5f6f7; /* 页面底 / 3D 背景 */
+  --ink: #1f2329; /* 主文字 / 地图边界 */
+  --ink-secondary: #5f6672; /* 次级文字/标签/提示 */
+  --pencil: #15803d; /* 强调色：logo 绿系 */
+  --accent-soft: #e8f5ec; /* 浅绿选中/悬停底 */
+  --surface: #ffffff; /* 卡片面 */
+  --placeholder: #eef0f1; /* 占位/图片底 */
+  --border: #e5e7eb; /* 描边：不透明中性灰 */
+  --shadow: rgba(17, 24, 39, 0.08); /* 投影 */
+  --ok: #16a34a; /* 成功绿 */
+  --danger: #dc2626; /* 报错 / 必填星号红 */
+  --on-accent: #ffffff; /* 强调底上的文字 */
+  --radius-sm: 8px; /* 输入框/按钮圆角 */
+  --radius-md: 12px; /* 内容卡/对话框圆角 */
   /* 地图主题色（被 App.vue 读出传给 Three） */
-  --map-fill: #dfead3; /* 无活动省份的中性淡底面 */
-  --map-border: #007b23; /* 省界线 */
-  --map-particle: #438f67; /* 半透明粒子：灰青绿，亮色下更清晰 */
-  --map-activity-low: #addf95; /* 有活动省份：低热度填充 */
-  --map-activity-mid: #3f9d57; /* 有活动省份：中热度填充 */
-  --map-activity-high: #075b34; /* 有活动省份：高热度填充 */
+  --map-fill: #e3e7e4; /* 无活动省份的中性淡底面 */
+  --map-border: #15803d; /* 省界线 */
+  --map-particle: #4d9d6d; /* 半透明粒子 */
+  --map-activity-low: #a7dcb4; /* 有活动省份：低热度填充 */
+  --map-activity-mid: #34a45d; /* 有活动省份：中热度填充 */
+  --map-activity-high: #14532d; /* 有活动省份：高热度填充 */
   --map-activity-alpha: 0.94; /* 有活动省份面填充强度 */
-  --map-inactive-alpha: 0.07; /* 无活动省份淡底面 */
-  --map-pulse: #f2c94c; /* 针脚呼吸灯，区别于省份填充 */
+  --map-inactive-alpha: 0.1; /* 无活动省份淡底面 */
+  --map-pulse: #f2b53c; /* 针脚呼吸灯，区别于省份填充 */
 }
 
-/* 暗色：深暖底，反相文字，柔和强调。 */
+/* 暗色：中性深底，反相文字，柔和强调。 */
 :root[data-theme="dark"] {
-  --paper: #111a13;
-  --ink: #e9f3df;
-  --pencil: #7ebd6a;
-  --surface: #1b281d;
-  --placeholder: #263827;
-  --border: rgba(126, 189, 106, 0.18);
-  --shadow: rgba(0, 0, 0, 0.52);
-  --ok: #73b85c;
-  --danger: #e08977; /* 暗色下提亮的报错红 */
-  --on-accent: #102015;
-  --map-fill: #263827;
-  --map-border: #b9dba6;
-  --map-particle: #7ebd6a;
-  --map-activity-low: #7fc86f;
-  --map-activity-mid: #3f965a;
-  --map-activity-high: #123f2b;
+  --paper: #14171a;
+  --ink: #e6e9ec;
+  --ink-secondary: #9aa3ad;
+  --pencil: #5abf82;
+  --accent-soft: #1e3227; /* 保持不透明，对比采样按 background-color 合成 */
+  --surface: #1d2125;
+  --placeholder: #262b30;
+  --border: #33383e;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --ok: #58b872;
+  --danger: #f07567; /* 暗色下提亮的报错红 */
+  --on-accent: #10241a;
+  --map-fill: #262b30;
+  --map-border: #7fd3a0;
+  --map-particle: #5abf82;
+  --map-activity-low: #7fd3a0;
+  --map-activity-mid: #34a45d;
+  --map-activity-high: #1c5b38;
   --map-activity-alpha: 0.88;
   --map-inactive-alpha: 0.12;
-  --map-pulse: #f5d45d;
+  --map-pulse: #f5c95c;
 }
 
 * {
@@ -103,7 +88,7 @@ body {
   height: 100%;
   background: var(--paper);
   color: var(--ink);
-  font-family: "SabonLTStd", "Songti SC", serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
@@ -121,16 +106,13 @@ a {
 
 /* 正文型链接：导航、卡片等组件链接保留各自的交互。 */
 .text-link {
-  color: color-mix(in srgb, var(--ink) 78%, var(--pencil));
-  text-decoration-line: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in srgb, var(--pencil) 38%, transparent);
-  text-underline-offset: 0.2em;
-  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+  color: var(--pencil);
+  text-decoration: none;
+  transition: color 0.18s ease;
 }
 .text-link:hover {
-  color: var(--pencil);
-  text-decoration-color: currentColor;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .text-link:focus-visible {
   color: var(--pencil);
@@ -142,6 +124,36 @@ a {
 button {
   font-family: inherit;
   cursor: pointer;
+}
+
+/* 密码掩码圆点靠拢；占位文字和切成明文（type=text）后不受影响 */
+input[type="password"] {
+  letter-spacing: -0.25em;
+}
+input[type="password"]::placeholder {
+  letter-spacing: normal;
+}
+
+/* 滚动条统一在此定义（跟随 --ink 自动适配暗色），组件内不再各写一份。 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
 }
 
 /* 移动端：内容页收紧左右内边距，顶部留出菜单空间。

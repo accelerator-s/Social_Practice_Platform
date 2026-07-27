@@ -8,7 +8,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-// 项目行内 JSON 列（content / members / schedule / outcomesPlan）的读写。
+// 项目行内 JSON 列（content / schedule / outcomesPlan）的读写。
 @Component
 public class ProjectJson {
 
@@ -31,7 +31,8 @@ public class ProjectJson {
             List<T> value = objectMapper.readValue(json, type);
             return value == null ? List.of() : value;
         } catch (JsonProcessingException e) {
-            return List.of();
+            // 落库数据必须可解析，损坏即失败，不做降级。
+            throw new IllegalStateException("项目 JSON 列数据损坏", e);
         }
     }
 
@@ -41,7 +42,7 @@ public class ProjectJson {
         try {
             return objectMapper.writeValueAsString(value);
         } catch (JsonProcessingException e) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PROJECT_PAYLOAD", "\u9879\u76ee\u5185\u5bb9\u683c\u5f0f\u65e0\u6548");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PROJECT_PAYLOAD", "项目内容格式无效");
         }
     }
 }

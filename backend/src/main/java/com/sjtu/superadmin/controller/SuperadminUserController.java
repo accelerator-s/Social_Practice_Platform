@@ -5,6 +5,7 @@ import com.sjtu.superadmin.dto.SuperadminUserPageResponse;
 import com.sjtu.superadmin.dto.UserStatusUpdateRequest;
 import com.sjtu.superadmin.service.SuperadminUserService;
 import com.sjtu.support.security.AuthenticatedUser;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,8 +50,9 @@ public class SuperadminUserController {
     public SuperadminUserDetailResponse updateStatus(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @PathVariable Long userId,
-        @Valid @RequestBody UserStatusUpdateRequest request
+        @Valid @RequestBody UserStatusUpdateRequest request,
+        HttpServletRequest servletRequest
     ) {
-        return users.updateStatus(currentUser, userId, request);
+        return users.updateStatus(currentUser, userId, request, servletRequest.getRemoteAddr());
     }
 }

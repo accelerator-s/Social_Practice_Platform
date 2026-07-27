@@ -29,4 +29,9 @@ public final class PermissionKeys {
     public static final String ADMIN_ACCESS = "admin:access";
     public static final String ADMIN_MANAGE = "admin:manage";
     public static final String SUPERADMIN_ACCESS = "superadmin:access";
+
+    public static final String OPS_MONITOR = "ops:monitor";
+    public static final String OPS_GOVERN = "ops:govern";
+    public static final String OPS_ALERT_MANAGE = "ops:alert:manage";
+    public static final String OPS_AUDIT_READ = "ops:audit:read";
 }

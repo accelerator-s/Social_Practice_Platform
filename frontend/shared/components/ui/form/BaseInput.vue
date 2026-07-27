@@ -38,24 +38,26 @@ export default {
   width: 100%;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
+  transition: border-color 0.18s, box-shadow 0.18s;
 }
 .base-input:focus {
   outline: none;
   border-color: var(--pencil);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent);
 }
 .base-input::placeholder {
-  font-size: 0.8rem;
-  color: color-mix(in srgb, var(--ink) 45%, transparent);
+  color: var(--ink-secondary);
   opacity: 1;
 }
 .base-input.is-invalid {
   border-color: var(--danger);
 }
 .base-input:disabled {
-  opacity: 0.6;
+  background: var(--placeholder);
+  color: var(--ink-secondary);
   cursor: default;
 }
 </style>

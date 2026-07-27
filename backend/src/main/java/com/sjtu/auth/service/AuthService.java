@@ -100,13 +100,13 @@ public class AuthService {
         User user = users.findByEmailIgnoreCase(email).orElse(null);
         if (user != null) {
             if (user.isEmailVerified() || user.getStatus() == UserStatus.DISABLED) {
-                throw new BusinessException(HttpStatus.CONFLICT, "EMAIL_ALREADY_USED", "\u90ae\u7bb1\u5df2\u88ab\u6ce8\u518c");
+                throw new BusinessException(HttpStatus.CONFLICT, "EMAIL_ALREADY_USED", "邮箱已被注册");
             }
             rateLimits.checkVerificationEmailSendAllowed(ip, email);
             String code = createVerificationCode(email, EmailVerificationCode.PURPOSE_REGISTER, servletRequest);
             sendRegisterVerificationEmail(email, code);
             auditLogger.registerAccepted(email, ip);
-            return RegisterResponse.success(email, emailVerificationProperties.devCodeResponse() ? code : null);
+            return RegisterResponse.success(email);
         }
 
         ensureStudentIdAvailable(studentId, null);
@@ -117,7 +117,7 @@ public class AuthService {
         user.setRole(Role.STUDENT);
         user.setStatus(UserStatus.ACTIVE);
         user.setEmailVerified(false);
-        user.setName(request.name().trim());
+        user.setName(""); // 姓名列非空，注册阶段先留空，资料设置时填写
         user.setStudentId(studentId);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         users.save(user);
@@ -125,7 +125,7 @@ public class AuthService {
         String code = createVerificationCode(email, EmailVerificationCode.PURPOSE_REGISTER, servletRequest);
         sendRegisterVerificationEmail(email, code);
         auditLogger.registerAccepted(email, ip);
-        return RegisterResponse.success(email, emailVerificationProperties.devCodeResponse() ? code : null);
+        return RegisterResponse.success(email);
     }
 
     @Transactional
@@ -227,11 +227,11 @@ public class AuthService {
         }
         if (user.getStatus() == UserStatus.DISABLED) {
             auditLogger.loginFailure(account, ip, "disabled_user");
-            throw new BusinessException(HttpStatus.FORBIDDEN, "USER_DISABLED", "\u8d26\u6237\u5df2\u88ab\u7981\u7528");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "USER_DISABLED", "账户已被禁用");
         }
         if (!user.isEmailVerified()) {
             auditLogger.loginFailure(account, ip, "email_not_verified");
-            throw new BusinessException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", "\u8bf7\u5148\u5b8c\u6210\u90ae\u7bb1\u9a8c\u8bc1");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", "请先完成邮箱验证");
         }
 
         rateLimits.clearLoginFailures(account);
@@ -249,7 +249,7 @@ public class AuthService {
 
     private void ensurePasswordConfirmed(String password, String confirm) {
         if (!password.equals(confirm)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_MISMATCH", "\u4e24\u6b21\u8f93\u5165\u7684\u5bc6\u7801\u4e0d\u4e00\u81f4");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_MISMATCH", "两次输入的密码不一致");
         }
     }
 
@@ -258,7 +258,7 @@ public class AuthService {
         users.findByStudentId(studentId)
             .filter(existing -> currentUser == null || !existing.getId().equals(currentUser.getId()))
             .ifPresent(existing -> {
-                throw new BusinessException(HttpStatus.CONFLICT, "STUDENT_ID_ALREADY_USED", "\u5b66\u53f7\u5df2\u88ab\u6ce8\u518c");
+                throw new BusinessException(HttpStatus.CONFLICT, "STUDENT_ID_ALREADY_USED", "学号已被注册");
             });
     }
 
@@ -305,7 +305,7 @@ public class AuthService {
         try {
             emailSender.sendRegisterVerificationCode(email, code, emailVerificationProperties.codeTtl());
         } catch (EmailSendException e) {
-            throw new BusinessException(HttpStatus.BAD_GATEWAY, "EMAIL_SEND_FAILED", "\u9a8c\u8bc1\u7801\u90ae\u4ef6\u53d1\u9001\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5");
+            throw new BusinessException(HttpStatus.BAD_GATEWAY, "EMAIL_SEND_FAILED", "验证码邮件发送失败，请稍后重试");
         }
     }
 
@@ -313,7 +313,7 @@ public class AuthService {
         try {
             emailSender.sendPasswordResetCode(email, code, emailVerificationProperties.codeTtl());
         } catch (EmailSendException e) {
-            throw new BusinessException(HttpStatus.BAD_GATEWAY, "EMAIL_SEND_FAILED", "\u91cd\u7f6e\u5bc6\u7801\u90ae\u4ef6\u53d1\u9001\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5");
+            throw new BusinessException(HttpStatus.BAD_GATEWAY, "EMAIL_SEND_FAILED", "重置密码邮件发送失败，请稍后重试");
         }
     }
 
@@ -343,7 +343,7 @@ public class AuthService {
     }
 
     private BusinessException invalidEmailDomain() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_EMAIL_DOMAIN", "\u8bf7\u4f7f\u7528\u4e0a\u6d77\u4ea4\u901a\u5927\u5b66\u90ae\u7bb1");
+        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_EMAIL_DOMAIN", "请使用上海交通大学邮箱");
     }
 
     private String normalizeOptional(String value) {
@@ -352,11 +352,11 @@ public class AuthService {
     }
 
     private BusinessException badCredentials() {
-        return new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "\u90ae\u7bb1\u6216\u5bc6\u7801\u9519\u8bef");
+        return new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "邮箱或密码错误");
     }
 
     private BusinessException invalidVerificationCode() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_VERIFICATION_CODE", "\u9a8c\u8bc1\u7801\u9519\u8bef\u6216\u5df2\u8fc7\u671f");
+        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_VERIFICATION_CODE", "验证码错误或已过期");
     }
 
     private String clientIp(HttpServletRequest request) {

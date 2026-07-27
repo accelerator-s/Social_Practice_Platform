@@ -10,6 +10,8 @@ export default {
     common: {
       loading: "加载中…",
       gotIt: "知道了",
+      loadFailed: "加载失败，请稍后重试。",
+      actionFailed: "操作失败，请稍后重试。",
     },
     nav: {
       groups: {
@@ -30,7 +32,7 @@ export default {
     dashboard: {
       caption: "OPS · 运维总览",
       title: "运维总览",
-      note: "以下指标均为模拟数据，仅用于展示运维控制台布局。",
+      note: "关键运行指标每分钟汇总一次，数据可能有约一分钟延迟。",
       metrics: {
         onlineUsers: "在线用户",
         requestsPerMin: "每分钟请求",
@@ -100,7 +102,7 @@ export default {
     governance: {
       caption: "OPS · 行为异常检测",
       title: "行为异常检测",
-      note: "以下被标记项均为模拟数据；处置动作仅在内存生效，刷新后还原。",
+      note: "系统依据登录锁定、提交频率、审核驳回等规则自动标记异常账号与内容，处置结果会记入操作日志。",
       flaggedUsers: "异常用户",
       emptyUsers: "暂无异常用户",
       disposeUser: "处置",
@@ -112,12 +114,12 @@ export default {
       resultTitle: "已处置",
       kindUser: "用户",
       kindContent: "内容",
-      resultBody: "已对该{kind}完成处置（模拟，未真正落库）。",
+      resultBody: "已对该{kind}完成处置。",
     },
     monitoring: {
       caption: "OPS · 流量监控",
       title: "流量监控",
-      note: "以下流量与接口指标均为模拟数据。",
+      note: "按小时聚合的请求量趋势与近 15 分钟的接口延迟指标。",
       trafficTitle: "请求量趋势",
       endpointsTitle: "接口指标",
       colPath: "接口",
@@ -128,7 +130,7 @@ export default {
     alerts: {
       caption: "OPS · 告警中心",
       title: "告警中心",
-      note: "以下告警均为模拟数据；确认/静默仅在内存生效，刷新后还原。",
+      note: "告警由运行指标自动触发；确认与静默会立即保存并记入操作日志。",
       empty: "暂无告警",
       filters: {
         all: "全部",
@@ -149,18 +151,36 @@ export default {
     audit: {
       caption: "OPS · 操作日志",
       title: "操作日志",
-      note: "以下操作流水均为模拟数据。",
+      note: "管理员与超级管理员的关键操作流水。",
       empty: "暂无操作日志",
       colActor: "操作人",
       colAction: "操作",
       colTarget: "对象",
       colTime: "时间",
       colIp: "来源 IP",
+      actions: {
+        userDisable: "禁用用户",
+        userEnable: "启用用户",
+        adminPromote: "任命管理员",
+        adminRevoke: "撤销管理员",
+        projectApprove: "通过项目",
+        projectReject: "驳回项目",
+        outcomeApprove: "通过成果",
+        outcomeReject: "驳回成果",
+        projectOnline: "项目上线",
+        projectOffline: "项目下线",
+        projectMapConfig: "保存地图配置",
+        governanceDisposeUser: "处置异常用户",
+        governanceDisposeContent: "处置异常内容",
+        alertAcknowledge: "确认告警",
+        alertSilence: "静默告警",
+        alertFire: "触发告警",
+      },
     },
     stats: {
       caption: "OPS · 运行统计",
       title: "运行统计",
-      note: "以下站点统计均为模拟数据。",
+      note: "平台累计规模与近月增长趋势。",
       totals: {
         users: "累计用户",
         projects: "累计项目",

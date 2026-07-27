@@ -17,7 +17,7 @@ export default {
   margin: 1.6rem 0;
 }
 .title >>> h3 {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 600;
   font-size: 1.4rem;
   color: var(--pencil);
   margin-bottom: 0.6rem;

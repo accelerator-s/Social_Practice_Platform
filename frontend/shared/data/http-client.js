@@ -1,11 +1,8 @@
-// 数据层共享的后端访问工具：数据源开关、路径拼接、带 cookie 的 fetch。
-// USE_API=true 时各数据模块走这里访问 /api；false 时读本地 seed（离线 demo）。
+// 数据层共享的后端访问工具：路径拼接、带 cookie 的 fetch。
 
 import { setCachedRole } from "./role-cache.js";
 import { preferredLocale } from "../i18n/locale.js";
 import { crossAppUrl } from "../navigation/app-links.js";
-
-export const USE_API = import.meta.env.VITE_USE_API === "true";
 
 const API_BASE = "/api";
 

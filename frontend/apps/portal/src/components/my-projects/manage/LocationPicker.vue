@@ -1,5 +1,5 @@
 <!-- 项目地点选择：高德 JSAPI 搜索 + 点选，回传 centroid[lng,lat] 与全称省份。
-     安全密钥不落前端，加载前把 serviceHost 指向后端 /api/amap 代理，走代理方式。 -->
+     安全密钥不落前端，加载前把 serviceHost 指向后端 /_AMapService 代理，走代理方式。 -->
 <template>
   <div class="picker">
     <div v-if="!hasKey" class="picker__fallback">
@@ -73,7 +73,8 @@ export default {
   },
   methods: {
     async initMap() {
-      window._AMapSecurityConfig = { serviceHost: `${window.location.origin}/api/amap` };
+      // JSAPI 安全模式要求代理以 _AMapService 作为一级路由，否则 SDK 会告警且部分服务不走代理。
+      window._AMapSecurityConfig = { serviceHost: `${window.location.origin}/_AMapService` };
       try {
         const AMap = await AMapLoader.load({
           key: AMAP_KEY,
@@ -125,8 +126,14 @@ export default {
         const comp = status === "complete" && result.regeocode && result.regeocode.addressComponent;
         const province = comp ? comp.province : "";
         const address = status === "complete" ? result.regeocode.formattedAddress : "";
+        // 逆地理返回区县级 adcode，前两位补零得省码、前四位补零得市码。
+        const rawAdcode = comp && comp.adcode ? String(comp.adcode) : "";
+        const adcode = rawAdcode.length === 6 ? Number(rawAdcode.slice(0, 2) + "0000") : null;
+        const cityAdcode = rawAdcode.length === 6 ? Number(rawAdcode.slice(0, 4) + "00") : null;
+        // 直辖市时 comp.city 为空数组，回退用省份名。
+        const city = comp && typeof comp.city === "string" && comp.city ? comp.city : province;
         this.current = { lng, lat, province };
-        this.$emit("change", { centroid: [lng, lat], province, address });
+        this.$emit("change", { centroid: [lng, lat], province, address, adcode, city, cityAdcode });
       });
     },
   },
@@ -140,7 +147,7 @@ export default {
   width: 100%;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   margin-bottom: 0.6rem;
@@ -153,13 +160,16 @@ export default {
   width: 100%;
   height: 18rem;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
+  /* 高德把 amap-container 挂在本元素上，注入的版权/控件是浅底，
+     暗色主题的浅色文字继承进去会看不清，固定为深灰。 */
+  color: #333;
 }
 .picker__fallback {
   padding: 1rem;
   border: 1px dashed var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
   opacity: 0.7;
 }

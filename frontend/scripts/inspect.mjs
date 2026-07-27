@@ -1,6 +1,8 @@
 // 一次性页面巡检脚本（仅本地，临时）：用 Playwright + Chromium 遍历核心路由，
 // 亮/暗双主题各截一张全页图，并程序化检查：横向溢出、主题变量、空元素、对比度。
-// 用法：node scripts/inspect.mjs   产物写入 /tmp 下 inspect-shots/ 与 stdout 的 JSON 汇总。
+// 用法：INSPECT_EMAIL=… INSPECT_PASSWORD=… node scripts/inspect.mjs
+// 凭据可选：未提供时跳过需要登录的路由，公开页照常巡检。
+// 产物写入 /tmp 下 inspect-shots/ 与 stdout 的 JSON 汇总。
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,63 +11,186 @@ const OUT = "/tmp/inspect-shots";
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
+const PORTAL = "http://localhost:5173";
+const AUTH_COOKIE = "social-practice-auth-token";
+const ROLE_COOKIE = "social-practice-role";
+
 // 每条：app 名 + 该路由的访问 URL + 简短说明。
-const ROUTES = [
-  ["portal", "http://localhost:5173/zh", "首页(3D地图)"],
-  ["portal", "http://localhost:5173/zh/projects", "项目库"],
-  ["portal", "http://localhost:5173/zh/projects/yan-an", "项目详情"],
-  ["portal", "http://localhost:5173/zh/projects/yan-an/results", "成果库"],
-  ["portal", "http://localhost:5173/zh/projects/yan-an/apply", "活动报名"],
+// {占位符} 表示详情页 id，登录后从各列表接口解析真实 id 填入，解析不到则跳过该条。
+const RAW_ROUTES = [
+  ["portal", `${PORTAL}/zh`, "首页(3D地图)"],
+  ["portal", `${PORTAL}/zh/projects`, "项目库"],
+  ["portal", `${PORTAL}/zh/projects/{projectId}`, "项目详情"],
+  ["portal", `${PORTAL}/zh/projects/{projectId}/results`, "成果库"],
+  ["portal", `${PORTAL}/zh/projects/{projectId}/apply`, "活动报名"],
   ["unauth", "http://localhost:5174/unauth/zh/login", "登录"],
   ["unauth", "http://localhost:5174/unauth/zh/register", "注册"],
   ["unauth", "http://localhost:5174/unauth/zh/reset", "找回密码"],
-  ["portal", "http://localhost:5173/zh/account", "用户中心"],
-  ["portal", "http://localhost:5173/zh/account/password", "修改密码"],
-  ["portal", "http://localhost:5173/zh/account/edit", "个人信息编辑"],
-  ["portal", "http://localhost:5173/zh/account/avatar", "修改头像"],
-  ["portal", "http://localhost:5173/zh/notifications", "通知中心"],
-  ["portal", "http://localhost:5173/zh/workspace/projects", "我的项目"],
-  ["portal", "http://localhost:5173/zh/workspace/projects/wp-3001", "项目管理(负责人)"],
-  ["portal", "http://localhost:5173/zh/workspace/projects/wp-3002", "项目管理(队员)"],
-  ["portal", "http://localhost:5173/zh/workspace/projects/wp-3001/edit", "四步项目编辑"],
-  ["portal", "http://localhost:5173/zh/results", "公开成果库"],
-  ["portal", "http://localhost:5173/zh/results/yan-an-r1", "公开成果详情"],
-  ["portal", "http://localhost:5173/zh/404", "404"],
+  ["portal", `${PORTAL}/zh/account`, "用户中心"],
+  ["portal", `${PORTAL}/zh/account/password`, "修改密码"],
+  ["portal", `${PORTAL}/zh/account/edit`, "个人信息编辑"],
+  ["portal", `${PORTAL}/zh/account/avatar`, "修改头像"],
+  ["portal", `${PORTAL}/zh/notifications`, "通知中心"],
+  ["portal", `${PORTAL}/zh/workspace/projects`, "我的项目"],
+  ["portal", `${PORTAL}/zh/workspace/projects/{wsProject1}`, "项目管理1"],
+  ["portal", `${PORTAL}/zh/workspace/projects/{wsProject2}`, "项目管理2"],
+  ["portal", `${PORTAL}/zh/workspace/projects/{wsDraft}/edit`, "四步申报编辑"],
+  ["portal", `${PORTAL}/zh/results`, "公开成果库"],
+  ["portal", `${PORTAL}/zh/results/{resultId}`, "公开成果详情"],
+  ["portal", `${PORTAL}/zh/404`, "404"],
   ["admin", "http://localhost:5175/admin/zh", "审核首页"],
   ["admin", "http://localhost:5175/admin/zh/reviews/projects", "项目审核列表"],
-  ["admin", "http://localhost:5175/admin/zh/reviews/projects/pr-7001", "项目审核详情"],
+  ["admin", "http://localhost:5175/admin/zh/reviews/projects/{reviewProjectId}", "项目审核详情"],
   ["admin", "http://localhost:5175/admin/zh/reviews/outcomes", "成果审核列表"],
-  ["admin", "http://localhost:5175/admin/zh/reviews/outcomes/or-8001", "成果审核详情"],
+  ["admin", "http://localhost:5175/admin/zh/reviews/outcomes/{reviewOutcomeId}", "成果审核详情"],
   ["admin", "http://localhost:5175/admin/zh/records", "审核记录"],
   ["admin", "http://localhost:5175/admin/zh/manage/projects", "项目管理"],
   ["admin", "http://localhost:5175/admin/zh/map-config", "首页地图配置"],
   ["superadmin", "http://localhost:5176/superadmin/zh", "运维总览"],
   ["superadmin", "http://localhost:5176/superadmin/zh/users", "用户管理列表"],
-  ["superadmin", "http://localhost:5176/superadmin/zh/users/u-1024", "用户详情"],
+  ["superadmin", "http://localhost:5176/superadmin/zh/users/{userId}", "用户详情"],
   ["superadmin", "http://localhost:5176/superadmin/zh/governance", "行为异常检测"],
   ["superadmin", "http://localhost:5176/superadmin/zh/monitoring", "流量监控"],
   ["superadmin", "http://localhost:5176/superadmin/zh/alerts", "告警中心"],
   ["superadmin", "http://localhost:5176/superadmin/zh/audit", "操作日志"],
   ["superadmin", "http://localhost:5176/superadmin/zh/stats", "运行统计"],
-  ["showcase", "http://localhost:5177/", "组件画廊"],
-  ["showcase", "http://localhost:5177/scenarios", "场景预演"],
   // 英文抽检：确认 en 字典渲染、无缺键回退。
-  ["portal", "http://localhost:5173/en", "首页(EN)"],
-  ["portal", "http://localhost:5173/en/projects", "项目库(EN)"],
-  ["portal", "http://localhost:5173/en/projects/yan-an", "项目详情(EN)"],
-  ["portal", "http://localhost:5173/en/account", "用户中心(EN)"],
+  ["portal", `${PORTAL}/en`, "首页(EN)"],
+  ["portal", `${PORTAL}/en/projects`, "项目库(EN)"],
+  ["portal", `${PORTAL}/en/projects/{projectId}`, "项目详情(EN)"],
+  ["portal", `${PORTAL}/en/account`, "用户中心(EN)"],
   ["unauth", "http://localhost:5174/unauth/en/login", "登录(EN)"],
   ["admin", "http://localhost:5175/admin/en", "审核首页(EN)"],
 ];
 
 const THEMES = ["light", "dark"];
-const VIEWPORT = { width: 1366, height: 900 };
 
 // 可选：只巡检指定应用（逗号分隔），便于聚焦某控制台快速回归，例如
 // INSPECT_APPS=admin,superadmin node scripts/inspect.mjs；缺省则全量。
 const ONLY_APPS = process.env.INSPECT_APPS
   ? new Set(process.env.INSPECT_APPS.split(",").map((s) => s.trim()))
   : null;
+
+// —— 登录态：凭据存在时走真实登录接口拿后端签发的 cookie，不伪造任何 token。 ——
+// 走 portal 的 dev 代理（5173/api），保证 cookie 的 localhost 域与页面一致。
+let authCookies = null;
+let role = null;
+{
+  const email = process.env.INSPECT_EMAIL;
+  const password = process.env.INSPECT_PASSWORD;
+  if (email && password) {
+    const resp = await fetch(`${PORTAL}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account: email, password }),
+    });
+    if (!resp.ok) {
+      console.error(`登录失败(${resp.status})：请确认 INSPECT_EMAIL/INSPECT_PASSWORD 与后端状态。`);
+      process.exit(1);
+    }
+    const rawSetCookies = typeof resp.headers.getSetCookie === "function"
+      ? resp.headers.getSetCookie()
+      : [resp.headers.get("set-cookie")].filter(Boolean);
+    const tokenPair = rawSetCookies
+      .map((c) => c.split(";")[0].trim())
+      .find((c) => c.startsWith(`${AUTH_COOKIE}=`));
+    const token = tokenPair ? tokenPair.slice(AUTH_COOKIE.length + 1) : "";
+    const body = await resp.json();
+    role = body && body.user ? body.user.role : null;
+    if (!token || !role) {
+      console.error("登录响应缺少认证 cookie 或角色信息，无法继续受保护路由巡检。");
+      process.exit(1);
+    }
+    // role cookie 与前端 role-cache 同源：登录后由客户端按返回角色写入。
+    authCookies = [
+      { name: AUTH_COOKIE, value: token, domain: "localhost", path: "/" },
+      { name: ROLE_COOKIE, value: role, domain: "localhost", path: "/" },
+    ];
+    console.log(`已登录巡检账号，角色：${role}`);
+  } else {
+    console.log("未提供 INSPECT_EMAIL/INSPECT_PASSWORD：跳过需登录的路由，仅巡检公开页面。");
+  }
+}
+
+// 该路由需要的最低登录态：superadmin / admin(含超管) / user(任意登录) / null(公开)。
+function requiredRole(app, url) {
+  if (app === "superadmin") return "superadmin";
+  if (app === "admin") return "admin";
+  if (/\/(zh|en)\/(account|notifications|workspace)(\/|$)/.test(url)) return "user";
+  return null;
+}
+
+function roleSatisfies(need) {
+  if (!need) return true;
+  if (!role) return false;
+  if (need === "user") return true;
+  if (need === "admin") return role === "admin" || role === "superadmin";
+  return role === need;
+}
+
+// —— 详情页 id 解析：调对应列表接口取第一条真实数据。 ——
+async function api(pathname) {
+  const headers = authCookies
+    ? { cookie: authCookies.map((c) => `${c.name}=${c.value}`).join("; ") }
+    : {};
+  const resp = await fetch(`${PORTAL}/api${pathname}`, { headers });
+  if (!resp.ok) throw new Error(`${pathname} -> ${resp.status}`);
+  return resp.json();
+}
+
+const ids = {};
+const idErrors = [];
+async function resolveId(key, fn) {
+  try {
+    const value = await fn();
+    if (value != null && value !== "") ids[key] = String(value);
+    else idErrors.push(key);
+  } catch (e) {
+    idErrors.push(`${key}(${String(e.message || e).slice(0, 60)})`);
+  }
+}
+
+await resolveId("projectId", async () => (await api("/locations"))[0]?.id);
+await resolveId("resultId", async () => (await api("/results"))[0]?.id);
+if (roleSatisfies("user")) {
+  await resolveId("wsProject1", async () => (await api("/workspace/projects"))[0]?.id);
+  await resolveId("wsProject2", async () => (await api("/workspace/projects"))[1]?.id);
+  await resolveId("wsDraft", async () => {
+    const list = await api("/workspace/projects");
+    const draft = list.find((p) => p && p.reviewStatus === "draft");
+    return draft ? draft.id : null;
+  });
+}
+if (roleSatisfies("admin")) {
+  await resolveId("reviewProjectId", async () => (await api("/admin/projects/reviews"))[0]?.id);
+  await resolveId("reviewOutcomeId", async () => (await api("/admin/outcomes/reviews"))[0]?.id);
+}
+if (roleSatisfies("superadmin")) {
+  await resolveId("userId", async () => (await api("/superadmin/users?page=0&size=1")).items?.[0]?.id);
+}
+
+// 组装最终路由：登录态不满足或 id 未解析到的条目跳过，并各打一行说明。
+const ROUTES = [];
+for (const [app, rawUrl, label] of RAW_ROUTES) {
+  if (ONLY_APPS && !ONLY_APPS.has(app)) continue;
+  const need = requiredRole(app, rawUrl);
+  if (!roleSatisfies(need)) {
+    console.log(`跳过(需 ${need} 登录态): ${app} / ${label}`);
+    continue;
+  }
+  let unresolved = null;
+  const url = rawUrl.replace(/\{(\w+)\}/g, (_, key) => {
+    if (ids[key]) return encodeURIComponent(ids[key]);
+    unresolved = key;
+    return "";
+  });
+  if (unresolved) {
+    console.log(`跳过(未解析到真实 id ${unresolved}): ${app} / ${label}`);
+    continue;
+  }
+  ROUTES.push([app, url, label]);
+}
+if (idErrors.length) console.log("id 解析失败项:", idErrors.join(", "));
 
 // 页面内诊断：返回排版/主题/元素完整性相关的可量化信号。
 function diagnose() {
@@ -81,12 +206,20 @@ function diagnose() {
   const horizontalOverflow = Math.max(0, document.body.scrollWidth - window.innerWidth);
 
   // 2) 溢出元素：右边界超出视口的可见元素（排查贴边/超宽卡片）。
+  //    宽表等内容若被 overflow-x 滚动容器裁剪，属于有意的横向滚动区，不算溢出。
   const overflowers = [];
   const vw = window.innerWidth;
+  const inScrollRegion = (el) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const ox = getComputedStyle(p).overflowX;
+      if ((ox === "auto" || ox === "scroll") && p.getBoundingClientRect().right <= vw + 2) return true;
+    }
+    return false;
+  };
   document.querySelectorAll("body *").forEach((el) => {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return;
-    if (r.right > vw + 2) {
+    if (r.right > vw + 2 && !inScrollRegion(el)) {
       overflowers.push({
         tag: el.tagName.toLowerCase(),
         cls: (el.className || "").toString().slice(0, 40),
@@ -273,12 +406,9 @@ for (const device of DEVICES) {
         localStorage.setItem("theme", t);
       } catch (e) {}
     }, theme);
-    // 登录态与角色改用 cookie（按主机名共享、跨端口），种 mock token + superadmin 角色，
-    // 使受 requiresAuth / roles 守卫的 admin、superadmin 页面直接渲染而非被拦截。
-    await ctx.addCookies([
-      { name: "social-practice-auth-token", value: "mock-token", domain: "localhost", path: "/" },
-      { name: "social-practice-role", value: "superadmin", domain: "localhost", path: "/" },
-    ]);
+    // 种真实登录换来的 cookie（按主机名共享、跨端口），让受 requiresAuth / roles
+    // 守卫的页面以真实会话渲染；未登录时不种任何 cookie。
+    if (authCookies) await ctx.addCookies(authCookies);
 
     const page = await ctx.newPage();
     const pageErrors = [];
@@ -286,14 +416,13 @@ for (const device of DEVICES) {
     page.on("console", (m) => { if (m.type() === "error") pageErrors.push("console:" + m.text().slice(0, 160)); });
 
     for (const [app, url, label] of ROUTES) {
-      if (ONLY_APPS && !ONLY_APPS.has(app)) continue;
       const entry = { app, label, url, theme, device: device.name, ok: true, errors: [] };
       try {
         // 仅 portal 需等网络空闲（3D 地图异步加载 GeoJSON/纹理）；其余应用在 dev 下有 HMR
         // 常驻 WebSocket，networkidle 永不触发会白等到超时，改用 domcontentloaded + 固定 settle。
         const waitMode = app === "portal" ? "networkidle" : "domcontentloaded";
         await page.goto(url, { waitUntil: waitMode, timeout: 20000 });
-        await page.waitForTimeout(900); // 等异步 mock 数据(delay 200-500ms)与过渡完成。
+        await page.waitForTimeout(900); // 等接口数据渲染与过渡动画完成。
         const diag = await page.evaluate(diagnose);
         Object.assign(entry, diag);
         // 控制台壳把主内容放进内部滚动容器（overflow 隐藏），整页截图默认只到首屏；
@@ -329,7 +458,7 @@ await browser.close();
 fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
 
 // 控制台精简汇总：只打印有问题的项。404/dep 噪声已在上面过滤。
-console.log("\n===== 巡检汇总（仅列出异常项；404/依赖预构建噪声已过滤） =====");
+console.log("\n===== 巡检汇总 =====");
 for (const e of report) {
   const flags = [];
   if (!e.ok) flags.push("加载失败");

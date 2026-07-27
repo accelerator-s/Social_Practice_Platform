@@ -27,7 +27,6 @@ export default {
   content: "";
   width: 3rem;
   height: 1px;
-  background: currentColor;
-  opacity: 0.4;
+  background: var(--border);
 }
 </style>

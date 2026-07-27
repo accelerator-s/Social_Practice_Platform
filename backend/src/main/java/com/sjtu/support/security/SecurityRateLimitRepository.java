@@ -2,6 +2,7 @@ package com.sjtu.support.security;
 
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -12,6 +13,10 @@ import org.springframework.data.repository.query.Param;
 public interface SecurityRateLimitRepository extends JpaRepository<SecurityRateLimit, Long> {
 
     Optional<SecurityRateLimit> findByRateKey(String rateKey);
+
+    List<SecurityRateLimit> findByRateKeyStartingWithAndLockedUntilAfter(String prefix, Instant now);
+
+    long countByRateKeyStartingWithAndLockedUntilAfter(String prefix, Instant now);
 
     void deleteByRateKey(String rateKey);
 

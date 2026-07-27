@@ -66,9 +66,20 @@ app:
   amap:
     security-code: ${APP_AMAP_SECURITY_CODE:}
     rest-host: ${APP_AMAP_REST_HOST:https://restapi.amap.com}
+    style-host: ${APP_AMAP_STYLE_HOST:https://webapi.amap.com}
+    vector-host: ${APP_AMAP_VECTOR_HOST:https://fmap01.amap.com}
+  ops:
+    scheduling:
+      enabled: ${APP_OPS_SCHEDULING_ENABLED:true}
+    alert-window: ${APP_OPS_ALERT_WINDOW:PT5M}
+    error-rate-threshold: ${APP_OPS_ERROR_RATE_THRESHOLD:5.0}
+    p95-threshold: ${APP_OPS_P95_THRESHOLD:800}
+    p95-min-requests: ${APP_OPS_P95_MIN_REQUESTS:30}
+    login-lock-threshold: ${APP_OPS_LOGIN_LOCK_THRESHOLD:3}
+    refire-window: ${APP_OPS_REFIRE_WINDOW:PT30M}
+    metrics-retention: ${APP_OPS_METRICS_RETENTION:PT168H}
   bootstrap:
-    enabled: ${APP_BOOTSTRAP_ENABLED:false}
-    # 显式开启后，空库首次启动自动创建超级管理员。账号固定为 admin，登录不加 @sjtu.edu.cn 后缀。
+    # 空库首次启动自动创建超级管理员。账号固定为 admin，登录不加 @sjtu.edu.cn 后缀。
     email: admin
     password: ${APP_BOOTSTRAP_PASSWORD:}
     name: 平台管理员
@@ -76,9 +87,7 @@ app:
   email:
     verification:
       code-ttl: ${APP_EMAIL_VERIFICATION_CODE_TTL:PT15M}
-      dev-code-response: ${APP_EMAIL_DEV_CODE_RESPONSE:false}
     smtp:
-      enabled: ${APP_EMAIL_SMTP_ENABLED:false}
       # 发件人固定用登录 SMTP 的账号，多数邮件服务商也要求两者一致。
       from: ${MAIL_USERNAME:}
   security:

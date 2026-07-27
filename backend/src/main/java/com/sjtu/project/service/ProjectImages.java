@@ -43,6 +43,6 @@ public class ProjectImages {
     private String label(Map<?, ?> block, int index) {
         Object heading = block.get("heading");
         if (heading != null && !String.valueOf(heading).isBlank()) return String.valueOf(heading);
-        return "\u56fe\u7247 " + index;
+        return "图片 " + index;
     }
 }

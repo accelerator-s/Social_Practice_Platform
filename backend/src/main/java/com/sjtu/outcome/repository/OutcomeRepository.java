@@ -3,6 +3,7 @@ package com.sjtu.outcome.repository;
 import com.sjtu.outcome.domain.Outcome;
 import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +36,24 @@ public interface OutcomeRepository extends JpaRepository<Outcome, Long> {
     Optional<Outcome> findByIdForUpdate(@Param("id") Long id);
 
     List<Outcome> findAllByOrderBySubmittedAtDesc();
+
+    List<Outcome> findByReviewStatus(OutcomeReviewStatus reviewStatus);
+
+    List<Outcome> findBySubmittedAtAfter(Instant cutoff);
+
+    // 治理扫描用：统计窗口期内被驳回次数达到阈值的提交人。
+    @Query("""
+        select o.submitterId, count(o)
+        from Outcome o
+        where o.reviewStatus = :status and o.reviewedAt >= :cutoff
+        group by o.submitterId
+        having count(o) >= :minCount
+        """)
+    List<Object[]> countGroupedBySubmitterSince(
+        @Param("status") OutcomeReviewStatus status,
+        @Param("cutoff") Instant cutoff,
+        @Param("minCount") long minCount
+    );
 
     long countByReviewStatus(OutcomeReviewStatus reviewStatus);
 

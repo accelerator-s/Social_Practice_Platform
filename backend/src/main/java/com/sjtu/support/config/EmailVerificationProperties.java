@@ -5,8 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "app.email.verification")
 public record EmailVerificationProperties(
-    Duration codeTtl,
-    boolean devCodeResponse
+    Duration codeTtl
 ) {
     private static final Duration MIN_CODE_TTL = Duration.ofMinutes(1);
     private static final Duration MAX_CODE_TTL = Duration.ofMinutes(30);

@@ -1,131 +1,81 @@
-// Superadmin data access. Operational dashboards remain seed-backed; user and
-// administrator management use real APIs when VITE_USE_API=true.
+// 超级管理员数据层：用户/管理员管理与运维台（概览、治理、监控、告警、审计、统计），
+// 全部走后端 /api/superadmin/**。
 
-import seed from "./seed/superadmin.json";
-import { USE_API, apiPath, http } from "./http-client.js";
-
-function delay(ms = 400) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function clone(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-
-let mockUsers = clone(seed.users);
+import { apiPath, http } from "./http-client.js";
 
 export async function fetchOverview() {
-  await delay(200);
-  return clone(seed.overview);
+  return http(apiPath("/superadmin/overview"));
 }
 
 export async function fetchUsers({ query = "", role = "", status = "", page = 0, size = 20 } = {}) {
-  if (USE_API) {
-    const params = new URLSearchParams({ page: String(page), size: String(size) });
-    if (query) params.set("query", query);
-    if (role) params.set("role", role);
-    if (status) params.set("status", status);
-    return http(apiPath(`/superadmin/users?${params.toString()}`));
-  }
-
-  await delay();
-  const needle = query.trim().toLowerCase();
-  const filtered = mockUsers.filter((user) => {
-    const matchesQuery = !needle || [user.name, user.email, user.studentId]
-      .some((value) => String(value || "").toLowerCase().includes(needle));
-    return matchesQuery && (!role || user.role === role) && (!status || user.status === status);
-  });
-  const start = page * size;
-  return {
-    items: clone(filtered.slice(start, start + size)),
-    totalElements: filtered.length,
-    page,
-    size,
-    totalPages: Math.ceil(filtered.length / size),
-  };
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  if (query) params.set("query", query);
+  if (role) params.set("role", role);
+  if (status) params.set("status", status);
+  return http(apiPath(`/superadmin/users?${params.toString()}`));
 }
 
 export async function fetchUser(id) {
-  if (USE_API) {
-    try {
-      return await http(apiPath(`/superadmin/users/${encodeURIComponent(id)}`));
-    } catch (error) {
-      if (error.status === 404) return null;
-      throw error;
-    }
+  try {
+    return await http(apiPath(`/superadmin/users/${encodeURIComponent(id)}`));
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
   }
-  await delay();
-  const found = mockUsers.find((user) => String(user.id) === String(id));
-  return found ? clone(found) : null;
 }
 
 export async function updateUserStatus(id, status, reason = "") {
-  if (USE_API) {
-    return http(apiPath(`/superadmin/users/${encodeURIComponent(id)}/status`), {
-      method: "PUT",
-      body: JSON.stringify({ status, reason: reason || null }),
-    });
-  }
-  await delay(200);
-  const user = mockUsers.find((item) => String(item.id) === String(id));
-  if (!user) throw new Error("User not found");
-  user.status = status;
-  user.statusReason = status === "disabled" ? reason : null;
-  return clone(user);
+  return http(apiPath(`/superadmin/users/${encodeURIComponent(id)}/status`), {
+    method: "PUT",
+    body: JSON.stringify({ status, reason: reason || null }),
+  });
 }
 
 export async function fetchAdmins() {
-  if (USE_API) return http(apiPath("/superadmin/admins"));
-  await delay();
-  return clone(mockUsers.filter((user) => user.role === "admin"));
+  return http(apiPath("/superadmin/admins"));
 }
 
 export async function promoteAdmin(userId) {
-  if (USE_API) {
-    return http(apiPath("/superadmin/admins"), {
-      method: "POST",
-      body: JSON.stringify({ userId }),
-    });
-  }
-  await delay(200);
-  const user = mockUsers.find((item) => String(item.id) === String(userId));
-  if (!user) throw new Error("User not found");
-  user.role = "admin";
-  return clone(user);
+  return http(apiPath("/superadmin/admins"), {
+    method: "POST",
+    body: JSON.stringify({ userId }),
+  });
 }
 
 export async function revokeAdmin(userId) {
-  if (USE_API) {
-    return http(apiPath(`/superadmin/admins/${encodeURIComponent(userId)}`), { method: "DELETE" });
-  }
-  await delay(200);
-  const user = mockUsers.find((item) => String(item.id) === String(userId));
-  if (!user) throw new Error("User not found");
-  user.role = "student";
-  return clone(user);
+  return http(apiPath(`/superadmin/admins/${encodeURIComponent(userId)}`), { method: "DELETE" });
 }
 
 export async function fetchGovernance() {
-  await delay();
-  return clone(seed.governance);
+  return http(apiPath("/superadmin/governance"));
+}
+
+export async function disposeGovernanceFlag(flagId) {
+  return http(apiPath(`/superadmin/governance/flags/${encodeURIComponent(flagId)}/dispose`), {
+    method: "PUT",
+  });
 }
 
 export async function fetchMonitoring() {
-  await delay();
-  return clone(seed.monitoring);
+  return http(apiPath("/superadmin/monitoring"));
 }
 
 export async function fetchAlerts() {
-  await delay();
-  return clone(seed.alerts);
+  return http(apiPath("/superadmin/alerts"));
 }
 
-export async function fetchAuditLogs() {
-  await delay();
-  return clone(seed.audit);
+export async function updateAlertStatus(alertId, status) {
+  return http(apiPath(`/superadmin/alerts/${encodeURIComponent(alertId)}/status`), {
+    method: "PUT",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function fetchAuditLogs({ page = 0, size = 50 } = {}) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  return http(apiPath(`/superadmin/audit-logs?${params.toString()}`));
 }
 
 export async function fetchRunStats() {
-  await delay();
-  return clone(seed.stats);
+  return http(apiPath("/superadmin/stats"));
 }

@@ -3,6 +3,7 @@
     <BaseFormItem
       v-for="f in activity.registerFields"
       :key="f.key"
+      stacked
       class="activity-form__field"
       :class="{ 'is-textarea': f.type === 'textarea' }"
       :label="f.label"
@@ -143,9 +144,6 @@ export default {
 .activity-form >>> .base-textarea {
   min-height: 9.4rem;
 }
-.activity-form >>> .base-form-item__error {
-  grid-column: 2;
-}
 .activity-form >>> .base-btn {
   width: 100%;
   margin-top: 0.35rem;
@@ -162,7 +160,7 @@ export default {
   color: var(--ok);
 }
 .status.err {
-  color: var(--pencil);
+  color: var(--danger);
 }
 @media (max-width: 48rem) {
   .activity-form >>> .base-form-item {
@@ -170,9 +168,6 @@ export default {
   }
   .activity-form >>> .base-form-item.is-textarea .base-form-item__label {
     padding-top: 0;
-  }
-  .activity-form >>> .base-form-item__error {
-    grid-column: 1;
   }
 }
 </style>

@@ -41,26 +41,26 @@ public class RateLimitService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
     public void checkRegisterAllowed(String ip, String email) {
-        hitOrThrow("register:ip:" + normalizeIp(ip), registerLimits.ip(), "REGISTER_RATE_LIMITED", "\u6ce8\u518c\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "ip");
-        hitOrThrow("register:email:" + normalize(email), registerLimits.email(), "REGISTER_RATE_LIMITED", "\u6ce8\u518c\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "email");
+        hitOrThrow("register:ip:" + normalizeIp(ip), registerLimits.ip(), "REGISTER_RATE_LIMITED", "注册请求过于频繁，请稍后再试", ip, "ip");
+        hitOrThrow("register:email:" + normalize(email), registerLimits.email(), "REGISTER_RATE_LIMITED", "注册请求过于频繁，请稍后再试", ip, "email");
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
     public void checkVerificationEmailSendAllowed(String ip, String email) {
-        hitOrThrow("email-send:ip:" + normalizeIp(ip), emailVerificationLimits.sendIp(), "EMAIL_VERIFICATION_RATE_LIMITED", "\u9a8c\u8bc1\u7801\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "ip");
-        hitOrThrow("email-send:email:" + normalize(email), emailVerificationLimits.sendEmail(), "EMAIL_VERIFICATION_RATE_LIMITED", "\u9a8c\u8bc1\u7801\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "email");
+        hitOrThrow("email-send:ip:" + normalizeIp(ip), emailVerificationLimits.sendIp(), "EMAIL_VERIFICATION_RATE_LIMITED", "验证码请求过于频繁，请稍后再试", ip, "ip");
+        hitOrThrow("email-send:email:" + normalize(email), emailVerificationLimits.sendEmail(), "EMAIL_VERIFICATION_RATE_LIMITED", "验证码请求过于频繁，请稍后再试", ip, "email");
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
     public void checkVerificationAttemptAllowed(String ip, String email) {
-        hitOrThrow("email-verify:ip:" + normalizeIp(ip), emailVerificationLimits.verifyIp(), "EMAIL_VERIFICATION_RATE_LIMITED", "\u9a8c\u8bc1\u7801\u5c1d\u8bd5\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "ip");
-        hitOrThrow("email-verify:email:" + normalize(email), emailVerificationLimits.verifyEmail(), "EMAIL_VERIFICATION_RATE_LIMITED", "\u9a8c\u8bc1\u7801\u5c1d\u8bd5\u8fc7\u4e8e\u9891\u7e41\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", ip, "email");
+        hitOrThrow("email-verify:ip:" + normalizeIp(ip), emailVerificationLimits.verifyIp(), "EMAIL_VERIFICATION_RATE_LIMITED", "验证码尝试过于频繁，请稍后再试", ip, "ip");
+        hitOrThrow("email-verify:email:" + normalize(email), emailVerificationLimits.verifyEmail(), "EMAIL_VERIFICATION_RATE_LIMITED", "验证码尝试过于频繁，请稍后再试", ip, "email");
     }
 
     @Transactional(readOnly = true)
     public void checkLoginAllowed(String ip, String account) {
-        ensureNotLocked("login:ip:" + normalizeIp(ip), "LOGIN_RATE_LIMITED", "\u767b\u5f55\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
-        ensureNotLocked("login:email:" + normalize(account), "LOGIN_RATE_LIMITED", "\u767b\u5f55\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
+        ensureNotLocked("login:ip:" + normalizeIp(ip), "LOGIN_RATE_LIMITED", "登录失败次数过多，请稍后再试");
+        ensureNotLocked("login:email:" + normalize(account), "LOGIN_RATE_LIMITED", "登录失败次数过多，请稍后再试");
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -76,8 +76,8 @@ public class RateLimitService {
 
     @Transactional(readOnly = true)
     public void checkPasswordChangeAllowed(String ip, Long userId) {
-        ensureNotLocked("password-change:ip:" + normalizeIp(ip), "PASSWORD_CHANGE_RATE_LIMITED", "\u5bc6\u7801\u6821\u9a8c\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
-        ensureNotLocked("password-change:user:" + userId, "PASSWORD_CHANGE_RATE_LIMITED", "\u5bc6\u7801\u6821\u9a8c\u5931\u8d25\u6b21\u6570\u8fc7\u591a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
+        ensureNotLocked("password-change:ip:" + normalizeIp(ip), "PASSWORD_CHANGE_RATE_LIMITED", "密码校验失败次数过多，请稍后再试");
+        ensureNotLocked("password-change:user:" + userId, "PASSWORD_CHANGE_RATE_LIMITED", "密码校验失败次数过多，请稍后再试");
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

@@ -88,24 +88,46 @@ class AccountProfileIntegrationTest {
 
         HttpResponse<String> updated = putJson("/api/account/profile", cookie, Map.of(
             "phone", " 13800001111 ",
-            "college", "\u8f6f\u4ef6\u5b66\u9662",
-            "grade", "\u5927\u4e09",
-            "bio", "\u70ed\u7231\u5b9e\u8df5\u3002"
+            "college", "软件学院",
+            "grade", "大三",
+            "bio", "热爱实践。"
         ));
         assertThat(updated.statusCode()).isEqualTo(200);
         JsonNode body = json(updated);
         assertThat(body.get("phone").asText()).isEqualTo("13800001111");
-        assertThat(body.get("college").asText()).isEqualTo("\u8f6f\u4ef6\u5b66\u9662");
-        assertThat(body.get("grade").asText()).isEqualTo("\u5927\u4e09");
-        assertThat(body.get("bio").asText()).isEqualTo("\u70ed\u7231\u5b9e\u8df5\u3002");
+        assertThat(body.get("college").asText()).isEqualTo("软件学院");
+        assertThat(body.get("grade").asText()).isEqualTo("大三");
+        assertThat(body.get("bio").asText()).isEqualTo("热爱实践。");
 
         JsonNode me = json(get("/api/account/me", cookie));
         assertThat(me.get("phone").asText()).isEqualTo("13800001111");
-        assertThat(me.get("college").asText()).isEqualTo("\u8f6f\u4ef6\u5b66\u9662");
+        assertThat(me.get("college").asText()).isEqualTo("软件学院");
 
         // 空串归 null。
         HttpResponse<String> cleared = putJson("/api/account/profile", cookie, Map.of("phone", "  "));
         assertThat(json(cleared).get("phone").isNull()).isTrue();
+    }
+
+    @Test
+    void nameCanBeUpdatedViaFieldEndpointAndRejectsBlank() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        String cookie = loginCookie("student@sjtu.edu.cn");
+
+        HttpResponse<String> updated = patchJson("/api/account/profile/name", cookie, Map.of("value", " 张三 "));
+        assertThat(updated.statusCode()).isEqualTo(200);
+        assertThat(json(updated).get("name").asText()).isEqualTo("张三");
+        assertThat(json(get("/api/account/me", cookie)).get("name").asText()).isEqualTo("张三");
+
+        HttpResponse<String> blank = patchJson("/api/account/profile/name", cookie, Map.of("value", "  "));
+        assertThat(blank.statusCode()).isEqualTo(400);
+        assertThat(json(blank).get("error").asText()).isEqualTo("NAME_REQUIRED");
+
+        HttpResponse<String> tooLong = patchJson("/api/account/profile/name", cookie, Map.of("value", "名".repeat(81)));
+        assertThat(tooLong.statusCode()).isEqualTo(400);
+        assertThat(json(tooLong).get("error").asText()).isEqualTo("INVALID_PROFILE");
+        assertThat(json(get("/api/account/me", cookie)).get("name").asText()).isEqualTo("张三");
+
+        assertThat(patchJson("/api/account/profile/name", null, Map.of("value", "匿名")).statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -227,7 +249,7 @@ class AccountProfileIntegrationTest {
 
         accountService.completeSetup(
             setupCode,
-            new AccountSetupRequest("  ", "13800000000", "软件学院", "大三", "简介"),
+            new AccountSetupRequest("同学", "  ", "13800000000", "软件学院", "大三", "简介"),
             null,
             request
         );
@@ -242,9 +264,9 @@ class AccountProfileIntegrationTest {
         String studentCookie = loginCookie("student@sjtu.edu.cn");
         assertThat(putJson("/api/account/profile", studentCookie, Map.of(
             "phone", "13911112222",
-            "college", "\u7535\u9662",
-            "grade", "\u5927\u4e8c",
-            "bio", "\u9690\u79c1\u7b80\u4ecb"
+            "college", "电院",
+            "grade", "大二",
+            "bio", "隐私简介"
         )).statusCode()).isEqualTo(200);
 
         createUser("root@sjtu.edu.cn", Role.SUPERADMIN);
@@ -303,7 +325,7 @@ class AccountProfileIntegrationTest {
 
     private User createUser(String email, Role role) {
         User user = new User();
-        user.setName("\u540c\u5b66");
+        user.setName("同学");
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(PASSWORD));
         user.setRole(role);
@@ -343,6 +365,14 @@ class AccountProfileIntegrationTest {
         HttpRequest.Builder builder = request(path)
             .header(HttpHeaders.CONTENT_TYPE, "application/json")
             .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> patchJson(String path, String cookie, Object payload) throws Exception {
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, "application/json")
+            .method("PATCH", HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)));
         if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }

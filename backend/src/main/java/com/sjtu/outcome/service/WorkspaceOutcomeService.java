@@ -70,10 +70,10 @@ public class WorkspaceOutcomeService {
                 currentUser.id()
             )
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "OUTCOME_NOT_FOUND",
-                "\u6210\u679c\u4e0d\u5b58\u5728"));
+                "成果不存在"));
         if (outcome.getReviewStatus() != OutcomeReviewStatus.REJECTED) {
             throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_NOT_RESUBMITTABLE",
-                "\u4ec5\u88ab\u9a73\u56de\u7684\u6210\u679c\u53ef\u91cd\u65b0\u63d0\u4ea4");
+                "仅被驳回的成果可重新提交");
         }
         apply(outcome, request);
         outcome.setReviewStatus(OutcomeReviewStatus.PENDING);
@@ -85,7 +85,9 @@ public class WorkspaceOutcomeService {
     }
 
     private Project requireParticipant(AuthenticatedUser currentUser, Long projectId) {
-        return access.requireParticipant(projectId, currentUser.id());
+        Project project = access.requireParticipant(projectId, currentUser.id());
+        access.requireApproved(project);
+        return project;
     }
 
     private void apply(Outcome outcome, OutcomeSubmitRequest request) {
@@ -96,15 +98,15 @@ public class WorkspaceOutcomeService {
         OutcomeType type = OutcomeType.fromApi(request.type());
         if (type == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_OUTCOME_TYPE",
-                "\u65e0\u6548\u7684\u6210\u679c\u7c7b\u578b");
+                "无效的成果类型");
         }
         if (title.length() > 120 || url.length() > 500 || cover.length() > 500 || description.length() > 2000) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_OUTCOME",
-                "\u6210\u679c\u4fe1\u606f\u8fc7\u957f");
+                "成果信息过长");
         }
         if (!SAFE_URL.matcher(url).matches() || (!cover.isEmpty() && !SAFE_URL.matcher(cover).matches())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_URL",
-                "\u94fe\u63a5\u683c\u5f0f\u4e0d\u5408\u6cd5");
+                "链接格式不合法");
         }
         outcome.setTitle(title);
         outcome.setType(type);

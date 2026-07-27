@@ -1,5 +1,4 @@
-<!-- 流量监控：请求量趋势 + 接口指标。
-     数据读本地 seed，仅用于展示运维控制台布局。 -->
+<!-- 流量监控：请求量趋势 + 接口指标。 -->
 <template>
   <div class="mon__main">
     <HeadingSeparator :caption="$t('superadmin.monitoring.caption')" />
@@ -7,6 +6,7 @@
     <p class="mon__note">{{ $t("superadmin.monitoring.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
+    <p v-else-if="loadFailed" class="mon__note">{{ $t("superadmin.common.loadFailed") }}</p>
 
     <template v-else>
       <section class="mon__section">
@@ -42,7 +42,7 @@ export default {
   name: "TrafficMonitoring",
   components: { HeadingSeparator, BaseLoading, SuperadminTable },
   data() {
-    return { traffic: [], endpoints: [], loading: true };
+    return { traffic: [], endpoints: [], loading: true, loadFailed: false };
   },
   computed: {
     columns() {
@@ -63,10 +63,16 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      const m = await fetchMonitoring();
-      this.traffic = m.traffic;
-      this.endpoints = m.endpoints;
-      this.loading = false;
+      this.loadFailed = false;
+      try {
+        const m = await fetchMonitoring();
+        this.traffic = m.traffic;
+        this.endpoints = m.endpoints;
+      } catch (e) {
+        this.loadFailed = true;
+      } finally {
+        this.loading = false;
+      }
     },
     barWidth(requests) {
       return `${Math.round((requests / this.peak) * 100)}%`;
@@ -82,7 +88,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .mon__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
@@ -120,7 +126,7 @@ export default {
   flex: 1;
   height: 0.7rem;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--border) 45%, transparent);
+  background: var(--placeholder);
   overflow: hidden;
 }
 .mon__bar-fill {

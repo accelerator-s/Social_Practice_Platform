@@ -157,7 +157,7 @@ export default {
   flex: 1;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
 }
@@ -201,9 +201,9 @@ export default {
   gap: 0.8rem;
   flex-wrap: wrap;
   padding: 0.8rem 1rem;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 .members__id {
   display: flex;

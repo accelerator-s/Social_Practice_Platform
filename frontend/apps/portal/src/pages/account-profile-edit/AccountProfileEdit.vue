@@ -1,9 +1,9 @@
 <template>
   <div class="profile-edit">
     <main class="profile-edit__main">
-      <button class="profile-edit__back" type="button" @click="goLogin">
+      <BaseBackLink class="profile-edit__back" @click="goLogin">
         {{ $t("portal.accountProfileEdit.back") }}
-      </button>
+      </BaseBackLink>
 
       <div class="profile-edit__stage">
         <header class="profile-edit__header">
@@ -15,10 +15,6 @@
         <BaseCard v-else-if="user" as="section" class="profile-edit__card" pad="lg" radius="8px">
           <dl class="profile-edit__locked">
             <div>
-              <dt>{{ $t("portal.accountProfileEdit.name") }}</dt>
-              <dd>{{ user.name }}</dd>
-            </div>
-            <div>
               <dt>{{ $t("portal.accountProfileEdit.email") }}</dt>
               <dd>{{ user.email }}</dd>
             </div>
@@ -26,6 +22,9 @@
           <p class="profile-edit__locked-hint">{{ $t("portal.accountProfileEdit.setupHint") }}</p>
 
           <BaseForm ref="form" :model="form" :rules="rules" @submit="onSubmit">
+            <BaseFormItem :label="$t('portal.accountProfileEdit.name')" name="name" required for-id="profile-name">
+              <BaseInput id="profile-name" v-model="form.name" :invalid="invalid('name')" />
+            </BaseFormItem>
             <BaseFormItem :label="$t('portal.accountProfileEdit.studentId')" name="studentId" for-id="profile-student-id">
               <BaseInput id="profile-student-id" v-model="form.studentId" :invalid="invalid('studentId')" />
             </BaseFormItem>
@@ -65,6 +64,7 @@
 <script>
 import { fetchProfileSetup, completeProfileSetup } from "@shared/data/account.js";
 import { goToAppRoute } from "@shared/navigation/app-links.js";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseForm from "@shared/components/ui/form/BaseForm.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
@@ -72,11 +72,12 @@ import BaseInput from "@shared/components/ui/form/BaseInput.vue";
 import BaseTextarea from "@shared/components/ui/form/BaseTextarea.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
-import { maxLen } from "@shared/components/ui/form/validators.js";
+import { required, maxLen } from "@shared/components/ui/form/validators.js";
 
 export default {
   name: "AccountProfileEdit",
   components: {
+    BaseBackLink,
     BaseCard,
     BaseForm,
     BaseFormItem,
@@ -92,8 +93,9 @@ export default {
       submitting: false,
       setupCode: "",
       avatar: null,
-      form: { studentId: "", phone: "", college: "", grade: "", bio: "" },
+      form: { name: "", studentId: "", phone: "", college: "", grade: "", bio: "" },
       rules: {
+        name: [required(), maxLen(80, this.$t("portal.accountProfileEdit.tooLong"))],
         studentId: [maxLen(32, this.$t("portal.accountProfileEdit.tooLong"))],
         phone: [maxLen(32, this.$t("portal.accountProfileEdit.tooLong"))],
         college: [maxLen(120, this.$t("portal.accountProfileEdit.tooLong"))],
@@ -110,6 +112,7 @@ export default {
     if (this.setupCode) history.replaceState(null, "", window.location.pathname + window.location.search);
     try {
       this.user = await fetchProfileSetup(this.setupCode);
+      this.form.name = this.user.name || "";
     } catch (e) {
       this.error = e.message || this.$t("portal.accountProfileEdit.invalidSetup");
     } finally {
@@ -166,21 +169,8 @@ export default {
   padding: 4.8rem 2rem 4rem;
 }
 .profile-edit__back {
-  display: inline-block;
   margin-left: 0.1rem;
   margin-bottom: 1rem;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.08rem;
-  line-height: 1.4;
-  opacity: 0.72;
-  cursor: pointer;
-}
-.profile-edit__back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .profile-edit__stage {
   width: min(100%, 34rem);
@@ -194,7 +184,7 @@ export default {
   text-align: center;
 }
 .profile-edit__heading {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.65rem, 3vw, 2.15rem);
   line-height: 1.15;
   color: var(--ink);

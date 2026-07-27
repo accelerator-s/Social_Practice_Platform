@@ -6,7 +6,6 @@
 - **unauth** — 独立账号入口包：登录、注册、找回密码，部署在 `/unauth/` 前缀下。
 - **admin** — 面向普通管理员：审核首页、项目审核、成果审核、审核记录、项目管理、首页地图配置，部署在 `/admin/` 前缀下。
 - **superadmin** — 面向超级管理员的独立运维控制台：运维总览、用户管理、行为异常检测、流量监控、告警中心、操作日志、运行统计，部署在 `/superadmin/` 前缀下。
-- **showcase** — 仅本地开发使用：组件画廊与各角色/状态的总览，含一处身份/角色调节以验证控制台门禁，不参与正式构建。
 
 管理端分两层：普通管理员（角色 `admin`）只进 admin；超级管理员（角色 `superadmin`）在 admin 之外还能进 superadmin，并可在两个控制台之间切换。两个控制台改用「顶栏 + 左侧分组选项卡」的壳布局，角色门禁只做前端体验层，真正强制在后端。
 
@@ -43,25 +42,11 @@ npm run dev:portal      # http://localhost:5173/zh
 npm run dev:unauth      # http://localhost:5174/unauth/zh/login
 npm run dev:admin       # http://localhost:5175/admin/zh
 npm run dev:superadmin  # http://localhost:5176/superadmin/zh
-npm run dev:showcase    # http://localhost:5177/
 ```
 
 `npm run dev` 等同于 `npm run dev:portal`。
 
 页面路由统一挂在 `/:locale/...` 下，语言段用 ASCII（`zh` / `en`，默认 `zh`）。各入口根路径（portal 的 `/`、`/unauth/`、`/admin/`、`/superadmin/`）都会重定向到带语言段的首页，语言取 `localStorage` 中记住的偏好、缺省为 `zh`：例如首次访问 `/` → `/zh`，`/unauth/` → `/unauth/zh/login`；切到英文后再访问则落到 `/en`、`/unauth/en/login`。非法语言段（如 `/fr/...`）由守卫在同名路由内改写为默认语言。
-
-`showcase` 把调试用的两类视图集中在一处，顶部可在两页之间切换，也能随时切换亮/暗主题：
-
-- **组件画廊**（`/`）：一张长页，把全部共享 UI 组件和它们的各种状态集中罗列出来，方便一次性检阅外观。
-- **场景预演**（`/scenarios`）：复用项目面板，可在负责人 / 队员身份之间切换，并可把预览约束到 360 / 390 / 768 / 1024 / 1440px 等视口宽度检查布局。
-
-组件画廊里另有一处「Auth & Roles」调节：在未登录 / 普通用户 / 普通管理员 / 超级管理员之间切换当前身份（写本地登录态与角色覆盖），再打开 admin / superadmin 控制台即可验证登录与角色门禁。
-
-```bash
-npm run dev:showcase    # http://localhost:5177/
-```
-
-showcase 只在本地开发使用，不进入正式构建。
 
 ## 构建与预览
 
@@ -73,7 +58,7 @@ npm run build:unauth     # 输出到 dist/unauth
 npm run build:admin      # 输出到 dist/admin
 npm run build:superadmin        # 输出到 dist/superadmin
 
-npm run build            # 一次构建正式应用：portal + unauth + admin + superadmin（不含 showcase）
+npm run build            # 一次构建全部应用：portal + unauth + admin + superadmin
 ```
 
 预览已构建的产物（Vite 静态预览服务器，无需 Nginx）：
@@ -85,7 +70,7 @@ npm run preview:admin
 npm run preview:superadmin
 ```
 
-正式三应用的预览端口与其开发端口一致：portal 为 5173，unauth 为 5174，admin 为 5175；superadmin 的预览端口为 4176（开发端口 5176 让位给正式连续段）。unauth、admin、superadmin 的预览访问路径仍带 `/unauth/`、`/admin/`、`/superadmin/` 前缀。showcase 仅本地开发，预览端口为 4177。
+portal、unauth、admin 的预览端口与其开发端口一致：portal 为 5173，unauth 为 5174，admin 为 5175；superadmin 的预览端口为 4176（开发端口 5176 让位给正式连续段）。unauth、admin、superadmin 的预览访问路径仍带 `/unauth/`、`/admin/`、`/superadmin/` 前缀。
 
 ## 部署方式
 
@@ -109,18 +94,9 @@ superadmin: /superadmin/
 
 因此 build 产物默认就是同一个域名下跳转，且 `:locale` 随跳转保留（下面用 `zh` 举例，英文环境同理为 `/en/...`）：portal 的退出登录进入 `/unauth/:locale/login`，unauth 登录成功进入 `/:locale`，控制台的“返回平台首页”进入 `/:locale`，超级管理员在两个控制台之间切换进入 `/admin/:locale`、`/superadmin/:locale`，角色不符被门禁拦截时回落到 portal 的 `/:locale/403`。修改密码是 portal 内部路由 `/:locale/account/password`，不跨应用。跨包跳转只传逻辑目标（`login` / `portalHome` / `adminHome` / `superadminHome` / `forbidden`）+ 当前语言，由 `crossAppUrl` / `goToAppRoute` 生成，不写死 `/zh`。
 
-## 数据层与后端切换
+## 数据层
 
-数据访问集中在 `shared/data/`，支持「本地 JSON / 后端 API」双模式，由环境变量切换：
-
-- **当前默认**：`VITE_USE_API=false`，直接读取 `shared/data/seed/*.json` 的演示数据。
-- **接入后端**：在 `.env` 设置
-
-  ```
-  VITE_USE_API=true
-  ```
-
-  后端在站点根目录提供接口，并按 `shared/data/schema.js` 定义的形状返回 JSON，页面与 3D 引擎无需改动。
+数据访问集中在 `shared/data/`，全部数据走后端 `/api` 接口，返回 JSON 的形状遵循 `shared/data/schema.js`。dev 下各应用把 `/api` 代理到后端 8080；认证凭据是后端签发的 HttpOnly cookie，前端只维护 `role-cache.js` 这一层角色体验缓存。
 
 ## 地图密钥
 
@@ -138,12 +114,11 @@ frontend/
 │  ├─ portal/           # 公共页面 + 账户 + 学生功能（含 3D 地图）
 │  ├─ unauth/           # 登录 / 注册 / 找回密码
 │  ├─ admin/            # 普通管理后台：审核、项目管理、地图配置
-│  ├─ superadmin/              # 超级管理员运维控制台：用户治理、监控告警、审计统计
-│  └─ showcase/         # 组件画廊（仅本地开发）
+│  └─ superadmin/       # 超级管理员运维控制台：用户治理、监控告警、审计统计
 ├─ shared/
 │  ├─ components/       # UI 组件、应用壳、导航、内容块、地图浮层等
 │  ├─ three/            # 3D 引擎（仅 portal 引用）
-│  ├─ data/             # schema + api + 各 seed JSON
+│  ├─ data/             # schema + 各业务域数据访问模块
 │  ├─ styles/           # 全局样式与主题变量
 │  ├─ i18n/             # 中英双语字典（zh / en，按域拆分）
 │  ├─ router/           # 路由名常量、locale 助手、守卫、导航插件
@@ -152,7 +127,7 @@ frontend/
 ├─ build/
 │  └─ vite.shared.js          # 公共 Vite 配置工厂
 ├─ public/              # 字体 / GeoJSON 省界 / 图片
-└─ vite.{portal,unauth,admin,superadmin,showcase}.config.js
+└─ vite.{portal,unauth,admin,superadmin}.config.js
 ```
 
 ## 代码规范

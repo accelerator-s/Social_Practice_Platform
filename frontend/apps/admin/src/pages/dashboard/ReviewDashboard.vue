@@ -1,5 +1,4 @@
-<!-- 审核首页：待审项目、待审成果、已审历史与数量统计概览。
-     数据读本地 seed，审核动作仅改内存，刷新后还原。 -->
+<!-- 审核首页：待审项目、待审成果、已审历史与数量统计概览。 -->
 <template>
   <div class="rv-dash__main">
       <HeadingSeparator :caption="$t('admin.dashboard.caption')" />
@@ -147,7 +146,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .rv-dash__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   margin-top: 0.6rem;
 }
@@ -161,7 +160,7 @@ export default {
   margin-top: 1.8rem;
 }
 .rv-dash__stat-num {
-  font-family: "SabonLTStd", Georgia, serif;
+  font-weight: 600;
   font-size: 2rem;
   font-weight: bold;
   font-variant-numeric: lining-nums tabular-nums;

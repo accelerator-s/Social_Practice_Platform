@@ -4,6 +4,7 @@ import com.sjtu.superadmin.dto.AdminUserResponse;
 import com.sjtu.superadmin.dto.PromoteAdminRequest;
 import com.sjtu.superadmin.service.SuperadminAdminService;
 import com.sjtu.support.security.AuthenticatedUser;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -33,16 +34,18 @@ public class SuperadminAdminController {
     @PostMapping
     public AdminUserResponse promoteAdmin(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @Valid @RequestBody PromoteAdminRequest request
+        @Valid @RequestBody PromoteAdminRequest request,
+        HttpServletRequest servletRequest
     ) {
-        return adminService.promoteAdmin(currentUser, request.userId());
+        return adminService.promoteAdmin(currentUser, request.userId(), servletRequest.getRemoteAddr());
     }
 
     @DeleteMapping("/{userId}")
     public AdminUserResponse revokeAdmin(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @PathVariable Long userId
+        @PathVariable Long userId,
+        HttpServletRequest servletRequest
     ) {
-        return adminService.revokeAdmin(currentUser, userId);
+        return adminService.revokeAdmin(currentUser, userId, servletRequest.getRemoteAddr());
     }
 }

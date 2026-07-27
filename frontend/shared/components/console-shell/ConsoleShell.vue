@@ -3,7 +3,6 @@
      左侧按 navGroups 渲染分组导航，窄屏折叠为抽屉。 -->
 <template>
   <div class="console">
-    <PaperBackdrop />
 
     <header class="console__topbar">
       <button
@@ -87,16 +86,15 @@
 </template>
 
 <script>
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import LanguageToggle from "@shared/components/ui/LanguageToggle.vue";
 import { crossAppUrl, goToAppRoute } from "@shared/navigation/app-links.js";
-import { mockLogout } from "@shared/data/account.js";
+import { logout } from "@shared/data/account.js";
 import { getTheme, toggleTheme, onThemeChange } from "@shared/theme.js";
 
 export default {
   name: "ConsoleShell",
-  components: { PaperBackdrop, BaseIcon, LanguageToggle },
+  components: { BaseIcon, LanguageToggle },
   props: {
     // 品牌文案 i18n 键。
     brandKey: { type: String, required: true },
@@ -141,7 +139,7 @@ export default {
       toggleTheme();
     },
     async onLogout() {
-      await mockLogout();
+      await logout();
       goToAppRoute("login", { locale: this.locale });
     },
   },
@@ -166,14 +164,13 @@ export default {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.9rem 1.6rem;
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  height: 64px;
+  padding: 0 1.6rem;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 .console__brand {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: 1.2rem;
   letter-spacing: 0.05em;
   color: var(--ink);
@@ -216,7 +213,7 @@ export default {
 }
 .console__icon-btn:hover {
   opacity: 1;
-  background: var(--border);
+  background: var(--accent-soft);
 }
 .console__logout {
   font-family: inherit;
@@ -251,36 +248,7 @@ export default {
   overflow-y: auto;
   padding: 1.4rem 0.9rem;
   border-right: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 60%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-/* 侧栏与主内容的滚动条走主题色：滑块用 pencil 半透明，随亮暗自动切换。 */
-.console__sidebar,
-.console__main {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--pencil) 45%, transparent) transparent;
-}
-.console__sidebar::-webkit-scrollbar,
-.console__main::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-.console__sidebar::-webkit-scrollbar-track,
-.console__main::-webkit-scrollbar-track {
-  background: transparent;
-}
-.console__sidebar::-webkit-scrollbar-thumb,
-.console__main::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--pencil) 40%, transparent);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-.console__sidebar::-webkit-scrollbar-thumb:hover,
-.console__main::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--pencil) 65%, transparent);
-  background-clip: padding-box;
+  background: var(--surface);
 }
 .console__group + .console__group {
   margin-top: 1.4rem;
@@ -289,7 +257,7 @@ export default {
   font-size: 0.72rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  opacity: 0.5;
+  color: var(--ink-secondary);
   padding: 0 0.6rem;
   margin-bottom: 0.5rem;
 }
@@ -298,18 +266,18 @@ export default {
   align-items: center;
   gap: 0.6rem;
   padding: 0.55rem 0.6rem;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 0.9rem;
-  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  color: var(--ink-secondary);
   transition: color 0.2s, background 0.2s;
 }
 .console__navlink:hover {
   color: var(--pencil);
-  background: color-mix(in srgb, var(--border) 60%, transparent);
+  background: var(--paper);
 }
 .console__navlink.router-link-exact-active {
   color: var(--pencil);
-  background: color-mix(in srgb, var(--border) 80%, transparent);
+  background: var(--accent-soft);
 }
 .console__main {
   flex: 1;

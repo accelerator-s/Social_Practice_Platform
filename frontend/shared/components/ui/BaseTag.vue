@@ -32,23 +32,24 @@ export default {
 }
 .base-tag--surface {
   background: var(--surface);
+  border: 1px solid var(--border);
   color: var(--ink);
   padding: 0.2rem 0.6rem;
-  border-radius: 2px;
+  border-radius: 6px;
 }
 .base-tag--solid {
   font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  background: rgba(43, 43, 43, 0.8);
-  color: #fff;
+  letter-spacing: 0.04em;
+  background: var(--ink);
+  color: var(--paper);
   padding: 0.15rem 0.5rem;
-  border-radius: 2px;
+  border-radius: 6px;
 }
 .base-tag--chip {
   padding: 0.38rem 0.58rem;
-  border: 1px solid color-mix(in srgb, var(--pencil) 18%, transparent);
+  border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 0.76rem;
-  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  color: var(--ink-secondary);
 }
 </style>

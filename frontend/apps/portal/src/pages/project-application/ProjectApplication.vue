@@ -1,9 +1,9 @@
 <template>
   <div class="registration page" v-if="location">
-    <router-link
+    <BaseBackLink
       class="back"
       :to="$loc({ name: $routes.portal.projects.detail, params: { projectId: location.id } })"
-      >{{ $t("ui.registration.back") }}</router-link
+      >{{ $t("ui.registration.back") }}</BaseBackLink
     >
 
     <header class="head">
@@ -60,6 +60,7 @@
 <script>
 import { fetchLocation, fetchActivities } from "@shared/data/api.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
@@ -67,7 +68,7 @@ import ActivityForm from "../../components/activities/ActivityForm.vue";
 
 export default {
   name: "ProjectApplication",
-  components: { HeadingSeparator, BaseCard, BaseEmpty, BaseLoading, ActivityForm },
+  components: { HeadingSeparator, BaseBackLink, BaseCard, BaseEmpty, BaseLoading, ActivityForm },
   data() {
     return { location: null, activities: [], selected: null, loading: true };
   },
@@ -103,14 +104,7 @@ export default {
   padding: 6rem 2rem 4rem;
 }
 .back {
-  display: inline-block;
-  font-size: 0.85rem;
-  opacity: 0.7;
   margin-bottom: 2rem;
-}
-.back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .head {
   max-width: 60rem;
@@ -121,7 +115,7 @@ export default {
   justify-content: center;
 }
 .headline {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(2rem, 4vw, 3rem);
   margin-top: 0.6rem;
 }
@@ -145,12 +139,10 @@ export default {
   gap: 0.25rem;
   padding: 0.8rem 1rem;
   color: var(--ink);
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   box-shadow: 0 0.7rem 1.8rem color-mix(in srgb, var(--shadow) 55%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   cursor: pointer;
   transition: border-color 0.2s;
 }

@@ -1,56 +1,142 @@
 <template>
-  <AuthLayout
-    eyebrow="ZHIXING ACROSS THE LAND"
-    :title="$t('auth.reset.title')"
-    :subtitle="$t(step === 'request' ? 'auth.reset.subtitle' : 'auth.reset.codeSubtitle', { email: form.email })"
-  >
-    <BaseForm v-if="step === 'request'" ref="form" :model="form" :rules="rules" @submit="onRequest">
-      <BaseFormItem :label="$t('auth.reset.emailLabel')" name="email" required for-id="reset-email">
-        <BaseInput
-          id="reset-email"
-          type="email"
-          v-model="form.email"
-          :invalid="!!$refs.form && !!$refs.form.errors.email"
-        />
-      </BaseFormItem>
+  <AuthShell compact :hero="hero" :panel-aria="$t('auth.reset.aria')">
+    <div class="auth-card auth-card--register">
+      <h2 class="auth-card__title">{{ $t("auth.reset.title") }}</h2>
+      <p class="auth-card__hint">
+        {{ step === "request" ? $t("auth.reset.subtitle") : $t("auth.reset.codeSubtitle", { email: form.email }) }}
+      </p>
 
-      <p v-if="error" class="auth-reset__err">{{ error }}</p>
+      <form v-if="step === 'request'" class="auth-card__form" novalidate @submit.prevent="onRequest">
+        <div class="auth-field">
+          <label for="reset-email">
+            {{ $t("auth.reset.emailLabel") }}<span class="auth-field__req">*</span>
+          </label>
+          <span class="auth-input" :class="{ 'auth-input--invalid': errors.email }">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 6h17v12h-17z" />
+              <path d="M3.5 7l8.5 6 8.5-6" />
+            </svg>
+            <input id="reset-email" v-model="form.email" type="email" @input="errors.email = ''" />
+          </span>
+          <p v-if="errors.email" class="auth-field__msg">{{ errors.email }}</p>
+        </div>
 
-      <BaseButton type="submit" block :loading="submitting">{{ $t("auth.reset.submit") }}</BaseButton>
-    </BaseForm>
+        <p v-if="error" class="auth-card__error">{{ error }}</p>
 
-    <BaseForm v-else ref="resetForm" :model="resetForm" :rules="resetRules" @submit="onReset">
-      <BaseFormItem :label="$t('auth.reset.codeLabel')" name="code" required for-id="reset-code">
-        <BaseInput id="reset-code" v-model="resetForm.code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
-      </BaseFormItem>
-      <BaseFormItem :label="$t('auth.reset.newPassword')" name="password" required for-id="reset-password">
-        <BaseInput id="reset-password" v-model="resetForm.password" type="password" :placeholder="$t('auth.reset.passwordPlaceholder')" />
-      </BaseFormItem>
-      <BaseFormItem :label="$t('auth.reset.confirmPassword')" name="confirm" required for-id="reset-confirm">
-        <BaseInput id="reset-confirm" v-model="resetForm.confirm" type="password" />
-      </BaseFormItem>
-      <p v-if="error" class="auth-reset__err">{{ error }}</p>
-      <BaseButton type="submit" block :loading="submitting">{{ $t("auth.reset.resetSubmit") }}</BaseButton>
-    </BaseForm>
+        <button class="auth-card__submit auth-reset__submit" type="submit" :disabled="submitting">
+          {{ $t("auth.reset.submit") }}
+        </button>
+      </form>
 
-    <template #footer>
-      <router-link class="text-link" :to="$loc({ name: $routes.auth.login })">{{ $t("auth.reset.back") }}</router-link>
-    </template>
-  </AuthLayout>
+      <form v-else class="auth-card__form" novalidate @submit.prevent="onReset">
+        <div class="auth-field">
+          <label for="reset-code">
+            {{ $t("auth.reset.codeLabel") }}<span class="auth-field__req">*</span>
+          </label>
+          <span class="auth-input" :class="{ 'auth-input--invalid': resetErrors.code }">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6l7-3Z" />
+              <path d="M9 11.6l2.1 2.1 4-4.2" />
+            </svg>
+            <input
+              id="reset-code"
+              v-model="resetForm.code"
+              inputmode="numeric"
+              maxlength="6"
+              autocomplete="one-time-code"
+              @input="resetErrors.code = ''"
+            />
+          </span>
+          <p v-if="resetErrors.code" class="auth-field__msg">{{ resetErrors.code }}</p>
+        </div>
+
+        <div class="auth-field">
+          <label for="reset-password">
+            {{ $t("auth.reset.newPassword") }}<span class="auth-field__req">*</span>
+          </label>
+          <span class="auth-input" :class="{ 'auth-input--invalid': resetErrors.password }">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 10V8a5 5 0 0 1 10 0v2" />
+              <path d="M6 10h12v10H6z" />
+            </svg>
+            <input
+              id="reset-password"
+              v-model="resetForm.password"
+              :type="showPassword ? 'text' : 'password'"
+              :placeholder="$t('auth.reset.passwordPlaceholder')"
+              @input="resetErrors.password = ''"
+            />
+            <button
+              type="button"
+              class="auth-input__eye"
+              :aria-label="showPassword ? $t('auth.login.hidePassword') : $t('auth.login.showPassword')"
+              @click="showPassword = !showPassword"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+                <path v-if="showPassword" d="M4.5 3.5l15 17" />
+              </svg>
+            </button>
+          </span>
+          <p v-if="resetErrors.password" class="auth-field__msg">{{ resetErrors.password }}</p>
+        </div>
+
+        <div class="auth-field">
+          <label for="reset-confirm">
+            {{ $t("auth.reset.confirmPassword") }}<span class="auth-field__req">*</span>
+          </label>
+          <span class="auth-input" :class="{ 'auth-input--invalid': resetErrors.confirm }">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 10V8a5 5 0 0 1 10 0v2" />
+              <path d="M6 10h12v10H6z" />
+            </svg>
+            <input
+              id="reset-confirm"
+              v-model="resetForm.confirm"
+              :type="showConfirm ? 'text' : 'password'"
+              @input="resetErrors.confirm = ''"
+            />
+            <button
+              type="button"
+              class="auth-input__eye"
+              :aria-label="showConfirm ? $t('auth.login.hidePassword') : $t('auth.login.showPassword')"
+              @click="showConfirm = !showConfirm"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+                <path v-if="showConfirm" d="M4.5 3.5l15 17" />
+              </svg>
+            </button>
+          </span>
+          <p v-if="resetErrors.confirm" class="auth-field__msg">{{ resetErrors.confirm }}</p>
+        </div>
+
+        <p v-if="error" class="auth-card__error">{{ error }}</p>
+
+        <button class="auth-card__submit" type="submit" :disabled="submitting">
+          {{ $t("auth.reset.resetSubmit") }}
+        </button>
+      </form>
+
+      <div class="auth-card__footer">
+        <router-link class="text-link" :to="$loc({ name: $routes.auth.login })">
+          {{ $t("auth.reset.back") }}
+        </router-link>
+      </div>
+    </div>
+  </AuthShell>
 </template>
 
 <script>
-import AuthLayout from "@shared/components/application-shell/AuthLayout.vue";
-import BaseForm from "@shared/components/ui/form/BaseForm.vue";
-import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
-import BaseInput from "@shared/components/ui/form/BaseInput.vue";
-import BaseButton from "@shared/components/ui/BaseButton.vue";
-import { required, email, minLen } from "@shared/components/ui/form/validators.js";
+import { required, email, minLen, validateModel } from "@shared/components/ui/form/validators.js";
 import { requestPasswordReset, resetPassword } from "@shared/data/account.js";
+import AuthShell from "../../components/auth-shell/AuthShell.vue";
 
 export default {
   name: "AuthReset",
-  components: { AuthLayout, BaseForm, BaseFormItem, BaseInput, BaseButton },
+  components: { AuthShell },
   data() {
     return {
       step: "request",
@@ -58,14 +144,43 @@ export default {
       form: { email: "" },
       resetForm: { code: "", password: "", confirm: "" },
       rules: { email: [required(), email()] },
-      submitting: false,
-      error: "",
       resetRules: {
         code: [required()],
         password: [required(), minLen(8, this.$t("auth.reset.passwordMin"))],
         confirm: [required()],
       },
+      errors: { email: "" },
+      resetErrors: { code: "", password: "", confirm: "" },
+      showPassword: false,
+      showConfirm: false,
+      submitting: false,
+      error: "",
     };
+  },
+  computed: {
+    hero() {
+      return {
+        title: this.$t("auth.reset.welcome.title"),
+        subtitle: this.$t("auth.reset.welcome.subtitle"),
+        features: [
+          {
+            icon: "mail",
+            title: this.$t("auth.reset.welcome.email.title"),
+            text: this.$t("auth.reset.welcome.email.text"),
+          },
+          {
+            icon: "shield",
+            title: this.$t("auth.reset.welcome.code.title"),
+            text: this.$t("auth.reset.welcome.code.text"),
+          },
+          {
+            icon: "key",
+            title: this.$t("auth.reset.welcome.password.title"),
+            text: this.$t("auth.reset.welcome.password.text"),
+          },
+        ],
+      };
+    },
   },
   created() {
     const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -79,6 +194,10 @@ export default {
   },
   methods: {
     async onRequest() {
+      const found = validateModel(this.rules, this.form);
+      this.errors = { email: "", ...found };
+      if (Object.keys(found).length) return;
+
       this.submitting = true;
       this.error = "";
       try {
@@ -94,6 +213,10 @@ export default {
       }
     },
     async onReset() {
+      const found = validateModel(this.resetRules, this.resetForm);
+      this.resetErrors = { code: "", password: "", confirm: "", ...found };
+      if (Object.keys(found).length) return;
+
       this.error = "";
       if (!/^\d{6}$/.test(this.resetForm.code)) {
         this.error = this.$t("auth.reset.codeError");
@@ -125,12 +248,10 @@ export default {
 </script>
 
 <style scoped>
-.auth-reset__ok {
-  font-size: 0.85rem;
-  color: var(--ok);
-}
-.auth-reset__err {
-  font-size: 0.85rem;
-  color: var(--danger);
+/* 第一步只有一个输入框，按钮保持通栏但压低高度，避免头重脚轻；第二步表单与注册页同构，用默认尺寸 */
+.auth-reset__submit {
+  height: clamp(2.7rem, 4.6vh, 3rem);
+  margin-top: clamp(0.2rem, 1.6vh, 0.9rem);
+  font-size: clamp(0.95rem, 1.15vw, 1.15rem);
 }
 </style>

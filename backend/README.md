@@ -2,7 +2,7 @@
 
 这是社会实践平台的后端部分，为前端各应用（portal / unauth / admin / superadmin）提供接口、鉴权、数据持久化与业务处理。前端说明见 `../frontend`，接口路由约定见根目录 `../API.md`。
 
-已落地的业务闭环：注册登录与账户中心、项目（负责人编辑送审 → admin 审核上线 → 门户目录/首页地图展示 → 上下架与地图策展）、活动与报名（负责人建活动 → 学生报名 → 负责人审批，名额与重复报名有并发兜底）、成果（成员提交 → admin 审核 → 公开成果库，驳回可改后重投）。通知中心与 superadmin 运维监控等页面前端仍走本地 seed，后端未实现。
+已落地的业务闭环：注册登录与账户中心、项目（负责人编辑送审 → admin 审核上线 → 门户目录/首页地图展示 → 上下架与地图策展）、活动与报名（负责人建活动 → 学生报名 → 负责人审批，名额与重复报名有并发兜底）、成果（成员提交 → admin 审核 → 公开成果库，驳回可改后重投）、通知中心，以及 superadmin 运维台（运行概览、请求指标采集与流量监控、告警规则与处置、行为异常检测、审计日志、运行统计）。
 
 ## 技术栈
 
@@ -28,11 +28,11 @@ java -jar target/*.jar      # 运行打好的 jar
 
 数据库连接、端口等通过 `application.yml` 与环境变量配置，敏感信息（账号、密码、密钥）不写入仓库，用环境变量或本地未纳管的配置覆盖。本地把 `.env.example` 复制成 `.env` 再填即可，Spring 会自动加载。
 
-`DB_USERNAME`、`DB_PASSWORD`、`APP_BOOTSTRAP_PASSWORD` 为必填项，没有内置默认值；开启邮件功能（`APP_EMAIL_SMTP_ENABLED=true`）时还需 `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD`。这些项缺失时后端会在启动前直接报错拒绝启动，并列出待补的字段，避免带着空密码或半配的邮件功能上线。
+`DB_USERNAME`、`DB_PASSWORD`、`APP_BOOTSTRAP_PASSWORD`、`MAIL_HOST`、`MAIL_USERNAME`、`MAIL_PASSWORD` 为必填项，没有内置默认值。这些项缺失时后端会在启动前直接报错拒绝启动，并列出待补的字段，避免带着空密码或半配的邮件功能上线。`APP_BOOTSTRAP_PASSWORD` 还要求至少 8 位且同时包含字母和数字，弱口令同样会被拒绝。
 
-首次启动时 Flyway 自动建表迁移；**数据库为空时会自动创建一个超级管理员**，账号固定为 `admin`（登录不加 `@sjtu.edu.cn` 后缀），初始密码取 `.env` 的 `APP_BOOTSTRAP_PASSWORD`，首次登录后请尽快修改。登录接口对不含 `@` 的输入：先按原样匹配系统账号（如 `admin`），匹配不到再补全 `@sjtu.edu.cn`，因此学生也可只填邮箱前缀登录。注册/找回密码走邮件验证码，默认关闭（`APP_EMAIL_SMTP_ENABLED=false`），需要时置 true 并填写 `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD`。加密方式按端口自动选择：465 使用直接 SSL，其他端口使用 STARTTLS；发件人 From 固定取 `MAIL_USERNAME`。
+首次启动时 Flyway 自动建表迁移；**数据库为空时会自动创建一个超级管理员**，账号固定为 `admin`（登录不加 `@sjtu.edu.cn` 后缀），初始密码取 `.env` 的 `APP_BOOTSTRAP_PASSWORD`，首次登录后请尽快修改。登录接口对不含 `@` 的输入：先按原样匹配系统账号（如 `admin`），匹配不到再补全 `@sjtu.edu.cn`，因此学生也可只填邮箱前缀登录。注册/找回密码的验证码通过真实 SMTP 发信，按所用服务商填写 `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD`。加密方式按端口自动选择：465 使用直接 SSL，其他端口使用 STARTTLS；发件人 From 固定取 `MAIL_USERNAME`。
 
-高德地图安全密钥存后端：设环境变量 `APP_AMAP_SECURITY_CODE`（可放 `backend/.env`）。前端 JSAPI 通过 `serviceHost` 把服务请求打到 `/api/amap/**`，由 `AmapProxyController` 追加该密钥再转发到高德，密钥不下发浏览器；该代理需登录访问。
+高德地图安全密钥存后端：设环境变量 `APP_AMAP_SECURITY_CODE`（可放 `backend/.env`）。前端 JSAPI 通过 `serviceHost` 把服务请求打到 `/_AMapService/**`（JSAPI 安全模式固定要求的一级路由），由 `AmapProxyController` 按子路径分流转发到高德（地图样式走 webapi、矢量瓦片走 fmap01、其余走 restapi）并追加该密钥，密钥不下发浏览器；该代理需登录访问。生产部署时 Nginx 需将 `/_AMapService` 前缀同样转发到后端。
 
 ## 目录结构
 
@@ -162,7 +162,7 @@ backend/
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| GET | `/api/amap/**` | 转发前端 JSAPI 服务请求并追加安全密钥 |
+| GET | `/_AMapService/**` | 转发前端 JSAPI 服务请求并追加安全密钥 |
 
 门户目录里的「地点/项目」（`/api/locations`）与工作台、审核、运营里的「项目」同源于 `projects` 表，目录端点只是它面向门户的公开只读视图。
 
@@ -180,7 +180,7 @@ backend/
 
 ## 与前端对接
 
-- 前端数据层集中在 `frontend/shared/data/`，支持「本地 JSON / 后端 API」双模式：前端 `.env` 设 `VITE_USE_API=true` 即切到后端。
-- 后端接口统一挂在 `/api` 前缀下，返回 JSON 的形状遵循 `frontend/shared/data/schema.js` 的定义，页面与 3D 引擎无需改动。portal 的 vite dev proxy 已把 `/api` 转发到 `:8080`。
+- 前端数据层集中在 `frontend/shared/data/`，全部数据走 `/api` 接口。
+- 后端接口统一挂在 `/api` 前缀下，返回 JSON 的形状遵循 `frontend/shared/data/schema.js` 的定义。portal 的 vite dev proxy 已把 `/api` 转发到 `:8080`。
 - 前端四个应用按路径前缀部署在同一域名（`/`、`/unauth/`、`/admin/`、`/superadmin/`），接口的 `/api` 前缀与它们并列，鉴权需与各应用角色要求对齐。
 - 管理端角色分两层：普通管理员 `admin` 与超级管理员 `superadmin`。前端只做体验层门禁，真正的角色与权限校验必须在后端强制执行。

@@ -31,7 +31,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException exception) {
         return ResponseEntity
             .status(HttpStatus.NOT_FOUND)
-            .body(new ErrorResponse("NOT_FOUND", "\u63a5\u53e3\u4e0d\u5b58\u5728"));
+            .body(new ErrorResponse("NOT_FOUND", "接口不存在"));
     }
 
     // multipart 超限由容器在进 controller 前抛出，这里兜成业务口径的 400。
@@ -39,7 +39,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException exception) {
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
-            .body(new ErrorResponse("AVATAR_TOO_LARGE", "\u5934\u50cf\u6587\u4ef6\u4e0d\u80fd\u8d85\u8fc7 2MB"));
+            .body(new ErrorResponse("AVATAR_TOO_LARGE", "头像文件不能超过 2MB"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -49,7 +49,7 @@ public class GlobalExceptionHandler {
             .stream()
             .map(error -> error.getDefaultMessage())
             .collect(Collectors.joining("; "));
-        if (message.isBlank()) message = "\u8bf7\u6c42\u53c2\u6570\u4e0d\u5b8c\u6574";
+        if (message.isBlank()) message = "请求参数不完整";
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
             .body(new ErrorResponse("VALIDATION_FAILED", message));
@@ -60,7 +60,7 @@ public class GlobalExceptionHandler {
         log.warn("request payload could not be read", exception);
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
-            .body(new ErrorResponse("INVALID_PAYLOAD", "\u8bf7\u6c42\u6570\u636e\u683c\u5f0f\u4e0d\u6b63\u786e"));
+            .body(new ErrorResponse("INVALID_PAYLOAD", "请求数据格式不正确"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -68,7 +68,7 @@ public class GlobalExceptionHandler {
         log.warn("data integrity violation", exception);
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
-            .body(new ErrorResponse("INVALID_PAYLOAD", "\u8bf7\u6c42\u6570\u636e\u4e0d\u5408\u6cd5\u6216\u8d85\u51fa\u957f\u5ea6\u9650\u5236"));
+            .body(new ErrorResponse("INVALID_PAYLOAD", "请求数据不合法或超出长度限制"));
     }
 
     @ExceptionHandler(Exception.class)
@@ -76,6 +76,6 @@ public class GlobalExceptionHandler {
         log.error("unhandled exception", exception);
         return ResponseEntity
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(new ErrorResponse("INTERNAL_ERROR", "\u670d\u52a1\u5668\u5185\u90e8\u9519\u8bef"));
+            .body(new ErrorResponse("INTERNAL_ERROR", "服务器内部错误"));
     }
 }

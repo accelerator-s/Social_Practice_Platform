@@ -1,5 +1,4 @@
-<!-- 运维总览：在线数、请求量、告警数等关键指标概要。
-     数据读本地 seed，仅用于展示运维控制台布局。 -->
+<!-- 运维总览：在线数、请求量、告警数等关键指标概要。 -->
 <template>
   <div class="ovw__main">
     <HeadingSeparator :caption="$t('superadmin.dashboard.caption')" />
@@ -7,6 +6,7 @@
     <p class="ovw__note">{{ $t("superadmin.dashboard.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
+    <p v-else-if="loadFailed" class="ovw__note">{{ $t("superadmin.common.loadFailed") }}</p>
 
     <BaseGrid v-else class="ovw__stats" min="11rem" gap="1rem">
       <BaseCard v-for="m in metrics" :key="m.label" pad="md" radius="4px">
@@ -28,7 +28,7 @@ export default {
   name: "SuperadminDashboard",
   components: { HeadingSeparator, BaseCard, BaseGrid, BaseLoading },
   data() {
-    return { overview: null, loading: true };
+    return { overview: null, loading: true, loadFailed: false };
   },
   computed: {
     metrics() {
@@ -50,8 +50,14 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.overview = await fetchOverview();
-      this.loading = false;
+      this.loadFailed = false;
+      try {
+        this.overview = await fetchOverview();
+      } catch (e) {
+        this.loadFailed = true;
+      } finally {
+        this.loading = false;
+      }
     },
   },
 };
@@ -64,7 +70,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .ovw__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   margin-top: 0.6rem;
 }
@@ -78,7 +84,7 @@ export default {
   margin-top: 1.8rem;
 }
 .ovw__num {
-  font-family: "SabonLTStd", Georgia, serif;
+  font-weight: 600;
   font-size: 2rem;
   font-weight: bold;
   font-variant-numeric: lining-nums tabular-nums;

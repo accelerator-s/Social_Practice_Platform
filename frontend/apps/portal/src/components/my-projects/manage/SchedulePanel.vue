@@ -59,10 +59,10 @@ export default {
   align-items: center;
   gap: 0.9rem;
   padding: 0.8rem 1rem 0.8rem 1.55rem;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-left-color: transparent;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   position: relative;
   margin-left: 0;
   z-index: 1;

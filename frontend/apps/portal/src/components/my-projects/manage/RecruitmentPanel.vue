@@ -48,9 +48,9 @@ export default {
 }
 .recruit__item {
   padding: 1rem;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 .recruit__head {
   display: flex;

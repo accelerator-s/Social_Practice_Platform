@@ -65,7 +65,7 @@ export default {
   margin: 0 auto 2.4rem;
 }
 .headline {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(2rem, 4vw, 3rem);
   margin-top: 0.6rem;
 }

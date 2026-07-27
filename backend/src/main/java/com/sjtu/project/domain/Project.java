@@ -73,9 +73,6 @@ public class Project {
     @Column(length = 120)
     private String school;
 
-    @Column(name = "members_json", columnDefinition = "longtext")
-    private String membersJson;
-
     @Column(name = "schedule_json", columnDefinition = "longtext")
     private String scheduleJson;
 
@@ -297,14 +294,6 @@ public class Project {
 
     public void setSchool(String school) {
         this.school = school;
-    }
-
-    public String getMembersJson() {
-        return membersJson;
-    }
-
-    public void setMembersJson(String membersJson) {
-        this.membersJson = membersJson;
     }
 
     public String getScheduleJson() {

@@ -3,6 +3,7 @@ package com.sjtu.user.repository;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -39,6 +40,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
         @Param("status") com.sjtu.user.domain.UserStatus status,
         Pageable pageable
     );
+
+    @Query("select count(u) from User u where u.createdAt >= :start and u.createdAt < :end")
+    long countCreatedInRange(@Param("start") Instant start, @Param("end") Instant end);
 
     boolean existsByEmailIgnoreCase(String email);
 

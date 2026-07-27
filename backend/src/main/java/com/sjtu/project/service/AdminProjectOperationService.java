@@ -9,6 +9,7 @@ import com.sjtu.project.dto.MapConfigRequest;
 import com.sjtu.project.dto.ProjectDisplayConfig;
 import com.sjtu.project.dto.PublishedProjectResponse;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.superadmin.service.AuditLogService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -32,19 +33,22 @@ public class AdminProjectOperationService {
     private final ProjectImages images;
     private final ProjectJson json;
     private final PermissionService permissions;
+    private final AuditLogService audit;
 
     public AdminProjectOperationService(
         ProjectRepository projects,
         UserRepository users,
         ProjectImages images,
         ProjectJson json,
-        PermissionService permissions
+        PermissionService permissions,
+        AuditLogService audit
     ) {
         this.projects = projects;
         this.users = users;
         this.images = images;
         this.json = json;
         this.permissions = permissions;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -58,12 +62,26 @@ public class AdminProjectOperationService {
     }
 
     @Transactional
-    public ManagedProjectResponse setListingStatus(AuthenticatedUser currentUser, Long id, ListingStatusRequest request) {
+    public ManagedProjectResponse setListingStatus(
+        AuthenticatedUser currentUser,
+        Long id,
+        ListingStatusRequest request,
+        String ip
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_MANAGE);
         ProjectListingStatus status = ProjectListingStatus.fromApiValue(request.status());
         Project project = loadPublished(id);
         project.setListingStatus(status);
         Project saved = projects.save(project);
+        audit.record(
+            currentUser.id(),
+            currentUser.user().getName(),
+            status == ProjectListingStatus.ONLINE ? "project.online" : "project.offline",
+            "project",
+            String.valueOf(saved.getId()),
+            saved.getName(),
+            ip
+        );
         return ManagedProjectResponse.from(saved, ownerName(saved.getOwnerId()));
     }
 
@@ -78,7 +96,12 @@ public class AdminProjectOperationService {
     }
 
     @Transactional
-    public PublishedProjectResponse saveMapConfig(AuthenticatedUser currentUser, Long id, MapConfigRequest request) {
+    public PublishedProjectResponse saveMapConfig(
+        AuthenticatedUser currentUser,
+        Long id,
+        MapConfigRequest request,
+        String ip
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_MANAGE);
         Project project = loadPublished(id);
         project.setOnHomepage(request.onHomepage());
@@ -88,14 +111,23 @@ public class AdminProjectOperationService {
         project.setDisplayText(display == null ? null : blankToNull(display.text()));
         project.setDisplayImageId(display == null ? null : blankToNull(display.imageId()));
         Project saved = projects.save(project);
+        audit.record(
+            currentUser.id(),
+            currentUser.user().getName(),
+            "project.map-config",
+            "project",
+            String.valueOf(saved.getId()),
+            saved.getName(),
+            ip
+        );
         return toPublished(saved, ownerName(saved.getOwnerId()));
     }
 
     private Project loadPublished(Long id) {
         Project project = projects.findById(id)
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "\u9879\u76ee\u4e0d\u5b58\u5728"));
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "项目不存在"));
         if (project.getReviewStatus() != ProjectReviewStatus.APPROVED) {
-            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_PUBLISHED", "\u9879\u76ee\u5c1a\u672a\u53d1\u5e03");
+            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_PUBLISHED", "项目尚未发布");
         }
         return project;
     }

@@ -11,6 +11,7 @@ const LABEL_KEYS = {
   ongoing: "portal.statusTag.ongoing",
   completed: "portal.statusTag.completed",
   recruiting: "portal.statusTag.recruiting",
+  draft: "portal.statusTag.draft",
   pending: "portal.statusTag.pending",
   approved: "portal.statusTag.approved",
   rejected: "portal.statusTag.rejected",

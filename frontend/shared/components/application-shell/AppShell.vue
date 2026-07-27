@@ -237,10 +237,8 @@ export default {
   backdrop-filter: blur(var(--map-panel-blur)) saturate(1.18);
   -webkit-backdrop-filter: blur(var(--map-panel-blur)) saturate(1.18);
 }
+/* 地图空态/错误提示：实心 surface 卡，错误态仅换描边与标题色。 */
 .map-empty-state {
-  --state-accent: var(--pencil);
-  --state-background: color-mix(in srgb, var(--surface) 88%, transparent);
-  --state-border: color-mix(in srgb, var(--state-accent) 28%, transparent);
   position: fixed;
   top: clamp(4.9rem, 8vh, 6.2rem);
   left: 50%;
@@ -248,15 +246,11 @@ export default {
   width: max-content;
   max-width: calc(100vw - 2rem);
   padding: 0.96rem 1.5rem;
-  border: 1px solid var(--state-border);
-  border-radius: 0.5rem;
-  background: var(--state-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--ink);
-  box-shadow:
-    0 0.9rem 2.2rem color-mix(in srgb, var(--shadow) 74%, transparent),
-    inset 0 1px 0 color-mix(in srgb, #ffffff 34%, transparent);
-  backdrop-filter: blur(24px) saturate(1.02);
-  -webkit-backdrop-filter: blur(24px) saturate(1.02);
+  box-shadow: 0 8px 24px var(--shadow);
   pointer-events: none;
   text-align: center;
   transform: translateX(-50%);
@@ -274,46 +268,14 @@ export default {
   max-width: none;
   font-size: 0.88rem;
   line-height: 1.5;
-  color: color-mix(in srgb, var(--ink) 76%, transparent);
+  color: var(--ink-secondary);
   white-space: nowrap;
 }
 .map-empty-state--error {
-  --state-accent: var(--danger);
-  --state-background: color-mix(in srgb, var(--surface) 92%, #f6ebe6);
-  --state-border: color-mix(in srgb, var(--danger) 58%, transparent);
-  color: color-mix(in srgb, var(--danger) 72%, var(--ink));
-  box-shadow:
-    0 0.95rem 2.25rem color-mix(in srgb, var(--danger) 16%, transparent),
-    inset 0 1px 0 color-mix(in srgb, #ffffff 36%, transparent);
+  border-color: var(--danger);
 }
 .map-empty-state--error h2 {
-  color: color-mix(in srgb, var(--danger) 72%, var(--ink));
-}
-.map-empty-state--error p {
-  color: color-mix(in srgb, var(--ink) 74%, transparent);
-}
-:root[data-theme="dark"] .map-empty-state {
-  --state-background: color-mix(in srgb, var(--surface) 76%, transparent);
-  --state-border: color-mix(in srgb, var(--state-accent) 34%, transparent);
-  box-shadow:
-    0 0.95rem 2.35rem rgba(0, 0, 0, 0.46),
-    inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
-}
-:root[data-theme="dark"] .map-empty-state--error {
-  --state-accent: var(--danger);
-  --state-background: color-mix(in srgb, var(--surface) 78%, #3a211d);
-  --state-border: color-mix(in srgb, var(--danger) 52%, transparent);
-  color: color-mix(in srgb, var(--danger) 74%, var(--ink));
-  box-shadow:
-    0 1rem 2.5rem rgba(0, 0, 0, 0.52),
-    0 0 1.4rem color-mix(in srgb, var(--danger) 10%, transparent),
-    inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent);
-}
-:root[data-theme="dark"] .map-empty-state--error h2 {
-  color: color-mix(in srgb, var(--danger) 74%, var(--ink));
-}
-:root[data-theme="dark"] .map-empty-state--error p {
-  color: color-mix(in srgb, var(--ink) 74%, transparent);
+  color: var(--danger);
 }
 .map-empty-enter-active,
 .map-empty-leave-active {

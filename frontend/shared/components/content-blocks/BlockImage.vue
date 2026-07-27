@@ -52,6 +52,7 @@ export default {
   width: 100%;
   padding-top: 56%;
   background-color: var(--placeholder);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .image {

@@ -78,8 +78,8 @@ class ProjectIntegrationTest {
 
     @Test
     void draftSubmitApproveMakesProjectPublic() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u6797\u77e5\u884c", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("student@sjtu.edu.cn", "林知行", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
@@ -94,7 +94,7 @@ class ProjectIntegrationTest {
         JsonNode reviews = json(get("/api/admin/projects/reviews", admin));
         assertThat(reviews).hasSize(1);
         assertThat(reviews.get(0).get("status").asText()).isEqualTo("pending");
-        assertThat(reviews.get(0).get("owner").asText()).isEqualTo("\u6797\u77e5\u884c");
+        assertThat(reviews.get(0).get("owner").asText()).isEqualTo("林知行");
 
         HttpResponse<String> decision = post(
             "/api/admin/projects/reviews/" + id + "/decision",
@@ -107,7 +107,7 @@ class ProjectIntegrationTest {
         JsonNode locations = json(get("/api/locations", student));
         assertThat(locations).hasSize(1);
         JsonNode loc = locations.get(0);
-        assertThat(loc.get("name").asText()).isEqualTo("\u6ee1\u6ee1\u9879\u76ee");
+        assertThat(loc.get("name").asText()).isEqualTo("满满项目");
         assertThat(loc.get("summary").asText()).isNotBlank();
         assertThat(loc.get("centroid").get(0).asDouble()).isEqualTo(109.49);
         assertThat(loc.get("centroid").get(1).asDouble()).isEqualTo(36.59);
@@ -119,8 +119,8 @@ class ProjectIntegrationTest {
 
     @Test
     void publishedProjectContentAndHomepageTextAreSanitized() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
@@ -155,7 +155,7 @@ class ProjectIntegrationTest {
 
     @Test
     void overlongProjectNameReturnsValidationError() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
         String student = loginCookie("student@sjtu.edu.cn");
         Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
         payload.put("name", "x".repeat(121));
@@ -168,8 +168,8 @@ class ProjectIntegrationTest {
 
     @Test
     void overlongNestedDisplayTitleReturnsValidationError() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
         long id = createProject(student, projectPayload());
@@ -187,8 +187,8 @@ class ProjectIntegrationTest {
 
     @Test
     void homepageConfigCuratesMapAndOverridesDisplay() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u6797\u77e5\u884c", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("student@sjtu.edu.cn", "林知行", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
@@ -209,8 +209,8 @@ class ProjectIntegrationTest {
             Map.of(
                 "onHomepage", true,
                 "display", Map.of(
-                    "title", "\u5ef6\u5b89\u00b7\u7ea2\u8272\u7814\u5b66",
-                    "summary", "\u91cd\u8d70\u9769\u547d\u65e7\u5740",
+                    "title", "延安·红色研学",
+                    "summary", "重走革命旧址",
                     "text", "",
                     "imageId", "img-1"
                 )
@@ -222,15 +222,15 @@ class ProjectIntegrationTest {
         JsonNode publicMap = json(get("/api/public/map/locations", null));
         assertThat(publicMap).hasSize(1);
         assertThat(publicMap.get(0).get("id").asText()).isEqualTo(String.valueOf(id));
-        assertThat(publicMap.get(0).get("name").asText()).isEqualTo("\u5ef6\u5b89\u00b7\u7ea2\u8272\u7814\u5b66");
-        assertThat(publicMap.get(0).get("summary").asText()).isEqualTo("\u91cd\u8d70\u9769\u547d\u65e7\u5740");
+        assertThat(publicMap.get(0).get("name").asText()).isEqualTo("延安·红色研学");
+        assertThat(publicMap.get(0).get("summary").asText()).isEqualTo("重走革命旧址");
         assertThat(publicMap.get(0).get("cover").asText()).isEqualTo("/img/tower.svg");
     }
 
     @Test
     void managedListingTogglesLibraryVisibility() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u6797\u77e5\u884c", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("student@sjtu.edu.cn", "林知行", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
@@ -240,7 +240,7 @@ class ProjectIntegrationTest {
         JsonNode managed = json(get("/api/admin/projects/managed", admin));
         assertThat(managed).hasSize(1);
         assertThat(managed.get(0).get("status").asText()).isEqualTo("online");
-        assertThat(managed.get(0).get("owner").asText()).isEqualTo("\u6797\u77e5\u884c");
+        assertThat(managed.get(0).get("owner").asText()).isEqualTo("林知行");
 
         assertThat(json(get("/api/locations", student))).hasSize(1);
 
@@ -258,8 +258,8 @@ class ProjectIntegrationTest {
 
     @Test
     void rejectRequiresNoteAndKeepsProjectUnpublished() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
@@ -276,7 +276,7 @@ class ProjectIntegrationTest {
         HttpResponse<String> rejected = post(
             "/api/admin/projects/reviews/" + id + "/decision",
             admin,
-            Map.of("decision", "rejected", "note", "\u8d44\u6599\u4e0d\u8db3")
+            Map.of("decision", "rejected", "note", "资料不足")
         );
         assertThat(rejected.statusCode()).isEqualTo(200);
         assertThat(json(rejected).get("status").asText()).isEqualTo("rejected");
@@ -286,8 +286,8 @@ class ProjectIntegrationTest {
 
     @Test
     void enforcesAuthenticationAndOwnership() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f\u4e00", Role.STUDENT);
-        createUser("other@sjtu.edu.cn", "\u5b66\u751f\u4e8c", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生一", Role.STUDENT);
+        createUser("other@sjtu.edu.cn", "学生二", Role.STUDENT);
         String student = loginCookie("student@sjtu.edu.cn");
         String other = loginCookie("other@sjtu.edu.cn");
 
@@ -301,8 +301,8 @@ class ProjectIntegrationTest {
 
     @Test
     void emptyCatalogsAndHonest404ForLoggedInUsers() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
@@ -330,8 +330,101 @@ class ProjectIntegrationTest {
     }
 
     @Test
+    void fullDeclarationSnapshotRoundTrip() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        String student = loginCookie("student@sjtu.edu.cn");
+
+        Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
+        payload.put("adcode", 610000);
+        payload.put("city", "延安市");
+        payload.put("cityAdcode", 610600);
+        payload.put("school", "交通大学");
+        payload.put("cover", "/img/tower.svg");
+        long id = createProject(student, payload);
+
+        HttpResponse<String> saved = put("/api/workspace/projects/" + id, student, payload);
+        assertThat(saved.statusCode()).isEqualTo(200);
+
+        // 保存后再保存同一快照，各申报字段不得被清空（防 PUT 覆盖回归）。
+        HttpResponse<String> savedAgain = put("/api/workspace/projects/" + id, student, payload);
+        assertThat(savedAgain.statusCode()).isEqualTo(200);
+
+        JsonNode detail = json(get("/api/workspace/projects/" + id, student));
+        assertThat(detail.get("name").asText()).isEqualTo("满满项目");
+        assertThat(detail.get("summary").asText()).isNotBlank();
+        assertThat(detail.get("province").asText()).isEqualTo("陕西省");
+        assertThat(detail.get("adcode").asInt()).isEqualTo(610000);
+        assertThat(detail.get("city").asText()).isEqualTo("延安市");
+        assertThat(detail.get("cityAdcode").asInt()).isEqualTo(610600);
+        assertThat(detail.get("centroid").get(0).asDouble()).isEqualTo(109.49);
+        assertThat(detail.get("school").asText()).isEqualTo("交通大学");
+        assertThat(detail.get("cover").asText()).isEqualTo("/img/tower.svg");
+        assertThat(detail.get("content")).hasSize(2);
+        assertThat(detail.get("outcomesPlan")).hasSize(1);
+        assertThat(detail.get("schedule")).hasSize(1);
+        assertThat(detail.get("reviewStatus").asText()).isEqualTo("draft");
+    }
+
+    @Test
+    void submitRejectsIncompleteDraft() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        String student = loginCookie("student@sjtu.edu.cn");
+        long id = createProject(student, Map.of("name", "只有名字"));
+
+        HttpResponse<String> submitted = post("/api/workspace/projects/" + id + "/submit", student, null);
+
+        assertThat(submitted.statusCode()).isEqualTo(400);
+        assertThat(json(submitted).get("error").asText()).isEqualTo("PROJECT_INCOMPLETE");
+        assertThat(json(submitted).get("message").asText()).isEqualTo("申报材料不完整");
+    }
+
+    @Test
+    void rejectedProjectExposesReviewNoteInWorkspace() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long id = createProject(student, projectPayload());
+        post("/api/workspace/projects/" + id + "/submit", student, null);
+        post(
+            "/api/admin/projects/reviews/" + id + "/decision",
+            admin,
+            Map.of("decision", "rejected", "note", "资料不足")
+        );
+
+        JsonNode detail = json(get("/api/workspace/projects/" + id, student));
+        assertThat(detail.get("reviewStatus").asText()).isEqualTo("rejected");
+        assertThat(detail.get("reviewNote").asText()).isEqualTo("资料不足");
+    }
+
+    @Test
+    void reviewDetailCarriesDeclarationMaterials() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
+        payload.put("city", "延安市");
+        payload.put("school", "交通大学");
+        payload.put("cover", "/img/tower.svg");
+        long id = createProject(student, payload);
+        post("/api/workspace/projects/" + id + "/submit", student, null);
+
+        JsonNode detail = json(get("/api/admin/projects/reviews/" + id, admin));
+        assertThat(detail.get("city").asText()).isEqualTo("延安市");
+        assertThat(detail.get("school").asText()).isEqualTo("交通大学");
+        assertThat(detail.get("cover").asText()).isEqualTo("/img/tower.svg");
+        assertThat(detail.get("content")).hasSize(2);
+        assertThat(detail.get("outcomesPlan")).hasSize(1);
+        assertThat(detail.get("schedule")).hasSize(1);
+        assertThat(detail.has("members")).isFalse();
+    }
+
+    @Test
     void workspaceStatsCountsOwnProjects() throws Exception {
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
         String student = loginCookie("student@sjtu.edu.cn");
         createProject(student, projectPayload());
         createProject(student, projectPayload());
@@ -345,15 +438,17 @@ class ProjectIntegrationTest {
 
     private Map<String, Object> projectPayload() {
         return Map.of(
-            "name", "\u6ee1\u6ee1\u9879\u76ee",
-            "summary", "\u8d70\u8fdb\u9769\u547d\u5723\u5730\u5f00\u5c55\u7ea2\u8272\u6559\u80b2\u5b9e\u8df5\u3002",
-            "province", "\u9655\u897f\u7701",
+            "name", "满满项目",
+            "summary", "走进革命圣地开展红色教育实践。",
+            "province", "陕西省",
             "centroid", List.of(109.49, 36.59),
             "category", 0,
             "content", List.of(
-                Map.of("type", "block-highlight", "text", "\u5b9d\u5854\u5c71"),
-                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "\u5b9d\u5854\u5c71\u5408\u5f71")
-            )
+                Map.of("type", "block-highlight", "text", "宝塔山"),
+                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "宝塔山合影")
+            ),
+            "outcomesPlan", List.of("实践报告一份"),
+            "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
         );
     }
 

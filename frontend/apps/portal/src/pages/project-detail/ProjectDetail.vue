@@ -1,7 +1,7 @@
 <template>
   <div class="detail page" v-if="location">
-    <router-link class="back" :to="$loc({ name: $routes.portal.home, query: { map: '1' } })">{{
-      $t("ui.detail.back") }}</router-link>
+    <BaseBackLink class="back" :to="$loc({ name: $routes.portal.home, query: { map: '1' } })">{{
+      $t("ui.detail.back") }}</BaseBackLink>
 
     <header class="head">
       <p class="province">{{ location.province }}</p>
@@ -60,6 +60,7 @@
 <script>
 import { fetchLocation } from "@shared/data/api.js";
 import { applyProjectMembership } from "@shared/data/my-projects.js";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BlockParagraph from "@shared/components/content-blocks/BlockParagraph.vue";
 import BlockColumn from "@shared/components/content-blocks/BlockColumn.vue";
@@ -74,6 +75,7 @@ export default {
     "block-column": BlockColumn,
     "block-image": BlockImage,
     "block-highlight": BlockHighlight,
+    BaseBackLink,
     BaseButton,
   },
   data() {
@@ -119,14 +121,7 @@ export default {
   padding: 6rem 2rem 5rem;
 }
 .back {
-  display: inline-block;
-  font-size: 0.85rem;
-  opacity: 0.7;
   margin-bottom: 2rem;
-}
-.back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .head {
   max-width: 60rem;
@@ -139,7 +134,7 @@ export default {
   opacity: 0.6;
 }
 .name {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(2.4rem, 5vw, 3.6rem);
   margin: 0.4rem 0 0.8rem;
 }
@@ -151,13 +146,11 @@ export default {
 .content {
   max-width: 60rem;
   margin: 0 auto;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   padding: 2.4rem 3rem;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   box-shadow: 0 1.1rem 3rem var(--shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 .cta-row {
   max-width: 60rem;
@@ -171,7 +164,7 @@ export default {
   padding: 0.7rem 1.6rem;
   border: 1px solid var(--pencil);
   color: var(--pencil);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   letter-spacing: 0.1em;
   font-size: 0.9rem;
   transition: background 0.2s, color 0.2s;
@@ -208,7 +201,7 @@ export default {
   margin-bottom: 0.8rem;
   padding: 0.7rem;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font: inherit;

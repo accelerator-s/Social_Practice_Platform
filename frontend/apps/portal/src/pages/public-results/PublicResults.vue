@@ -110,7 +110,7 @@ export default {
   padding: 6rem 2rem 4rem;
 }
 .pub-results__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(2rem, 4vw, 3rem);
   margin-top: 0.6rem;
 }

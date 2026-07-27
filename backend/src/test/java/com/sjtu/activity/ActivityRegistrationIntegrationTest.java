@@ -82,9 +82,9 @@ class ActivityRegistrationIntegrationTest {
 
     @Test
     void ownerPublishesActivityAndStudentRegistrationFlowsToApproval() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
@@ -96,7 +96,7 @@ class ActivityRegistrationIntegrationTest {
         HttpResponse<String> created = post(
             "/api/workspace/projects/" + projectId + "/activities",
             owner,
-            activityPayload("\u5b9d\u5854\u5c71\u5b9e\u5730\u8d70\u8bbf", 5)
+            activityPayload("宝塔山实地走访", 5)
         );
         assertThat(created.statusCode()).isEqualTo(200);
         JsonNode activity = json(created);
@@ -108,12 +108,12 @@ class ActivityRegistrationIntegrationTest {
         // 全站活动列表与项目详情下的活动都能看到。
         JsonNode all = json(get("/api/activities", student));
         assertThat(all).hasSize(1);
-        assertThat(all.get(0).get("title").asText()).isEqualTo("\u5b9d\u5854\u5c71\u5b9e\u5730\u8d70\u8bbf");
+        assertThat(all.get(0).get("title").asText()).isEqualTo("宝塔山实地走访");
 
         HttpResponse<String> registered = post(
             "/api/activities/" + activityId + "/register",
             student,
-            registrationPayload("\u5b66\u751f")
+            registrationPayload("学生")
         );
         assertThat(registered.statusCode()).isEqualTo(200);
         assertThat(json(registered).get("ok").asBoolean()).isTrue();
@@ -146,9 +146,9 @@ class ActivityRegistrationIntegrationTest {
 
     @Test
     void duplicateRegistrationIsRejected() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
@@ -156,15 +156,15 @@ class ActivityRegistrationIntegrationTest {
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
         inviteAndAccept(owner, student, projectId, "student@sjtu.edu.cn");
-        long activityId = createActivity(owner, projectId, activityPayload("\u91cd\u590d\u62a5\u540d\u6d4b\u8bd5", 0));
+        long activityId = createActivity(owner, projectId, activityPayload("重复报名测试", 0));
 
-        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("\u5b66\u751f"))
+        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("学生"))
             .statusCode()).isEqualTo(200);
 
         HttpResponse<String> again = post(
             "/api/activities/" + activityId + "/register",
             student,
-            registrationPayload("\u5b66\u751f")
+            registrationPayload("学生")
         );
         assertThat(again.statusCode()).isEqualTo(409);
         assertThat(json(again).get("error").asText()).isEqualTo("ALREADY_REGISTERED");
@@ -285,10 +285,10 @@ class ActivityRegistrationIntegrationTest {
 
     @Test
     void capacityBlocksNewRegistrationUntilRejectionFreesSeat() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("first@sjtu.edu.cn", "\u5b66\u751f\u4e00", Role.STUDENT);
-        createUser("second@sjtu.edu.cn", "\u5b66\u751f\u4e8c", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("first@sjtu.edu.cn", "学生一", Role.STUDENT);
+        createUser("second@sjtu.edu.cn", "学生二", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String first = loginCookie("first@sjtu.edu.cn");
         String second = loginCookie("second@sjtu.edu.cn");
@@ -298,15 +298,15 @@ class ActivityRegistrationIntegrationTest {
         submitAndApprove(owner, admin, projectId);
         inviteAndAccept(owner, first, projectId, "first@sjtu.edu.cn");
         inviteAndAccept(owner, second, projectId, "second@sjtu.edu.cn");
-        long activityId = createActivity(owner, projectId, activityPayload("\u540d\u989d\u6d4b\u8bd5", 1));
+        long activityId = createActivity(owner, projectId, activityPayload("名额测试", 1));
 
-        assertThat(post("/api/activities/" + activityId + "/register", first, registrationPayload("\u5b66\u751f\u4e00"))
+        assertThat(post("/api/activities/" + activityId + "/register", first, registrationPayload("学生一"))
             .statusCode()).isEqualTo(200);
 
         HttpResponse<String> full = post(
             "/api/activities/" + activityId + "/register",
             second,
-            registrationPayload("\u5b66\u751f\u4e8c")
+            registrationPayload("学生二")
         );
         assertThat(full.statusCode()).isEqualTo(409);
         assertThat(json(full).get("error").asText()).isEqualTo("ACTIVITY_FULL");
@@ -320,36 +320,34 @@ class ActivityRegistrationIntegrationTest {
             Map.of("status", "rejected")
         ).statusCode()).isEqualTo(200);
 
-        assertThat(post("/api/activities/" + activityId + "/register", second, registrationPayload("\u5b66\u751f\u4e8c"))
+        assertThat(post("/api/activities/" + activityId + "/register", second, registrationPayload("学生二"))
             .statusCode()).isEqualTo(200);
     }
 
     @Test
     void unpublishedProjectHidesActivitiesAndBlocksRegistration() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
-        // 草稿项目：负责人可以先建活动，但对外不可见、不可报名。
+        // 草稿项目未过审，不能创建活动。
         long draftId = createProject(owner, projectPayload());
-        long draftActivity = createActivity(owner, draftId, activityPayload("\u8349\u7a3f\u6d3b\u52a8", 0));
-
+        HttpResponse<String> draftCreate = post(
+            "/api/workspace/projects/" + draftId + "/activities",
+            owner,
+            activityPayload("草稿活动", 0)
+        );
+        assertThat(draftCreate.statusCode()).isEqualTo(409);
+        assertThat(json(draftCreate).get("error").asText()).isEqualTo("PROJECT_NOT_APPROVED");
         assertThat(bodyList(get("/api/activities", student))).isEmpty();
         assertThat(get("/api/locations/" + draftId + "/activities", student).statusCode()).isEqualTo(404);
 
-        HttpResponse<String> registerDraft = post(
-            "/api/activities/" + draftActivity + "/register",
-            student,
-            registrationPayload("\u5b66\u751f")
-        );
-        assertThat(registerDraft.statusCode()).isEqualTo(404);
-        assertThat(json(registerDraft).get("error").asText()).isEqualTo("ACTIVITY_NOT_FOUND");
-
-        // 已发布后下线，同样回到不可见状态。
+        // 审核通过后可建活动；项目下线后活动回到不可见、不可报名状态。
         submitAndApprove(owner, admin, draftId);
+        long activityId = createActivity(owner, draftId, activityPayload("公开活动", 0));
         assertThat(json(get("/api/activities", student))).hasSize(1);
 
         assertThat(put(
@@ -359,16 +357,35 @@ class ActivityRegistrationIntegrationTest {
         ).statusCode()).isEqualTo(200);
 
         assertThat(bodyList(get("/api/activities", student))).isEmpty();
-        assertThat(post("/api/activities/" + draftActivity + "/register", student, registrationPayload("\u5b66\u751f"))
+        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("学生"))
             .statusCode()).isEqualTo(404);
     }
 
     @Test
+    void activityLifecycleDrivesHasRegistrationFlag() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        assertThat(json(get("/api/locations/" + projectId, owner)).get("hasRegistration").asBoolean()).isFalse();
+
+        long activityId = createActivity(owner, projectId, activityPayload("事实活动", 0));
+        assertThat(json(get("/api/locations/" + projectId, owner)).get("hasRegistration").asBoolean()).isTrue();
+
+        assertThat(delete("/api/workspace/projects/" + projectId + "/activities/" + activityId, owner)
+            .statusCode()).isEqualTo(200);
+        assertThat(json(get("/api/locations/" + projectId, owner)).get("hasRegistration").asBoolean()).isFalse();
+    }
+
+    @Test
     void ownerCrudBoundariesAreEnforced() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("other@sjtu.edu.cn", "\u5916\u4eba", Role.STUDENT);
-        createUser("student@sjtu.edu.cn", "\u5b66\u751f", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("other@sjtu.edu.cn", "外人", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String other = loginCookie("other@sjtu.edu.cn");
         String student = loginCookie("student@sjtu.edu.cn");
@@ -377,7 +394,7 @@ class ActivityRegistrationIntegrationTest {
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
         inviteAndAccept(owner, student, projectId, "student@sjtu.edu.cn");
-        long activityId = createActivity(owner, projectId, activityPayload("\u8fb9\u754c\u6d4b\u8bd5", 0));
+        long activityId = createActivity(owner, projectId, activityPayload("边界测试", 0));
 
         // 未登录 401，他人项目按 404 处理避免泄露存在性。
         assertThat(get("/api/workspace/projects/" + projectId + "/activities", null).statusCode()).isEqualTo(401);
@@ -386,18 +403,18 @@ class ActivityRegistrationIntegrationTest {
             .statusCode()).isEqualTo(404);
 
         // 非法参数。
-        Map<String, Object> badDate = activityPayload("\u65e5\u671f\u975e\u6cd5", 0);
+        Map<String, Object> badDate = activityPayload("日期非法", 0);
         badDate.put("date", "2026/08/01");
         HttpResponse<String> badDateResp = post("/api/workspace/projects/" + projectId + "/activities", owner, badDate);
         assertThat(badDateResp.statusCode()).isEqualTo(400);
         assertThat(json(badDateResp).get("error").asText()).isEqualTo("INVALID_DATE");
 
-        Map<String, Object> reversed = activityPayload("\u65e5\u671f\u5012\u6302", 0);
+        Map<String, Object> reversed = activityPayload("日期倒挂", 0);
         reversed.put("endDate", "2026-07-01");
         assertThat(json(post("/api/workspace/projects/" + projectId + "/activities", owner, reversed))
             .get("error").asText()).isEqualTo("INVALID_DATE");
 
-        Map<String, Object> negative = activityPayload("\u8d1f\u540d\u989d", -1);
+        Map<String, Object> negative = activityPayload("负名额", -1);
         HttpResponse<String> negativeResp = post("/api/workspace/projects/" + projectId + "/activities", owner, negative);
         assertThat(negativeResp.statusCode()).isEqualTo(400);
         assertThat(json(negativeResp).get("error").asText()).isEqualTo("INVALID_CAPACITY");
@@ -406,22 +423,22 @@ class ActivityRegistrationIntegrationTest {
         HttpResponse<String> updated = put(
             "/api/workspace/projects/" + projectId + "/activities/" + activityId,
             owner,
-            activityPayload("\u6539\u540e\u6807\u9898", 3)
+            activityPayload("改后标题", 3)
         );
         assertThat(updated.statusCode()).isEqualTo(200);
-        assertThat(json(updated).get("title").asText()).isEqualTo("\u6539\u540e\u6807\u9898");
+        assertThat(json(updated).get("title").asText()).isEqualTo("改后标题");
         assertThat(json(updated).get("capacity").asInt()).isEqualTo(3);
 
         // 报名信息不完整。
         HttpResponse<String> incomplete = post(
             "/api/activities/" + activityId + "/register",
             student,
-            Map.of("name", "\u5b66\u751f", "studentId", "", "contact", "")
+            Map.of("name", "学生", "studentId", "", "contact", "")
         );
         assertThat(incomplete.statusCode()).isEqualTo(400);
         assertThat(json(incomplete).get("error").asText()).isEqualTo("INVALID_REGISTRATION");
 
-        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("\u5b66\u751f"))
+        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("学生"))
             .statusCode()).isEqualTo(200);
 
         // 审批边界：非法裁决、重复裁决。
@@ -458,7 +475,7 @@ class ActivityRegistrationIntegrationTest {
         assertThat(json(get("/api/workspace/projects/" + projectId + "/activities", owner))).isEmpty();
 
         // 无报名的新活动可以删除。
-        long removable = createActivity(owner, projectId, activityPayload("\u53ef\u5220\u6d3b\u52a8", 0));
+        long removable = createActivity(owner, projectId, activityPayload("可删活动", 0));
         assertThat(delete("/api/workspace/projects/" + projectId + "/activities/" + removable, owner)
             .statusCode()).isEqualTo(200);
         assertThat(json(get("/api/workspace/projects/" + projectId + "/activities", owner))).isEmpty();
@@ -466,21 +483,21 @@ class ActivityRegistrationIntegrationTest {
 
     @Test
     void publicMapActivitiesAreVisibleWithoutLogin() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
-        createActivity(owner, projectId, activityPayload("\u516c\u5f00\u6d3b\u52a8", 10));
+        createActivity(owner, projectId, activityPayload("公开活动", 10));
 
         HttpResponse<String> response = get("/api/public/map/activities", null);
         assertThat(response.statusCode()).isEqualTo(200);
         JsonNode list = json(response);
         assertThat(list).hasSize(1);
         assertThat(list.get(0).get("locationId").asText()).isEqualTo(String.valueOf(projectId));
-        assertThat(list.get(0).get("title").asText()).isEqualTo("\u516c\u5f00\u6d3b\u52a8");
+        assertThat(list.get(0).get("title").asText()).isEqualTo("公开活动");
     }
 
     private Map<String, Object> activityPayload(String title, int capacity) {
@@ -489,9 +506,9 @@ class ActivityRegistrationIntegrationTest {
         LocalDate start = LocalDate.now(ZoneId.of("Asia/Shanghai")).plusDays(7);
         payload.put("date", start.toString());
         payload.put("endDate", start.plusDays(2).toString());
-        payload.put("place", "\u5ef6\u5b89\u5e02\u5b9d\u5854\u5c71");
+        payload.put("place", "延安市宝塔山");
         payload.put("capacity", capacity);
-        payload.put("description", "\u5b9e\u5730\u8d70\u8bbf\u4e0e\u53e3\u8ff0\u91c7\u8bbf\u3002");
+        payload.put("description", "实地走访与口述采访。");
         return payload;
     }
 
@@ -500,7 +517,7 @@ class ActivityRegistrationIntegrationTest {
             "name", name,
             "studentId", "523030910001",
             "contact", "13800000000",
-            "note", "\u5e0c\u671b\u53c2\u52a0"
+            "note", "希望参加"
         );
     }
 
@@ -512,15 +529,17 @@ class ActivityRegistrationIntegrationTest {
 
     private Map<String, Object> projectPayload() {
         return Map.of(
-            "name", "\u6ee1\u6ee1\u9879\u76ee",
-            "summary", "\u8d70\u8fdb\u9769\u547d\u5723\u5730\u5f00\u5c55\u7ea2\u8272\u6559\u80b2\u5b9e\u8df5\u3002",
-            "province", "\u9655\u897f\u7701",
+            "name", "满满项目",
+            "summary", "走进革命圣地开展红色教育实践。",
+            "province", "陕西省",
             "centroid", List.of(109.49, 36.59),
             "category", 0,
             "content", List.of(
-                Map.of("type", "block-highlight", "text", "\u5b9d\u5854\u5c71"),
-                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "\u5b9d\u5854\u5c71\u5408\u5f71")
-            )
+                Map.of("type", "block-highlight", "text", "宝塔山"),
+                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "宝塔山合影")
+            ),
+            "outcomesPlan", List.of("实践报告一份"),
+            "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
         );
     }
 

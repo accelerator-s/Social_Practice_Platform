@@ -97,10 +97,10 @@ export default {
   padding: 0 0.5rem;
   font-family: inherit;
   font-size: 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--pencil) 18%, transparent);
-  border-radius: 999px;
-  background: transparent;
-  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
   cursor: pointer;
   transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
@@ -109,7 +109,7 @@ export default {
   color: var(--pencil);
 }
 .base-pagination__page.is-current {
-  background: var(--pencil);
+  background-color: var(--pencil);
   color: var(--on-accent);
   border-color: var(--pencil);
 }

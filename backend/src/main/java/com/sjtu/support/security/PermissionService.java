@@ -10,7 +10,7 @@ public class PermissionService {
 
     public void requireAuthenticated(AuthenticatedUser currentUser) {
         if (currentUser == null) {
-            throw new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "\u8bf7\u5148\u767b\u5f55");
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "请先登录");
         }
     }
 
@@ -62,6 +62,6 @@ public class PermissionService {
     }
 
     private BusinessException forbidden() {
-        return new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "\u6743\u9650\u4e0d\u8db3");
+        return new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "权限不足");
     }
 }

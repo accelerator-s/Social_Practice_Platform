@@ -34,26 +34,10 @@ export default {
 <style scoped>
 .sa-table__wrap {
   overflow-x: auto;
-  /* 宽表横向滚动条同样走主题色，与控制台其余滚动条一致。 */
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--pencil) 45%, transparent) transparent;
-}
-.sa-table__wrap::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-.sa-table__wrap::-webkit-scrollbar-track {
-  background: transparent;
-}
-.sa-table__wrap::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--pencil) 40%, transparent);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-.sa-table__wrap::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--pencil) 65%, transparent);
-  background-clip: padding-box;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px var(--shadow);
 }
 .sa-table {
   width: 100%;
@@ -68,18 +52,23 @@ export default {
   white-space: nowrap;
 }
 .sa-table th {
-  font-size: 0.74rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.55;
-  font-weight: normal;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
 }
 .sa-table td.is-right,
 .sa-table th.is-right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.sa-table thead th {
+  background: var(--paper);
+}
+.sa-table tbody tr:last-child td {
+  border-bottom: 0;
+}
 .sa-table tbody tr:hover {
-  background: color-mix(in srgb, var(--border) 40%, transparent);
+  background: var(--paper);
 }
 </style>

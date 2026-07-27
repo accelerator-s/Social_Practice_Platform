@@ -14,7 +14,6 @@ import com.sjtu.project.domain.ProjectListingStatus;
 import com.sjtu.project.domain.ProjectMembership;
 import com.sjtu.project.domain.ProjectMembershipRequestType;
 import com.sjtu.project.domain.ProjectMembershipStatus;
-import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.dto.MemberInvitationRequest;
 import com.sjtu.project.dto.MembershipApplicationRequest;
 import com.sjtu.project.dto.MembershipDecisionRequest;
@@ -121,7 +120,7 @@ public class ProjectMembershipService {
         MembershipApplicationRequest request
     ) {
         Project project = projects.findByIdForUpdate(projectId).orElseThrow(ProjectAccessService::notFound);
-        requireApproved(project);
+        access.requireApproved(project);
         if (project.getListingStatus() != ProjectListingStatus.ONLINE || !project.isMemberRecruitmentEnabled()) {
             throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_RECRUITING", "项目暂未开放成员报名");
         }
@@ -169,7 +168,7 @@ public class ProjectMembershipService {
         ProjectMembership membership = memberships.findByIdForUpdate(membershipId)
             .orElseThrow(ProjectMembershipService::membershipNotFound);
         requirePendingForUser(membership, currentUser.id(), ProjectMembershipRequestType.INVITATION);
-        requireApproved(project);
+        access.requireApproved(project);
         activate(membership, project, currentUser.id());
         User member = user(membership.getUserId());
         notifications.create(
@@ -336,14 +335,8 @@ public class ProjectMembershipService {
     private Project lockOwnedApproved(Long projectId, Long ownerId) {
         Project project = projects.findByIdForUpdate(projectId).orElseThrow(ProjectAccessService::notFound);
         if (!project.getOwnerId().equals(ownerId)) throw ProjectAccessService.notFound();
-        requireApproved(project);
+        access.requireApproved(project);
         return project;
-    }
-
-    private void requireApproved(Project project) {
-        if (project.getReviewStatus() != ProjectReviewStatus.APPROVED) {
-            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_APPROVED", "项目审核通过后才能管理成员");
-        }
     }
 
     private ProjectMembership preparePending(

@@ -136,7 +136,7 @@ export default {
   padding: 1.2rem;
 }
 .name {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: 1.4rem;
   margin-bottom: 0.2rem;
 }

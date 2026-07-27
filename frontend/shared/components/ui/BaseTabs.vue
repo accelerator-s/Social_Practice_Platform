@@ -40,7 +40,7 @@ export default {
   padding: 0.5rem 0.9rem;
   border: none;
   background: transparent;
-  color: color-mix(in srgb, var(--ink) 70%, transparent);
+  color: var(--ink-secondary);
   cursor: pointer;
   border-bottom: 2px solid transparent;
   transition: color 0.2s, border-color 0.2s;

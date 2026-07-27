@@ -1,12 +1,10 @@
-<!-- 站内成果详情：单条成果展示页，含封面、类型、日期、查看原始资源与回到所属项目。
-     成果与所属项目均读本地 seed。 -->
+<!-- 站内成果详情：单条成果展示页，含封面、类型、日期、查看原始资源与回到所属项目。 -->
 <template>
   <div class="result-page">
-    <PaperBackdrop />
     <main class="result-page__main">
-      <router-link class="result-page__back" :to="$loc({ name: $routes.portal.results.list })">
+      <BaseBackLink class="result-page__back" :to="$loc({ name: $routes.portal.results.list })">
         {{ $t("portal.publicResultDetail.back") }}
-      </router-link>
+      </BaseBackLink>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
@@ -44,8 +42,8 @@
 import { fetchResult, fetchLocation } from "@shared/data/api.js";
 import { activityPlaceholderImage } from "@shared/data/media.js";
 import { getTheme, onThemeChange } from "@shared/theme.js";
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -60,8 +58,8 @@ const TYPE_KEYS = {
 export default {
   name: "PublicResultDetail",
   components: {
-    PaperBackdrop,
     HeadingSeparator,
+    BaseBackLink,
     BaseCard,
     BaseButton,
     BaseEmpty,
@@ -128,17 +126,10 @@ export default {
   padding: 6rem 2rem 4rem;
 }
 .result-page__back {
-  display: inline-block;
-  font-size: 0.85rem;
-  opacity: 0.7;
   margin-bottom: 2rem;
 }
-.result-page__back:hover {
-  opacity: 1;
-  color: var(--pencil);
-}
 .result-page__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   margin-top: 0.6rem;
 }

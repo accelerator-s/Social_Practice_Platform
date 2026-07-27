@@ -1,5 +1,4 @@
-<!-- 首页地图配置：勾选要在首页 3D 地图展示的已发布项目，并策展其展示内容。
-     读本地 seed，上图与展示层编辑仅改内存，刷新后还原。 -->
+<!-- 首页地图配置：勾选要在首页 3D 地图展示的已发布项目，并策展其展示内容。 -->
 <template>
   <div class="mc__main">
     <HeadingSeparator :caption="$t('admin.mapConfig.caption')" />
@@ -119,7 +118,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .mc__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }

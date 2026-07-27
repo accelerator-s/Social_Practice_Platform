@@ -74,7 +74,7 @@ export default {
       this.loading = true;
       this.error = "";
       try { this.admins = await fetchAdmins(); }
-      catch (error) { this.error = error.message; }
+      catch (error) { this.error = this.$t("superadmin.common.loadFailed"); }
       finally { this.loading = false; }
     },
     async searchCandidates() {
@@ -83,7 +83,7 @@ export default {
       try {
         const result = await fetchUsers({ query: this.query, role: "student", page: 0, size: 20 });
         this.candidates = result.items;
-      } catch (error) { this.error = error.message; }
+      } catch (error) { this.error = this.$t("superadmin.common.loadFailed"); }
       finally { this.searching = false; }
     },
     async appoint(user) {
@@ -92,7 +92,7 @@ export default {
         await promoteAdmin(user.id);
         this.candidates = this.candidates.filter((item) => item.id !== user.id);
         await this.loadAdmins();
-      } catch (error) { this.error = error.message; }
+      } catch (error) { this.error = this.$t("superadmin.common.actionFailed"); }
       finally { this.saving = false; }
     },
     async revoke(user) {
@@ -100,7 +100,7 @@ export default {
       try {
         await revokeAdmin(user.id);
         this.admins = this.admins.filter((item) => item.id !== user.id);
-      } catch (error) { this.error = error.message; }
+      } catch (error) { this.error = this.$t("superadmin.common.actionFailed"); }
       finally { this.saving = false; }
     },
   },
@@ -109,12 +109,12 @@ export default {
 
 <style scoped>
 .adm__main { max-width: 64rem; margin: 0 auto; padding: 2.4rem 2rem 4rem; }
-.adm__title { font-family: "ShipleyRegular", serif; font-size: 2.2rem; margin-top: 0.6rem; }
+.adm__title { font-weight: 700; font-size: 2.2rem; margin-top: 0.6rem; }
 .adm__note { margin-top: 0.6rem; font-size: 0.85rem; opacity: 0.65; }
 .adm__section { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
 .adm__section h2 { font-size: 1.05rem; margin-bottom: 0.9rem; }
 .adm__search { display: flex; gap: 0.6rem; max-width: 38rem; }
-.adm__search input { flex: 1; min-width: 0; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.adm__search input { flex: 1; min-width: 0; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); }
 .adm__candidates { list-style: none; margin-top: 0.8rem; max-width: 38rem; }
 .adm__candidates li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
 .adm__candidates span { display: block; margin-top: 0.2rem; font-size: 0.78rem; opacity: 0.65; }

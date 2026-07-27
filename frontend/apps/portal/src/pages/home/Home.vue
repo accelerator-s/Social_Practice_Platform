@@ -280,7 +280,7 @@ export default {
   justify-content: center;
   gap: 0.02em;
   width: min(90vw, 86rem);
-  font-family: "AaLaoFuZi", "ShipleyRegular", "SabonLTStd", serif;
+  font-family: "AaLaoFuZi", "Songti SC", serif;
   font-weight: 400;
   font-synthesis: none;
   font-size: clamp(4.8rem, 9.2vw, 10.6rem);

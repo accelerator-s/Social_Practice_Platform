@@ -1,5 +1,4 @@
-<!-- 项目管理：对已上线项目做上下架与编辑入口。
-     数据读本地 seed，上下架仅改内存，刷新后还原。 -->
+<!-- 项目管理：对已上线项目做上下架与编辑入口。 -->
 <template>
   <div class="pm__main">
     <HeadingSeparator :caption="$t('admin.manage.caption')" />
@@ -98,7 +97,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .pm__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }

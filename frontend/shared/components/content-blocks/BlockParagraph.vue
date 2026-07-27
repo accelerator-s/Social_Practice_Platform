@@ -15,7 +15,7 @@ export default {
   line-height: 1.8;
 }
 .block-component >>> h3 {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 600;
   font-size: 1.4rem;
   margin-bottom: 0.6rem;
   color: var(--pencil);

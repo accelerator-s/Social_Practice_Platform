@@ -35,6 +35,10 @@ public final class PermissionCatalog {
             permissions.add(PermissionKeys.SUPERADMIN_ACCESS);
             permissions.add(PermissionKeys.ADMIN_MANAGE);
             permissions.add(PermissionKeys.ACCOUNT_MANAGE_ANY);
+            permissions.add(PermissionKeys.OPS_MONITOR);
+            permissions.add(PermissionKeys.OPS_GOVERN);
+            permissions.add(PermissionKeys.OPS_ALERT_MANAGE);
+            permissions.add(PermissionKeys.OPS_AUDIT_READ);
         }
         return List.copyOf(permissions);
     }

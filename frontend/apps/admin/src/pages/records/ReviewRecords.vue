@@ -93,7 +93,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .rec__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }

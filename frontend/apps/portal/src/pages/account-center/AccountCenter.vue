@@ -10,10 +10,11 @@
         <BaseCard as="section" class="account__profile" pad="lg" radius="8px">
           <div class="account__avatar-wrap">
             <img
-              v-if="user.avatarUrl"
+              v-if="user.avatarUrl && !avatarBroken"
               class="account__avatar account__avatar--img"
               :src="user.avatarUrl"
               :alt="user.name"
+              @error="avatarBroken = true"
             />
             <div v-else class="account__avatar">
               {{ avatarInitial(user.name) }}
@@ -30,7 +31,15 @@
           </div>
           <div class="account__id">
             <div class="account__name-row">
-              <h2 class="account__name">{{ user.name }}</h2>
+              <template v-if="editField !== 'name'">
+                <h2 class="account__name" :class="{ 'account__unset': !user.name }">
+                  {{ user.name || $t("portal.accountCenter.nameNotSet") }}
+                </h2>
+                <button class="account__edit" type="button" :aria-label="$t('portal.accountCenter.editName')" @click="startEdit('name', user.name)"><BaseIcon name="edit" :size="13" /></button>
+              </template>
+              <span v-else class="account__editable account__editable--editing">
+                <BaseInput v-model="editValue" /><FieldActions :busy="profileSubmitting" @save="saveField" @cancel="cancelEdit" />
+              </span>
               <BaseTag :variant="user.emailVerified ? 'solid' : 'chip'">
                 {{ user.emailVerified ? $t("portal.accountCenter.emailVerified") : $t("portal.accountCenter.emailPending") }}
               </BaseTag>
@@ -149,6 +158,7 @@ export default {
       user: null,
       stats: null,
       loading: true,
+      avatarBroken: false,
       editField: "",
       editValue: "",
       profileSubmitting: false,
@@ -239,7 +249,7 @@ export default {
   padding: 6rem 2rem 4rem;
 }
 .account__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(2rem, 4vw, 3rem);
   margin-top: 0.6rem;
 }
@@ -262,7 +272,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: 2rem;
   color: var(--pencil);
   background: color-mix(in srgb, var(--pencil) 18%, var(--surface));
@@ -298,13 +308,13 @@ export default {
   gap: 0.3rem;
   margin-top: 0.4rem;
   font-size: 0.88rem;
-  opacity: 0.7;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
 }
 .account__bio {
   margin-top: 0.6rem;
   font-size: 0.9rem;
   line-height: 1.6;
-  opacity: 0.85;
+  color: color-mix(in srgb, var(--ink) 85%, transparent);
 }
 .account__meta,
 .account__bio,
@@ -351,8 +361,7 @@ export default {
   opacity: 1;
 }
 .account__unset {
-  color: color-mix(in srgb, var(--ink) 48%, transparent);
-  opacity: 1;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
 }
 .account__fields {
   grid-area: fields;
@@ -412,7 +421,7 @@ export default {
   margin-top: 1.6rem;
 }
 .account__stat-num {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: 1.8rem;
   color: var(--pencil);
 }

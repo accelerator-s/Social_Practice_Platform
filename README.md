@@ -13,7 +13,7 @@
 
 仓库分前后端两部分，各自独立构建、独立部署：
 
-- **`frontend/`** — 浏览器侧代码，Vue 2 + Vite，按使用场景拆成 portal / unauth / admin / superadmin 四个正式应用（外加仅本地开发用的 showcase）。只有 portal 加载 Three.js 3D 地图。详见 `frontend/README.md`。
+- **`frontend/`** — 浏览器侧代码，Vue 2 + Vite，按使用场景拆成 portal / unauth / admin / superadmin 四个应用。只有 portal 加载 Three.js 3D 地图。详见 `frontend/README.md`。
 - **`backend/`** — 服务端，Java 21 + Spring Boot 4.0.7 + Maven Wrapper 3.9.16 + MySQL 8.4 LTS，提供接口、鉴权与持久化。详见 `backend/README.md`。
 - **`API.md`** — 前端路由与应用入口的接口约定，是前后端对齐路径与前缀的依据。
 
@@ -51,13 +51,13 @@ Social_Practice_Platform/
 
 ```bash
 cd backend
-cp .env.example .env         # 必填 DB_USERNAME / DB_PASSWORD，并设 APP_BOOTSTRAP_PASSWORD
+cp .env.example .env         # 必填 DB_USERNAME / DB_PASSWORD、APP_BOOTSTRAP_PASSWORD 与 MAIL_HOST / MAIL_USERNAME / MAIL_PASSWORD
 ./mvnw spring-boot:run       # 默认监听 8080
 ```
 
-`DB_USERNAME`、`DB_PASSWORD`、`APP_BOOTSTRAP_PASSWORD` 为必填项，任一缺失后端会在连接数据库前直接报错拒绝启动，并列出待补字段；开启邮件功能（`APP_EMAIL_SMTP_ENABLED=true`）时还需填 `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD`。
+`DB_USERNAME`、`DB_PASSWORD`、`APP_BOOTSTRAP_PASSWORD`、`MAIL_HOST`、`MAIL_USERNAME`、`MAIL_PASSWORD` 为必填项，任一缺失后端会在连接数据库前直接报错拒绝启动，并列出待补字段。
 
-启动时 Flyway 自动建表与迁移；**数据库为空时会自动创建一个超级管理员**，账号固定为 `admin`，初始密码就是 `.env` 里的 `APP_BOOTSTRAP_PASSWORD`。注册/找回密码依赖邮件验证码，本地默认关闭（`APP_EMAIL_SMTP_ENABLED=false`）；用 `admin` 直接登录即可，无需邮件。
+启动时 Flyway 自动建表与迁移；**数据库为空时会自动创建一个超级管理员**，账号固定为 `admin`，初始密码就是 `.env` 里的 `APP_BOOTSTRAP_PASSWORD`。注册/找回密码依赖真实 SMTP 邮件验证码，按 `.env.example` 填好 `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` 后即可使用；已有账号登录不经过邮件。
 
 ### 三、配置并启动前端
 
@@ -65,7 +65,6 @@ cp .env.example .env         # 必填 DB_USERNAME / DB_PASSWORD，并设 APP_BOO
 
 ```bash
 cd frontend
-# frontend/.env 里确认 VITE_USE_API=true（走后端；false 则读本地演示数据）
 npm install
 npm run dev:all              # 一键启动 portal:5173 / unauth:5174 / admin:5175 / superadmin:5176
 ```
@@ -76,7 +75,7 @@ npm run dev:all              # 一键启动 portal:5173 / unauth:5174 / admin:51
 
 ### 四、登录
 
-打开 `http://localhost:5173`，跳到登录页后，**账号填 `admin`（无需 `@sjtu.edu.cn` 后缀）**，密码为上面设置的 `APP_BOOTSTRAP_PASSWORD`。学生用交大邮箱注册；登录时同样可只填邮箱前缀，后端会自动补全 `@sjtu.edu.cn`。若要走注册流程，需在 `backend/.env` 打开 `APP_EMAIL_SMTP_ENABLED` 并配置 SMTP 账号。
+打开 `http://localhost:5173`，跳到登录页后，**账号填 `admin`（无需 `@sjtu.edu.cn` 后缀）**，密码为上面设置的 `APP_BOOTSTRAP_PASSWORD`。学生用交大邮箱注册，验证码发送到注册邮箱；登录时同样可只填邮箱前缀，后端会自动补全 `@sjtu.edu.cn`。
 
 ## 部署方式
 
@@ -96,7 +95,7 @@ npm run dev:all              # 一键启动 portal:5173 / unauth:5174 / admin:51
 ```bash
 cd frontend
 npm install
-npm run build        # 一次构建 portal + unauth + admin + superadmin（不含 showcase）
+npm run build        # 一次构建 portal + unauth + admin + superadmin
 ```
 
 **后端**：用自带的 Maven Wrapper 打包并运行，连接 MySQL 8.4：
@@ -107,4 +106,4 @@ cd backend
 java -jar target/*.jar
 ```
 
-**前后端连接**：后端在站点根目录提供接口，返回 JSON 的形状遵循 `frontend/shared/data/schema.js`。前端默认读本地演示数据（`VITE_USE_API=false`）；接入后端时在 `frontend/.env` 设 `VITE_USE_API=true` 即可，页面无需改动。管理端角色门禁在前端只做体验层，真正的权限校验在后端强制执行。
+**前后端连接**：后端在站点根目录提供接口，前端全部数据走 `/api` 接口，返回 JSON 的形状遵循 `frontend/shared/data/schema.js`。管理端角色门禁在前端只做体验层，真正的权限校验在后端强制执行。部署层还需把 `/api`、`/uploads` 与 `/_AMapService`（高德 JSAPI 安全模式代理，一级路由名为 SDK 固定要求）转发到后端。

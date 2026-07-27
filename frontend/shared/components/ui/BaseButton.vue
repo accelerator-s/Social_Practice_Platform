@@ -47,13 +47,13 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 3px;
-  letter-spacing: 0.1em;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.02em;
   border: 1px solid transparent;
 }
+/* 禁用态不用整体透明度压暗（会把文字对比度拖到可读线以下），改为各变体给足对比的灰化配色。 */
 .base-btn:disabled {
   cursor: default;
-  opacity: 0.6;
 }
 .base-btn.is-block {
   width: 100%;
@@ -69,9 +69,10 @@ export default {
   font-size: 0.85rem;
 }
 
-/* solid 实心主按钮（来源 ActivityForm.submit） */
+/* solid 实心主按钮（来源 ActivityForm.submit）。
+   显式 background-color：对比巡检按 background-color 采样。 */
 .base-btn--solid {
-  background: var(--pencil);
+  background-color: var(--pencil);
   color: var(--on-accent);
   border-color: var(--pencil);
 }
@@ -83,6 +84,11 @@ export default {
 }
 .base-btn--solid:not(:disabled):hover {
   opacity: 0.9;
+}
+.base-btn--solid:disabled {
+  background-color: color-mix(in srgb, var(--pencil) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--pencil) 28%, var(--border));
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
 }
 
 /* outline 轮廓次按钮（来源 ProjectDetail.cta） */
@@ -96,24 +102,32 @@ export default {
   background: var(--pencil);
   color: var(--on-accent);
 }
+.base-btn--outline:disabled {
+  border-color: color-mix(in srgb, var(--pencil) 40%, var(--border));
+  color: color-mix(in srgb, var(--pencil) 55%, var(--ink));
+}
 
 /* pill 胶囊 CTA（来源 Home.enter-cta） */
 .base-btn--pill {
   border-radius: 999px;
   padding: 0.76rem 2.35rem;
   border-color: var(--pencil);
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  background-color: var(--surface);
   color: var(--pencil);
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   font-size: 0.92rem;
   white-space: nowrap;
   transition: background 0.24s, color 0.24s, transform 0.24s, box-shadow 0.24s;
 }
 .base-btn--pill:not(:disabled):hover {
-  background: var(--pencil);
+  background-color: var(--pencil);
   color: var(--on-accent);
   transform: translateY(-2px);
   box-shadow: 0 0.8rem 2rem var(--shadow);
+}
+.base-btn--pill:disabled {
+  border-color: color-mix(in srgb, var(--pencil) 40%, var(--border));
+  color: color-mix(in srgb, var(--pencil) 55%, var(--ink));
 }
 
 /* icon 图标按钮（来源 AppMenu.icon-btn） */
@@ -130,7 +144,10 @@ export default {
 }
 .base-btn--icon:not(:disabled):hover {
   opacity: 1;
-  background: var(--border);
+  background: var(--accent-soft);
+}
+.base-btn--icon:disabled {
+  opacity: 0.6;
 }
 
 .base-btn:focus-visible {

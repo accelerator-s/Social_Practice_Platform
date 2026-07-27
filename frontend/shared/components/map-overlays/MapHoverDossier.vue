@@ -336,7 +336,7 @@ export default {
 }
 .map-info-panel h3 {
   margin: 0;
-  font-family: "AaLaoFuZi", "ShipleyRegular", "SabonLTStd", serif;
+  font-family: "AaLaoFuZi", "Songti SC", serif;
   font-size: clamp(2rem, 2.4vw, 3rem);
   line-height: 1.05;
   font-weight: 400;

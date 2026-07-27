@@ -96,7 +96,7 @@ export default {
   position: relative;
   cursor: pointer;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   transition: border-color 0.2s;
 }

@@ -53,7 +53,7 @@ public class ResultCatalogService {
         projects.findByIdAndReviewStatusAndListingStatus(
                 projectId, ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND",
-                "\u9879\u76ee\u4e0d\u5b58\u5728"));
+                "项目不存在"));
         return outcomes.findByReviewStatusAndProjectIdInOrderByReviewedAtDesc(
                 OutcomeReviewStatus.APPROVED, List.of(projectId))
             .stream()
@@ -70,6 +70,6 @@ public class ResultCatalogService {
     }
 
     private static BusinessException resultNotFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESULT_NOT_FOUND", "\u6210\u679c\u4e0d\u5b58\u5728");
+        return new BusinessException(HttpStatus.NOT_FOUND, "RESULT_NOT_FOUND", "成果不存在");
     }
 }

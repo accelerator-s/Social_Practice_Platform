@@ -72,7 +72,7 @@ public class NotificationService {
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.NOTIFICATION_READ_OWN);
         if (limit < 1 || limit > 100 || (beforeId != null && beforeId < 1)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "\u5206\u9875\u53c2\u6570\u4e0d\u5408\u6cd5");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "分页参数不合法");
         }
         List<Notification> rows = notifications.findPage(
             currentUser.id(), beforeId, unreadOnly, PageRequest.of(0, limit + 1)
@@ -94,7 +94,7 @@ public class NotificationService {
         permissions.requirePermission(currentUser, PermissionKeys.NOTIFICATION_UPDATE_OWN);
         Notification notification = notifications.findByIdAndRecipientUserId(notificationId, currentUser.id())
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "NOTIFICATION_NOT_FOUND",
-                "\u901a\u77e5\u4e0d\u5b58\u5728"));
+                "通知不存在"));
         if (notification.getReadAt() == null) notification.setReadAt(Instant.now());
         return OkResponse.success();
     }

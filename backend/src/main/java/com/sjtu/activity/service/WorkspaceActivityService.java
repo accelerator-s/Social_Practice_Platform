@@ -64,11 +64,14 @@ public class WorkspaceActivityService {
     @Transactional
     public ActivityResponse create(AuthenticatedUser currentUser, Long projectId, ActivitySaveRequest request) {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
-        loadOwnedProject(currentUser, projectId);
+        Project project = loadOwnedProject(currentUser, projectId);
         Activity activity = new Activity();
         activity.setProjectId(projectId);
         apply(activity, request);
-        return ActivityResponse.from(activities.save(activity), 0);
+        ActivityResponse response = ActivityResponse.from(activities.save(activity), 0);
+        // 公开目录的"可报名"标志由活动存量事实驱动。
+        project.setHasRegistration(true);
+        return response;
     }
 
     @Transactional
@@ -100,15 +103,16 @@ public class WorkspaceActivityService {
     @Transactional
     public void delete(AuthenticatedUser currentUser, Long projectId, Long activityId) {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
-        loadOwnedProject(currentUser, projectId);
+        Project project = loadOwnedProject(currentUser, projectId);
         Activity activity = loadActivityForUpdate(projectId, activityId);
         // 有历史报名时只从活动目录隐藏，保留报名记录供后续追溯。
         if (registrations.existsByActivityId(activity.getId())) {
             activity.setArchivedAt(Instant.now());
             activities.save(activity);
-            return;
+        } else {
+            activities.delete(activity);
         }
-        activities.delete(activity);
+        project.setHasRegistration(activities.existsByProjectIdAndArchivedAtIsNull(projectId));
     }
 
     @Transactional
@@ -124,7 +128,7 @@ public class WorkspaceActivityService {
         boolean approved = "approved".equals(decision);
         if (!approved && !"rejected".equals(decision)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DECISION",
-                "\u65e0\u6548\u7684\u5ba1\u6279\u7ed3\u679c");
+                "无效的审批结果");
         }
         List<Long> activityIds = activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId)
             .stream()
@@ -135,11 +139,11 @@ public class WorkspaceActivityService {
             : registrations.findByIdAndActivityIdInForUpdate(applicationId, activityIds).orElse(null);
         if (registration == null) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "APPLICATION_NOT_FOUND",
-                "\u62a5\u540d\u7533\u8bf7\u4e0d\u5b58\u5728");
+                "报名申请不存在");
         }
         if (registration.getStatus() != RegistrationStatus.PENDING) {
             throw new BusinessException(HttpStatus.CONFLICT, "APPLICATION_NOT_PENDING",
-                "\u8be5\u7533\u8bf7\u5df2\u5904\u7406");
+                "该申请已处理");
         }
         registration.setStatus(approved ? RegistrationStatus.APPROVED : RegistrationStatus.REJECTED);
         registration.setDecidedAt(Instant.now());
@@ -159,13 +163,15 @@ public class WorkspaceActivityService {
     }
 
     private Project loadOwnedProject(AuthenticatedUser currentUser, Long projectId) {
-        return access.requireOwner(projectId, currentUser.id());
+        Project project = access.requireOwner(projectId, currentUser.id());
+        access.requireApproved(project);
+        return project;
     }
 
     private Activity loadActivityForUpdate(Long projectId, Long activityId) {
         return activities.findByIdAndProjectIdForUpdate(activityId, projectId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND",
-                "\u6d3b\u52a8\u4e0d\u5b58\u5728"));
+                "活动不存在"));
     }
 
     private void apply(Activity activity, ActivitySaveRequest request) {
@@ -174,7 +180,7 @@ public class WorkspaceActivityService {
         String description = request.description() == null ? "" : request.description().trim();
         if (title.length() > 120 || place.length() > 200 || description.length() > 2000) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ACTIVITY",
-                "\u6d3b\u52a8\u4fe1\u606f\u8fc7\u957f");
+                "活动信息过长");
         }
         LocalDate start = parseDate(request.date());
         LocalDate end = request.endDate() == null || request.endDate().isBlank()
@@ -182,12 +188,12 @@ public class WorkspaceActivityService {
             : parseDate(request.endDate());
         if (end != null && end.isBefore(start)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DATE",
-                "\u7ed3\u675f\u65e5\u671f\u4e0d\u80fd\u65e9\u4e8e\u5f00\u59cb\u65e5\u671f");
+                "结束日期不能早于开始日期");
         }
         int capacity = request.capacity() == null ? 0 : request.capacity();
         if (capacity < 0) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_CAPACITY",
-                "\u540d\u989d\u4e0d\u80fd\u4e3a\u8d1f\u6570");
+                "名额不能为负数");
         }
         activity.setTitle(title);
         activity.setStartDate(start);
@@ -202,7 +208,7 @@ public class WorkspaceActivityService {
             return LocalDate.parse(value.trim());
         } catch (DateTimeParseException e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DATE",
-                "\u65e5\u671f\u683c\u5f0f\u4e0d\u5408\u6cd5");
+                "日期格式不合法");
         }
     }
 }

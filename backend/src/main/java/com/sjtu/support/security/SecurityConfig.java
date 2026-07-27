@@ -59,7 +59,7 @@ public class SecurityConfig {
             .requestMatchers("/api/admin/**").hasAuthority(PermissionKeys.ADMIN_ACCESS)
             .requestMatchers("/api/account/**", "/api/me/**", "/api/registrations/**").authenticated()
             .requestMatchers("/api/workspace/**", "/api/locations/**").authenticated()
-            .requestMatchers("/api/amap/**").authenticated()
+            .requestMatchers("/_AMapService/**").authenticated()
             .anyRequest().authenticated()
         );
         http.exceptionHandling(exceptions -> exceptions
@@ -67,13 +67,13 @@ public class SecurityConfig {
                 response,
                 HttpServletResponse.SC_UNAUTHORIZED,
                 "UNAUTHORIZED",
-                "\u8bf7\u5148\u767b\u5f55"
+                "请先登录"
             ))
             .accessDeniedHandler((request, response, ex) -> writeError(
                 response,
                 HttpServletResponse.SC_FORBIDDEN,
                 "FORBIDDEN",
-                "\u6743\u9650\u4e0d\u8db3"
+                "权限不足"
             ))
         );
         http.addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class);

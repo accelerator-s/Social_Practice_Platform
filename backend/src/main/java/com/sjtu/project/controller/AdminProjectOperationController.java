@@ -6,6 +6,7 @@ import com.sjtu.project.dto.MapConfigRequest;
 import com.sjtu.project.dto.PublishedProjectResponse;
 import com.sjtu.project.service.AdminProjectOperationService;
 import com.sjtu.support.security.AuthenticatedUser;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,9 +37,10 @@ public class AdminProjectOperationController {
     public ManagedProjectResponse setStatus(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @PathVariable Long id,
-        @Valid @RequestBody ListingStatusRequest request
+        @Valid @RequestBody ListingStatusRequest request,
+        HttpServletRequest servletRequest
     ) {
-        return operation.setListingStatus(currentUser, id, request);
+        return operation.setListingStatus(currentUser, id, request, servletRequest.getRemoteAddr());
     }
 
     @GetMapping("/published")
@@ -50,8 +52,9 @@ public class AdminProjectOperationController {
     public PublishedProjectResponse saveConfig(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @PathVariable Long id,
-        @Valid @RequestBody MapConfigRequest request
+        @Valid @RequestBody MapConfigRequest request,
+        HttpServletRequest servletRequest
     ) {
-        return operation.saveMapConfig(currentUser, id, request);
+        return operation.saveMapConfig(currentUser, id, request, servletRequest.getRemoteAddr());
     }
 }

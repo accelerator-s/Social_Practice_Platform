@@ -33,17 +33,20 @@ public class SuperadminUserService {
     private final PermissionService permissions;
     private final TokenService tokens;
     private final NotificationService notifications;
+    private final AuditLogService audit;
 
     public SuperadminUserService(
         UserRepository users,
         PermissionService permissions,
         TokenService tokens,
-        NotificationService notifications
+        NotificationService notifications,
+        AuditLogService audit
     ) {
         this.users = users;
         this.permissions = permissions;
         this.tokens = tokens;
         this.notifications = notifications;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -57,7 +60,7 @@ public class SuperadminUserService {
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_READ_ANY);
         if (page < 0 || size < 1 || size > 100) {
-            throw badRequest("INVALID_PAGE", "\u5206\u9875\u53c2\u6570\u4e0d\u5408\u6cd5");
+            throw badRequest("INVALID_PAGE", "分页参数不合法");
         }
         Page<User> result = users.search(
             normalizeQuery(query),
@@ -84,23 +87,24 @@ public class SuperadminUserService {
     public SuperadminUserDetailResponse updateStatus(
         AuthenticatedUser currentUser,
         Long userId,
-        UserStatusUpdateRequest request
+        UserStatusUpdateRequest request,
+        String ip
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_MANAGE_ANY);
         User target = findUserForUpdate(userId);
         if (currentUser.id().equals(userId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "CANNOT_DISABLE_SELF",
-                "\u4e0d\u80fd\u4fee\u6539\u5f53\u524d\u8d85\u7ea7\u7ba1\u7406\u5458\u7684\u8d26\u53f7\u72b6\u6001");
+                "不能修改当前超级管理员的账号状态");
         }
         if (target.getRole() == Role.SUPERADMIN) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "CANNOT_DISABLE_SUPERADMIN",
-                "\u4e0d\u80fd\u4fee\u6539\u8d85\u7ea7\u7ba1\u7406\u5458\u7684\u8d26\u53f7\u72b6\u6001");
+                "不能修改超级管理员的账号状态");
         }
 
         UserStatus next = parseRequiredStatus(request.status());
         String reason = normalizeReason(request.reason());
         if (next == UserStatus.DISABLED && (reason == null || reason.length() < 5)) {
-            throw badRequest("STATUS_REASON_REQUIRED", "\u7981\u7528\u8d26\u53f7\u65f6\u8bf7\u586b\u5199 5 \u81f3 200 \u5b57\u7684\u539f\u56e0");
+            throw badRequest("STATUS_REASON_REQUIRED", "禁用账号时请填写 5 至 200 字的原因");
         }
 
         if (target.getStatus() != next) {
@@ -120,18 +124,27 @@ public class SuperadminUserService {
                 target.getId(),
                 "account-status:" + target.getId() + ":" + target.getStatusChangedAt()
             );
+            audit.record(
+                currentUser.id(),
+                currentUser.user().getName(),
+                next == UserStatus.DISABLED ? "user.disable" : "user.enable",
+                "user",
+                String.valueOf(target.getId()),
+                target.getName(),
+                ip
+            );
         }
         return SuperadminUserDetailResponse.from(target);
     }
 
     private User findUser(Long userId) {
         return users.findById(userId)
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "\u7528\u6237\u4e0d\u5b58\u5728"));
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "用户不存在"));
     }
 
     private User findUserForUpdate(Long userId) {
         return users.findByIdForUpdate(userId)
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "\u7528\u6237\u4e0d\u5b58\u5728"));
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "用户不存在"));
     }
 
     private Role parseRole(String value) {
@@ -139,7 +152,7 @@ public class SuperadminUserService {
         try {
             return Role.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw badRequest("INVALID_ROLE", "\u7528\u6237\u89d2\u8272\u4e0d\u5408\u6cd5");
+            throw badRequest("INVALID_ROLE", "用户角色不合法");
         }
     }
 
@@ -152,14 +165,14 @@ public class SuperadminUserService {
         try {
             return UserStatus.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException | NullPointerException e) {
-            throw badRequest("INVALID_STATUS", "\u8d26\u53f7\u72b6\u6001\u4e0d\u5408\u6cd5");
+            throw badRequest("INVALID_STATUS", "账号状态不合法");
         }
     }
 
     private String normalizeQuery(String value) {
         if (value == null || value.isBlank()) return null;
         String query = value.trim();
-        if (query.length() > 160) throw badRequest("INVALID_QUERY", "\u641c\u7d22\u5185\u5bb9\u8fc7\u957f");
+        if (query.length() > 160) throw badRequest("INVALID_QUERY", "搜索内容过长");
         return query;
     }
 

@@ -9,7 +9,6 @@ import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
-import org.springframework.core.env.Profiles;
 
 /**
  * 启动前校验必配项，缺失就拒绝启动，避免带着空数据库密码或半配的邮件功能跑起来。
@@ -24,20 +23,16 @@ public class RequiredConfigEnvironmentPostProcessor implements EnvironmentPostPr
         List<String> missing = new ArrayList<>();
         require(environment, "spring.datasource.username", "DB_USERNAME（数据库用户名）", missing);
         require(environment, "spring.datasource.password", "DB_PASSWORD（数据库密码）", missing);
-        boolean bootstrapEnabled = environment.getProperty("app.bootstrap.enabled", Boolean.class, false);
-        if (bootstrapEnabled) {
-            String bootstrapPassword = environment.getProperty("app.bootstrap.password");
-            if (bootstrapPassword == null || bootstrapPassword.isBlank()) {
-                missing.add("APP_BOOTSTRAP_PASSWORD（超级管理员初始密码）");
-            } else if (environment.acceptsProfiles(Profiles.of("prod"))) {
-                validateProductionBootstrapPassword(bootstrapPassword, missing);
-            }
-        }
-
-        if (environment.getProperty("app.email.smtp.enabled", Boolean.class, false)) {
-            require(environment, "spring.mail.host", "MAIL_HOST（SMTP 主机）", missing);
-            require(environment, "spring.mail.username", "MAIL_USERNAME（SMTP 账号）", missing);
-            require(environment, "spring.mail.password", "MAIL_PASSWORD（SMTP 密码）", missing);
+        // 注册、找回密码依赖真实邮件验证码，SMTP 没有可关的开关，缺配置就不允许起服务。
+        require(environment, "spring.mail.host", "MAIL_HOST（SMTP 主机）", missing);
+        require(environment, "spring.mail.username", "MAIL_USERNAME（SMTP 账号）", missing);
+        require(environment, "spring.mail.password", "MAIL_PASSWORD（SMTP 密码）", missing);
+        // 空库首次启动必建超级管理员，初始密码必填且不允许弱口令，任何环境都不放宽。
+        String bootstrapPassword = environment.getProperty("app.bootstrap.password");
+        if (bootstrapPassword == null || bootstrapPassword.isBlank()) {
+            missing.add("APP_BOOTSTRAP_PASSWORD（超级管理员初始密码）");
+        } else {
+            validateBootstrapPassword(bootstrapPassword, missing);
         }
 
         if (!missing.isEmpty()) {
@@ -75,15 +70,14 @@ public class RequiredConfigEnvironmentPostProcessor implements EnvironmentPostPr
         }
     }
 
-    private void validateProductionBootstrapPassword(String password, List<String> errors) {
-        if (password == null || password.isBlank()
-            || password.length() < 8
+    private void validateBootstrapPassword(String password, List<String> errors) {
+        if (password.length() < 8
             || password.length() > 72
             || !containsLetter(password)
             || !containsDigit(password)
             || "123456".equals(password)
             || "change-me".equalsIgnoreCase(password)) {
-            errors.add("APP_BOOTSTRAP_PASSWORD（生产环境必须使用至少 8 位且同时包含字母和数字的非默认密码）");
+            errors.add("APP_BOOTSTRAP_PASSWORD（须至少 8 位且同时包含字母和数字，不能用默认口令）");
         }
     }
 

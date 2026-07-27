@@ -65,8 +65,4 @@ export const ROUTE = {
     audit: "superadmin.audit",
     stats: "superadmin.stats",
   },
-  showcase: {
-    home: "showcase.home",
-    scenarios: "showcase.scenarios",
-  },
 };

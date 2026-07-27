@@ -45,7 +45,8 @@
               <div class="ws-dash__row">
                 <h2 class="ws-dash__name">{{ p.name }}</h2>
                 <StatusTag :status="p.memberRole" />
-                <StatusTag :status="p.status" />
+                <StatusTag :status="p.reviewStatus" />
+                <StatusTag v-if="p.reviewStatus === 'approved'" :status="p.status" />
               </div>
               <p class="ws-dash__province">{{ p.province }}</p>
               <p class="ws-dash__summary">{{ p.summary }}</p>
@@ -129,7 +130,7 @@ export default {
           ]);
         }
       } catch (e) {
-        this.actionError = e.message;
+        this.actionError = this.$t("portal.myProjects.actionFailed");
       }
     },
     open(p) {
@@ -155,7 +156,7 @@ export default {
   padding: 6rem 2rem 4rem;
 }
 .ws-dash__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   margin-top: 0.6rem;
 }
@@ -176,7 +177,7 @@ export default {
   margin-top: 1.8rem;
 }
 .ws-dash__stat-num {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: 1.8rem;
   color: var(--pencil);
 }

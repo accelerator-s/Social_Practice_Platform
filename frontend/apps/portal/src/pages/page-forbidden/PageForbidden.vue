@@ -1,7 +1,6 @@
 <template>
   <!-- 普通纸面背景（meta.gl:false，不加载 3D 地图）。 -->
   <div class="forbidden">
-    <PaperBackdrop />
     <div class="box">
       <p class="code">403</p>
       <h1 class="title">{{ $t("ui.forbidden.title") }}</h1>
@@ -13,11 +12,8 @@
 </template>
 
 <script>
-import PaperBackdrop from "@shared/components/feedback/PaperBackdrop.vue";
-
 export default {
   name: "PageForbidden",
-  components: { PaperBackdrop },
 };
 </script>
 
@@ -41,7 +37,7 @@ export default {
   gap: clamp(0.8rem, 4vh, 2.4rem);
 }
 .code {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(3rem, 8vw, 6rem);
   line-height: 1;
   opacity: 0.72;
@@ -54,7 +50,7 @@ export default {
   padding: 0.7rem 1.8rem;
   border: 1px solid var(--pencil);
   color: var(--pencil);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   letter-spacing: 0.15em;
   font-size: 0.9rem;
   transition: background 0.2s, color 0.2s;

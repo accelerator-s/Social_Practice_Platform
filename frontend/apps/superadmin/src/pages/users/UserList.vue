@@ -118,7 +118,7 @@ export default {
         this.totalPages = result.totalPages;
       } catch (error) {
         if (sequence !== this.loadSequence) return;
-        this.error = error.message;
+        this.error = this.$t("superadmin.common.loadFailed");
       } finally {
         if (sequence === this.loadSequence) this.loading = false;
       }
@@ -146,8 +146,8 @@ export default {
         Object.assign(user, updated);
         this.closeDisable();
       } catch (error) {
-        if (this.pendingDisable) this.dialogError = error.message;
-        else this.error = error.message;
+        if (this.pendingDisable) this.dialogError = this.$t("superadmin.common.actionFailed");
+        else this.error = this.$t("superadmin.common.actionFailed");
       } finally {
         this.saving = false;
       }
@@ -173,10 +173,10 @@ export default {
 
 <style scoped>
 .usr__main { max-width: 64rem; margin: 0 auto; padding: 2.4rem 2rem 4rem; }
-.usr__title { font-family: "ShipleyRegular", serif; font-size: 2.2rem; margin-top: 0.6rem; }
+.usr__title { font-weight: 700; font-size: 2.2rem; margin-top: 0.6rem; }
 .usr__note { margin: 0.6rem 0 1.4rem; font-size: 0.85rem; opacity: 0.65; line-height: 1.6; }
 .usr__filters { display: grid; grid-template-columns: minmax(12rem, 1fr) 10rem 10rem auto; gap: 0.6rem; margin-bottom: 1.2rem; }
-.usr__filters input, .usr__filters select, .usr__reason { width: 100%; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; }
+.usr__filters input, .usr__filters select, .usr__reason { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; }
 .usr__link { font: inherit; padding: 0; border: none; background: transparent; color: var(--ink); cursor: pointer; }
 .usr__link:hover { color: var(--pencil); }
 .usr__pager { display: flex; justify-content: center; align-items: center; gap: 0.8rem; margin-top: 1.3rem; font-size: 0.82rem; }

@@ -92,6 +92,6 @@ public class ActivityCatalogService {
         projects.findByIdAndReviewStatusAndListingStatus(
                 projectId, ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
             .orElseThrow(() -> new BusinessException(
-                HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "\u9879\u76ee\u4e0d\u5b58\u5728"));
+                HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "项目不存在"));
     }
 }

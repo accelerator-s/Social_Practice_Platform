@@ -11,6 +11,9 @@ import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.dto.ReviewDecisionRequest;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.superadmin.domain.FlagStatus;
+import com.sjtu.superadmin.repository.GovernanceFlagRepository;
+import com.sjtu.superadmin.service.AuditLogService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -43,6 +46,8 @@ public class AdminProjectReviewService {
     private final ProjectJson json;
     private final PermissionService permissions;
     private final NotificationService notifications;
+    private final GovernanceFlagRepository governanceFlags;
+    private final AuditLogService audit;
 
     public AdminProjectReviewService(
         ProjectRepository projects,
@@ -50,7 +55,9 @@ public class AdminProjectReviewService {
         UserRepository users,
         ProjectJson json,
         PermissionService permissions,
-        NotificationService notifications
+        NotificationService notifications,
+        GovernanceFlagRepository governanceFlags,
+        AuditLogService audit
     ) {
         this.projects = projects;
         this.outcomes = outcomes;
@@ -58,6 +65,8 @@ public class AdminProjectReviewService {
         this.json = json;
         this.permissions = permissions;
         this.notifications = notifications;
+        this.governanceFlags = governanceFlags;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -74,21 +83,26 @@ public class AdminProjectReviewService {
     }
 
     @Transactional
-    public AdminProjectReviewResponse decide(AuthenticatedUser currentUser, Long id, ReviewDecisionRequest request) {
+    public AdminProjectReviewResponse decide(
+        AuthenticatedUser currentUser,
+        Long id,
+        ReviewDecisionRequest request,
+        String ip
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_REVIEW);
         String decision = request.decision() == null ? "" : request.decision().trim().toLowerCase();
         boolean approved = DECISION_APPROVED.equals(decision);
         boolean rejected = DECISION_REJECTED.equals(decision);
         String note = normalizeNote(request.note());
         if (!approved && !rejected) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DECISION", "\u65e0\u6548\u7684\u5ba1\u6838\u88c1\u51b3");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DECISION", "无效的审核裁决");
         }
         if (rejected && note == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "REVIEW_NOTE_REQUIRED", "\u9a73\u56de\u65f6\u5fc5\u987b\u586b\u5199\u5ba1\u6838\u610f\u89c1");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "REVIEW_NOTE_REQUIRED", "驳回时必须填写审核意见");
         }
         Project project = loadForUpdate(id);
         if (project.getReviewStatus() != ProjectReviewStatus.SUBMITTED) {
-            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_PENDING", "\u9879\u76ee\u4e0d\u5728\u5f85\u5ba1\u72b6\u6001");
+            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_PENDING", "项目不在待审状态");
         }
         project.setReviewStatus(approved ? ProjectReviewStatus.APPROVED : ProjectReviewStatus.REJECTED);
         project.setReviewedAt(Instant.now());
@@ -106,6 +120,15 @@ public class AdminProjectReviewService {
             "project",
             saved.getId(),
             "project-review:" + saved.getId() + ":" + saved.getReviewedAt()
+        );
+        audit.record(
+            currentUser.id(),
+            currentUser.user().getName(),
+            approved ? "project.approve" : "project.reject",
+            "project",
+            String.valueOf(saved.getId()),
+            saved.getName(),
+            ip
         );
         return toResponse(saved, ownerName(saved.getOwnerId()));
     }
@@ -125,7 +148,12 @@ public class AdminProjectReviewService {
             + projects.countByReviewStatus(ProjectReviewStatus.REJECTED)
             + outcomes.countByReviewStatus(OutcomeReviewStatus.APPROVED)
             + outcomes.countByReviewStatus(OutcomeReviewStatus.REJECTED);
-        return new AdminReviewStatsResponse(pendingProjects, pendingOutcomes, reviewedTotal, 0);
+        return new AdminReviewStatsResponse(
+            pendingProjects,
+            pendingOutcomes,
+            reviewedTotal,
+            governanceFlags.countByStatus(FlagStatus.ACTIVE)
+        );
     }
 
     private List<AdminProjectReviewResponse> mapAll(List<Project> list) {
@@ -137,13 +165,13 @@ public class AdminProjectReviewService {
 
     private Project load(Long id) {
         return projects.findById(id)
-            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "\u9879\u76ee\u4e0d\u5b58\u5728"));
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "项目不存在"));
     }
 
     private Project loadForUpdate(Long id) {
         return projects.findByIdForUpdate(id)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND",
-                "\u9879\u76ee\u4e0d\u5b58\u5728"));
+                "项目不存在"));
     }
 
     private static String normalizeNote(String note) {
@@ -155,7 +183,7 @@ public class AdminProjectReviewService {
         return AdminProjectReviewResponse.from(
             project,
             ownerName,
-            json.readObjectList(project.getMembersJson()),
+            json.readObjectList(project.getContentJson()),
             json.readStringList(project.getOutcomesPlanJson()),
             json.readObjectList(project.getScheduleJson())
         );

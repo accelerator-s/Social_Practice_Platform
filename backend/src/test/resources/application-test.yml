@@ -10,6 +10,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  # SMTP 为启动必配项；测试里只需让校验通过，真实发送由用例 mock JavaMailSender。
+  mail:
+    host: smtp.test.invalid
+    username: noreply@test.invalid
+    password: test
 
 app:
   auth:
@@ -23,4 +28,18 @@ app:
       unread-retention: PT8760H
   email:
     smtp:
+      from: noreply@test.invalid
+  # 启动校验要求超管初始密码非空且非弱口令；空库启动会真的建出 admin，用例各自清库。
+  bootstrap:
+    password: Bootstrap123
+  # 测试手动触发指标落库与规则扫描，关掉调度避免时序干扰。
+  ops:
+    scheduling:
       enabled: false
+    alert-window: PT5M
+    error-rate-threshold: 5.0
+    p95-threshold: 800
+    p95-min-requests: 30
+    login-lock-threshold: 3
+    refire-window: PT30M
+    metrics-retention: PT168H

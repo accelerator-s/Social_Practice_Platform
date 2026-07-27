@@ -105,11 +105,16 @@ public class AccountService {
     ) {
         rateLimits.checkProfileSetupCompleteAllowed(servletRequest.getRemoteAddr());
         User user = findSetupUser(code);
+        String name = normalizeField(request.name(), 80);
+        if (name == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "NAME_REQUIRED", "请输入姓名");
+        }
         String studentId = normalizeField(request.studentId(), 32);
         if (studentId != null && users.findByStudentId(studentId).filter(found -> !found.getId().equals(user.getId())).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, "STUDENT_ID_ALREADY_USED", "学号已被使用");
         }
         if (studentId != null) user.setStudentId(studentId);
+        user.setName(name);
         user.setPhone(normalizeField(request.phone(), 32));
         user.setCollege(normalizeField(request.college(), 120));
         user.setGradeLabel(normalizeField(request.grade(), 40));
@@ -164,6 +169,13 @@ public class AccountService {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_UPDATE_SELF);
         User user = findSelf(currentUser);
         switch (field) {
+            case "name" -> {
+                String name = normalizeField(value, 80);
+                if (name == null) {
+                    throw new BusinessException(HttpStatus.BAD_REQUEST, "NAME_REQUIRED", "请输入姓名");
+                }
+                user.setName(name);
+            }
             case "studentId" -> {
                 if (user.getStudentId() != null) {
                     throw new BusinessException(
@@ -231,7 +243,7 @@ public class AccountService {
         User user = findSelf(currentUser);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             rateLimits.recordPasswordChangeFailure(ip, user.getId());
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "CURRENT_PASSWORD_INVALID", "\u5f53\u524d\u5bc6\u7801\u9519\u8bef");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "CURRENT_PASSWORD_INVALID", "当前密码错误");
         }
 
         ensurePasswordConfirmed(request.password(), request.confirm());
@@ -245,7 +257,7 @@ public class AccountService {
 
     private User findSelf(AuthenticatedUser currentUser) {
         return users.findById(currentUser.id())
-            .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "\u8bf7\u5148\u767b\u5f55"));
+            .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "请先登录"));
     }
 
     // 资料字段统一 trim、空串归 null，超出列长度直接拒绝而非静默截断。
@@ -257,7 +269,7 @@ public class AccountService {
             throw new BusinessException(
                 HttpStatus.BAD_REQUEST,
                 "INVALID_PROFILE",
-                "\u8d44\u6599\u5185\u5bb9\u8d85\u51fa\u957f\u5ea6\u9650\u5236"
+                "资料内容超出长度限制"
             );
         }
         return trimmed;
@@ -265,7 +277,7 @@ public class AccountService {
 
     private void ensurePasswordConfirmed(String password, String confirm) {
         if (!password.equals(confirm)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_MISMATCH", "\u4e24\u6b21\u8f93\u5165\u7684\u5bc6\u7801\u4e0d\u4e00\u81f4");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_MISMATCH", "两次输入的密码不一致");
         }
     }
 

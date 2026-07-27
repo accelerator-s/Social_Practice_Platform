@@ -1,5 +1,4 @@
-<!-- 行为异常检测：被标记的用户与内容列表，以及处置入口。
-     数据读本地 seed，处置动作只改内存，刷新后还原。 -->
+<!-- 行为异常检测：被标记的用户与内容列表，以及处置入口。 -->
 <template>
   <div class="gov__main">
     <HeadingSeparator :caption="$t('superadmin.governance.caption')" />
@@ -7,6 +6,7 @@
     <p class="gov__note">{{ $t("superadmin.governance.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
+    <p v-else-if="loadFailed" class="gov__note">{{ $t("superadmin.common.loadFailed") }}</p>
 
     <template v-else>
       <section class="gov__section">
@@ -27,6 +27,7 @@
                   v-if="u.status === 'active'"
                   variant="outline"
                   size="sm"
+                  :disabled="saving"
                   @click="dispose(u, $t('superadmin.governance.kindUser'))"
                 >
                   {{ $t("superadmin.governance.disposeUser") }}
@@ -55,6 +56,7 @@
                   v-if="c.status === 'active'"
                   variant="outline"
                   size="sm"
+                  :disabled="saving"
                   @click="dispose(c, $t('superadmin.governance.kindContent'))"
                 >
                   {{ $t("superadmin.governance.disposeContent") }}
@@ -76,7 +78,7 @@
 </template>
 
 <script>
-import { fetchGovernance } from "@shared/data/superadmin.js";
+import { fetchGovernance, disposeGovernanceFlag } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -89,7 +91,15 @@ export default {
   name: "SuperadminGovernance",
   components: { HeadingSeparator, BaseCard, BaseTag, BaseButton, BaseDialog, BaseEmpty, BaseLoading },
   data() {
-    return { users: [], content: [], loading: true, showResult: false, resultBody: "" };
+    return {
+      users: [],
+      content: [],
+      loading: true,
+      loadFailed: false,
+      saving: false,
+      showResult: false,
+      resultBody: "",
+    };
   },
   created() {
     this.load();
@@ -97,15 +107,30 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      const g = await fetchGovernance();
-      this.users = g.flaggedUsers;
-      this.content = g.flaggedContent;
-      this.loading = false;
+      this.loadFailed = false;
+      try {
+        const g = await fetchGovernance();
+        this.users = g.flaggedUsers;
+        this.content = g.flaggedContent;
+      } catch (e) {
+        this.loadFailed = true;
+      } finally {
+        this.loading = false;
+      }
     },
-    dispose(item, kind) {
-      item.status = "handled";
-      this.resultBody = this.$t("superadmin.governance.resultBody", { kind });
-      this.showResult = true;
+    async dispose(item, kind) {
+      if (this.saving) return;
+      this.saving = true;
+      try {
+        const updated = await disposeGovernanceFlag(item.id);
+        item.status = updated.status;
+        this.resultBody = this.$t("superadmin.governance.resultBody", { kind });
+      } catch (e) {
+        this.resultBody = this.$t("superadmin.common.actionFailed");
+      } finally {
+        this.saving = false;
+        this.showResult = true;
+      }
     },
   },
 };
@@ -118,7 +143,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .gov__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }

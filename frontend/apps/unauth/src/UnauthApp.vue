@@ -23,8 +23,9 @@ export default {
   width: 100%;
   height: 100%;
   overflow-y: auto;
-  background:
-    radial-gradient(circle at 16% 20%, color-mix(in srgb, var(--pencil) 8%, transparent), transparent 30%),
-    linear-gradient(180deg, var(--paper), color-mix(in srgb, var(--surface) 84%, var(--paper)));
+  background: var(--paper);
+}
+:root[data-theme="dark"] .unauth-app {
+  --on-accent: var(--ink);
 }
 </style>

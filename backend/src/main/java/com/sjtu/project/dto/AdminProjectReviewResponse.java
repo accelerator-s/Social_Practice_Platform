@@ -6,18 +6,20 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 
-// 审核台视图，对齐 frontend/shared/data/seed/review.json。
+// 审核台视图：展示项目申报材料，对齐 frontend/shared/data/seed/review.json。
 public record AdminProjectReviewResponse(
     String id,
     String name,
     String province,
+    String city,
     int category,
     String owner,
     String school,
+    String cover,
     String submittedAt,
     String status,
     String intro,
-    List<Object> members,
+    List<Object> content,
     List<String> outcomesPlan,
     List<Object> schedule,
     String reviewNote
@@ -27,7 +29,7 @@ public record AdminProjectReviewResponse(
     public static AdminProjectReviewResponse from(
         Project p,
         String ownerName,
-        List<Object> members,
+        List<Object> content,
         List<String> outcomesPlan,
         List<Object> schedule
     ) {
@@ -35,13 +37,15 @@ public record AdminProjectReviewResponse(
             String.valueOf(p.getId()),
             p.getName(),
             p.getProvince(),
+            p.getCity(),
             p.getCategory(),
             ownerName,
             p.getSchool(),
+            p.getCover(),
             date(p.getSubmittedAt()),
             p.getReviewStatus().apiValue(),
             p.getSummary(),
-            members,
+            content,
             outcomesPlan,
             schedule,
             p.getReviewNote()

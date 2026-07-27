@@ -1,11 +1,10 @@
-<!-- 项目审核详情：简介、成员、预期成果、行程四部分只读内容，加整体裁决。
-     四部分作为一个整体审核，任一部分不合格即整体驳回，驳回须填意见。
-     裁决只改内存，刷新后还原。 -->
+<!-- 项目审核详情：基础信息、简介、介绍正文、预期成果、行程五部分只读申报材料，加整体裁决。
+     申报材料作为一个整体审核，任一部分不合格即整体驳回，驳回须填意见。 -->
 <template>
   <div class="prd__main">
-      <router-link class="prd__back" :to="$loc({ name: $routes.admin.projects.list })">
+      <BaseBackLink class="prd__back" :to="$loc({ name: $routes.admin.projects.list })">
         {{ $t("admin.projectReviewDetail.back") }}
-      </router-link>
+      </BaseBackLink>
 
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
@@ -20,18 +19,38 @@
         <p class="prd__owner">{{ project.owner }} · {{ project.school }} · {{ $t("admin.projectReviewDetail.submittedAt", { at: project.submittedAt }) }}</p>
 
         <section class="prd__section">
+          <h2 class="prd__sec-title">{{ $t("admin.projectReviewDetail.basicTitle") }}</h2>
+          <ul class="prd__facts">
+            <li class="prd__fact">
+              <span class="prd__fact-label">{{ $t("admin.projectReviewDetail.fieldCategory") }}</span>
+              <span>{{ categoryLabel }}</span>
+            </li>
+            <li class="prd__fact">
+              <span class="prd__fact-label">{{ $t("admin.projectReviewDetail.fieldSchool") }}</span>
+              <span>{{ project.school }}</span>
+            </li>
+            <li class="prd__fact">
+              <span class="prd__fact-label">{{ $t("admin.projectReviewDetail.fieldRegion") }}</span>
+              <span>{{ regionText }}</span>
+            </li>
+          </ul>
+          <img v-if="project.cover" class="prd__cover" :src="project.cover" :alt="project.name" />
+        </section>
+
+        <section class="prd__section">
           <h2 class="prd__sec-title">{{ $t("admin.projectReviewDetail.introTitle") }}</h2>
           <p class="prd__intro">{{ project.intro }}</p>
         </section>
 
         <section class="prd__section">
-          <h2 class="prd__sec-title">{{ $t("admin.projectReviewDetail.membersTitle") }}</h2>
-          <ul class="prd__members">
-            <li v-for="(m, i) in project.members" :key="i" class="prd__member">
-              <span>{{ m.name }}</span>
-              <span class="prd__member-role">{{ m.role }}</span>
-            </li>
-          </ul>
+          <h2 class="prd__sec-title">{{ $t("admin.projectReviewDetail.contentTitle") }}</h2>
+          <!-- 与门户详情页同一套动态 block 渲染。 -->
+          <component
+            v-for="(block, i) in project.content"
+            :is="block.type"
+            :key="i"
+            :data="block"
+          />
         </section>
 
         <section class="prd__section">
@@ -85,6 +104,11 @@
 <script>
 import { fetchProjectReview, submitReviewDecision } from "@shared/data/review.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
+import BlockParagraph from "@shared/components/content-blocks/BlockParagraph.vue";
+import BlockColumn from "@shared/components/content-blocks/BlockColumn.vue";
+import BlockImage from "@shared/components/content-blocks/BlockImage.vue";
+import BlockHighlight from "@shared/components/content-blocks/BlockHighlight.vue";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -94,10 +118,22 @@ import ReviewStatusTag from "../../components/shell/ReviewStatusTag.vue";
 
 const STATUS_LABEL_KEYS = { approved: "statusApproved", rejected: "statusRejected" };
 
+const CATEGORY_LABEL_KEYS = {
+  0: "categoryRed",
+  1: "categoryTeaching",
+  2: "categoryEco",
+};
+
 export default {
   name: "ProjectReviewDetail",
   components: {
     HeadingSeparator,
+    // 组件名与 block.type 字符串一致，供 <component :is> 动态匹配。
+    "block-paragraph": BlockParagraph,
+    "block-column": BlockColumn,
+    "block-image": BlockImage,
+    "block-highlight": BlockHighlight,
+    BaseBackLink,
     BaseButton,
     BaseDialog,
     BaseEmpty,
@@ -122,6 +158,13 @@ export default {
       const key = STATUS_LABEL_KEYS[this.project && this.project.status];
       return key ? this.$t(`admin.projectReviewDetail.${key}`) : "";
     },
+    categoryLabel() {
+      const key = CATEGORY_LABEL_KEYS[this.project && this.project.category];
+      return this.$t(`admin.projectReviewDetail.${key || "categoryDefault"}`);
+    },
+    regionText() {
+      return [this.project.province, this.project.city].filter(Boolean).join(" · ");
+    },
   },
   created() {
     this.load();
@@ -134,6 +177,10 @@ export default {
     },
     async decide(decision) {
       this.error = "";
+      if (decision === "rejected" && !this.note.trim()) {
+        this.error = this.$t("admin.projectReviewDetail.noteRequired");
+        return;
+      }
       this.submitting = true;
       try {
         await submitReviewDecision({ id: this.project.id, decision, note: this.note });
@@ -148,7 +195,7 @@ export default {
             : this.$t("admin.projectReviewDetail.bodyRejected");
         this.showResult = true;
       } catch (e) {
-        this.error = e.message || this.$t("admin.projectReviewDetail.submitFailed");
+        this.error = this.$t("admin.projectReviewDetail.submitFailed");
       } finally {
         this.submitting = false;
       }
@@ -167,14 +214,7 @@ export default {
   padding: 2rem 2rem 4rem;
 }
 .prd__back {
-  display: inline-block;
-  font-size: 0.85rem;
-  opacity: 0.7;
   margin-bottom: 1.4rem;
-}
-.prd__back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .prd__head {
   display: flex;
@@ -184,7 +224,7 @@ export default {
   margin-top: 0.4rem;
 }
 .prd__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.2rem);
 }
 .prd__owner {
@@ -206,24 +246,30 @@ export default {
   line-height: 1.7;
   opacity: 0.9;
 }
-.prd__members {
+.prd__facts {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: 0.5rem;
   list-style: none;
 }
-.prd__member {
+.prd__fact {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  font-size: 0.88rem;
+  gap: 0.8rem;
+  font-size: 0.9rem;
 }
-.prd__member-role {
-  font-size: 0.76rem;
+.prd__fact-label {
+  flex: 0 0 4.5rem;
   opacity: 0.6;
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+.prd__cover {
+  margin-top: 0.9rem;
+  max-width: 100%;
+  max-height: 16rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
 }
 .prd__plan {
   padding-left: 1.2rem;

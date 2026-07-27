@@ -16,6 +16,8 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
     List<Activity> findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(Collection<Long> projectIds);
 
+    boolean existsByProjectIdAndArchivedAtIsNull(Long projectId);
+
     // 报名时锁活动行，配合名额判断避免并发超卖。
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Activity a where a.id = :id and a.archivedAt is null")

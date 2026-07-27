@@ -6,10 +6,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
-    @NotBlank(message = "请输入姓名")
-    @Size(max = 80, message = "姓名不能超过 80 个字符")
-    String name,
-
     @Pattern(regexp = "^\\s*$|\\d{6,32}", message = "请输入有效学号")
     String studentId,
 

@@ -10,6 +10,7 @@ import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.dto.ReviewDecisionRequest;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.superadmin.service.AuditLogService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -36,19 +37,22 @@ public class AdminOutcomeReviewService {
     private final UserRepository users;
     private final PermissionService permissions;
     private final NotificationService notifications;
+    private final AuditLogService audit;
 
     public AdminOutcomeReviewService(
         OutcomeRepository outcomes,
         ProjectRepository projects,
         UserRepository users,
         PermissionService permissions,
-        NotificationService notifications
+        NotificationService notifications,
+        AuditLogService audit
     ) {
         this.outcomes = outcomes;
         this.projects = projects;
         this.users = users;
         this.permissions = permissions;
         this.notifications = notifications;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +77,12 @@ public class AdminOutcomeReviewService {
     }
 
     @Transactional
-    public AdminOutcomeReviewResponse decide(AuthenticatedUser currentUser, Long id, ReviewDecisionRequest request) {
+    public AdminOutcomeReviewResponse decide(
+        AuthenticatedUser currentUser,
+        Long id,
+        ReviewDecisionRequest request,
+        String ip
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.OUTCOME_REVIEW);
         String decision = request.decision() == null ? "" : request.decision().trim().toLowerCase();
         boolean approved = DECISION_APPROVED.equals(decision);
@@ -81,23 +90,28 @@ public class AdminOutcomeReviewService {
         String note = normalizeNote(request.note());
         if (!approved && !rejected) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DECISION",
-                "\u65e0\u6548\u7684\u5ba1\u6838\u88c1\u51b3");
+                "无效的审核裁决");
         }
         if (rejected && note == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "REVIEW_NOTE_REQUIRED",
-                "\u9a73\u56de\u65f6\u5fc5\u987b\u586b\u5199\u5ba1\u6838\u610f\u89c1");
+                "驳回时必须填写审核意见");
         }
         Outcome outcome = loadForUpdate(id);
         if (outcome.getReviewStatus() != OutcomeReviewStatus.PENDING) {
             throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_NOT_PENDING",
-                "\u6210\u679c\u4e0d\u5728\u5f85\u5ba1\u72b6\u6001");
+                "成果不在待审状态");
         }
         outcome.setReviewStatus(approved ? OutcomeReviewStatus.APPROVED : OutcomeReviewStatus.REJECTED);
         outcome.setReviewedAt(Instant.now());
         outcome.setReviewerId(currentUser.id());
         outcome.setReviewNote(note);
         Outcome saved = outcomes.save(outcome);
-        String projectName = projects.findById(saved.getProjectId()).map(Project::getName).orElse("");
+        Project project = projects.findById(saved.getProjectId()).orElse(null);
+        String projectName = project == null ? "" : project.getName();
+        if (approved && project != null) {
+            // 公开目录的"有成果"标志由审核通过的成果事实驱动。
+            project.setHasResults(true);
+        }
         Map<String, Object> params = rejected
             ? Map.of("outcomeTitle", saved.getTitle(), "projectName", projectName, "note", note)
             : Map.of("outcomeTitle", saved.getTitle(), "projectName", projectName);
@@ -110,19 +124,28 @@ public class AdminOutcomeReviewService {
             saved.getProjectId(),
             "outcome-review:" + saved.getId() + ":" + saved.getReviewedAt()
         );
+        audit.record(
+            currentUser.id(),
+            currentUser.user().getName(),
+            approved ? "outcome.approve" : "outcome.reject",
+            "outcome",
+            String.valueOf(saved.getId()),
+            saved.getTitle(),
+            ip
+        );
         return toResponse(saved);
     }
 
     private Outcome load(Long id) {
         return outcomes.findById(id)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "OUTCOME_NOT_FOUND",
-                "\u6210\u679c\u4e0d\u5b58\u5728"));
+                "成果不存在"));
     }
 
     private Outcome loadForUpdate(Long id) {
         return outcomes.findByIdForUpdate(id)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "OUTCOME_NOT_FOUND",
-                "\u6210\u679c\u4e0d\u5b58\u5728"));
+                "成果不存在"));
     }
 
     private static String normalizeNote(String note) {

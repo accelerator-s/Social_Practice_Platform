@@ -1,5 +1,4 @@
-<!-- 项目审核列表：待审与已审项目，按状态筛选，点击进入详情审核。
-     数据读本地 seed。 -->
+<!-- 项目审核列表：待审与已审项目，按状态筛选，点击进入详情审核。 -->
 <template>
   <div class="prl__main">
       <HeadingSeparator :caption="$t('admin.projectReview.caption')" />
@@ -92,7 +91,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .prl__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }

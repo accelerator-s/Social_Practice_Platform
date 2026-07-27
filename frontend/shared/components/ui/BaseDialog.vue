@@ -1,4 +1,4 @@
-<!-- 弹窗 —— 遮罩 + 居中面板（BaseCard 风格，radius 8px）+ 关闭按钮。新增组件（现无）。
+<!-- 弹窗 —— 遮罩 + 居中实心面板 + 关闭按钮。
      用法：<BaseDialog :open="show" title="提示" @close="show=false">正文<template #footer>…</template></BaseDialog>
      行为：ESC 关闭、点遮罩关闭、打开时锁 body 滚动并聚焦面板。淡入+轻微缩放（对齐 0.24s 体系）。 -->
 <template>
@@ -108,20 +108,16 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 1.2rem;
-  background: color-mix(in srgb, var(--shadow) 88%, transparent);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(15, 18, 20, 0.45);
 }
 .base-dialog__panel {
   width: 100%;
   max-height: 86vh;
   overflow-y: auto;
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   box-shadow: 0 1.4rem 3.2rem var(--shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   outline: none;
 }
 .base-dialog__panel--sm {
@@ -141,8 +137,8 @@ export default {
   padding: 1.2rem 1.4rem 0.6rem;
 }
 .base-dialog__title {
-  font-family: "ShipleyRegular", serif;
-  font-size: 1.3rem;
+  font-size: 1.2rem;
+  font-weight: 600;
   color: var(--ink);
 }
 .base-dialog__close {
@@ -157,7 +153,7 @@ export default {
 }
 .base-dialog__close:hover {
   opacity: 1;
-  background: var(--border);
+  background: var(--accent-soft);
 }
 .base-dialog__body {
   padding: 0.6rem 1.4rem 1.2rem;

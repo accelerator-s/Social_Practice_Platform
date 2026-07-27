@@ -38,6 +38,18 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> 
         @Param("revokedAt") Instant revokedAt
     );
 
+    // 在线人数口径：近一段时间有活动、未撤销且未过期的会话去重计数。
+    @Query("""
+        select count(distinct session.user.id) from AuthSession session
+        where session.lastSeenAt > :activeCutoff
+          and session.revokedAt is null
+          and session.expiresAt > :now
+        """)
+    long countOnlineUsers(
+        @Param("activeCutoff") Instant activeCutoff,
+        @Param("now") Instant now
+    );
+
     long deleteByExpiresAtBefore(Instant cutoff);
 
     long deleteByRevokedAtBefore(Instant cutoff);

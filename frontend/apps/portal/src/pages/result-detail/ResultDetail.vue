@@ -1,9 +1,9 @@
 <template>
   <div class="results page" v-if="location">
-    <router-link
+    <BaseBackLink
       class="back"
       :to="$loc({ name: $routes.portal.projects.detail, params: { projectId: location.id } })"
-      >{{ $t("ui.results.back") }}</router-link
+      >{{ $t("ui.results.back") }}</BaseBackLink
     >
 
     <header class="head">
@@ -24,6 +24,7 @@
 <script>
 import { fetchLocation, fetchResults } from "@shared/data/api.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
@@ -31,7 +32,7 @@ import ResultCard from "../../components/results/ResultCard.vue";
 
 export default {
   name: "ResultDetail",
-  components: { HeadingSeparator, BaseGrid, BaseEmpty, BaseLoading, ResultCard },
+  components: { HeadingSeparator, BaseBackLink, BaseGrid, BaseEmpty, BaseLoading, ResultCard },
   data() {
     return { location: null, results: [], loading: true };
   },
@@ -61,21 +62,14 @@ export default {
   padding: 6rem 2rem 4rem;
 }
 .back {
-  display: inline-block;
-  font-size: 0.85rem;
-  opacity: 0.7;
   margin-bottom: 2rem;
-}
-.back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .head {
   max-width: 60rem;
   margin: 0 auto 2.4rem;
 }
 .headline {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(2rem, 4vw, 3rem);
   margin-top: 0.6rem;
 }

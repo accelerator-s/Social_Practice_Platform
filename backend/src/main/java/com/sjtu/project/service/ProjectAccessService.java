@@ -2,6 +2,7 @@ package com.sjtu.project.service;
 
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectMembershipStatus;
+import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.support.exception.BusinessException;
@@ -40,6 +41,13 @@ public class ProjectAccessService {
 
     public boolean isOwner(Project project, Long userId) {
         return project.getOwnerId().equals(userId);
+    }
+
+    // 组队、活动、成果等运营动作统一以审核通过为前置门槛。
+    public void requireApproved(Project project) {
+        if (project.getReviewStatus() != ProjectReviewStatus.APPROVED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_APPROVED", "项目审核通过后才能执行该操作");
+        }
     }
 
     public boolean isParticipant(Long projectId, Long userId) {

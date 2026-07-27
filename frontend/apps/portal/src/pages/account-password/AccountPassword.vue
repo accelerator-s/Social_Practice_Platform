@@ -1,9 +1,9 @@
 <template>
   <div class="password-page">
     <main class="password-page__main">
-      <button class="password-page__back" type="button" @click="goAccountCenter">
+      <BaseBackLink class="password-page__back" :to="$loc({ name: $routes.portal.account.profile })">
         {{ $t("portal.accountPassword.back") }}
-      </button>
+      </BaseBackLink>
 
       <div class="password-page__stage">
         <header class="password-page__header">
@@ -19,7 +19,7 @@
           </p>
 
           <BaseForm ref="form" :model="form" :rules="rules" @submit="onSubmit">
-            <BaseFormItem :label="$t('portal.accountPassword.currentPassword')" name="currentPassword" required for-id="password-current">
+            <BaseFormItem :label="$t('portal.accountPassword.currentPassword')" name="currentPassword" required stacked for-id="password-current">
               <BaseInput
                 id="password-current"
                 v-model="form.currentPassword"
@@ -27,7 +27,7 @@
                 :invalid="invalid('currentPassword')"
               />
             </BaseFormItem>
-            <BaseFormItem :label="$t('portal.accountPassword.newPassword')" name="newPassword" required for-id="password-new">
+            <BaseFormItem :label="$t('portal.accountPassword.newPassword')" name="newPassword" required stacked for-id="password-new">
               <BaseInput
                 id="password-new"
                 v-model="form.newPassword"
@@ -36,7 +36,7 @@
                 :invalid="invalid('newPassword')"
               />
             </BaseFormItem>
-            <BaseFormItem :label="$t('portal.accountPassword.confirmPassword')" name="confirmPassword" required for-id="password-confirm">
+            <BaseFormItem :label="$t('portal.accountPassword.confirmPassword')" name="confirmPassword" required stacked for-id="password-confirm">
               <BaseInput
                 id="password-confirm"
                 v-model="form.confirmPassword"
@@ -58,6 +58,7 @@
 
 <script>
 import { fetchCurrentUser, changePassword } from "@shared/data/account.js";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseForm from "@shared/components/ui/form/BaseForm.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
@@ -69,6 +70,7 @@ import { required, minLen } from "@shared/components/ui/form/validators.js";
 export default {
   name: "AccountPassword",
   components: {
+    BaseBackLink,
     BaseCard,
     BaseForm,
     BaseFormItem,
@@ -120,9 +122,6 @@ export default {
         this.submitting = false;
       }
     },
-    goAccountCenter() {
-      this.$router.push(this.$loc({ name: this.$routes.portal.account.profile }));
-    },
   },
 };
 </script>
@@ -139,21 +138,8 @@ export default {
   padding: 4.8rem 2rem 4rem;
 }
 .password-page__back {
-  display: inline-block;
   margin-left: 0.1rem;
   margin-bottom: 1rem;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.08rem;
-  line-height: 1.4;
-  opacity: 0.72;
-  cursor: pointer;
-}
-.password-page__back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .password-page__stage {
   width: min(100%, 32rem);
@@ -168,7 +154,7 @@ export default {
   text-align: center;
 }
 .password-page__heading {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.65rem, 3vw, 2.15rem);
   line-height: 1.15;
   color: var(--ink);

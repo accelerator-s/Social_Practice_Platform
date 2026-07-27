@@ -1,0 +1,281 @@
+/* 登录 / 注册共用的卡片与表单控件样式。卡片标记在各页面插槽里，
+   scoped 作用不到，统一放这份全局模块。 */
+
+.auth-card {
+  width: 100%;
+  padding: clamp(1.75rem, min(3.9vw, 5.5vh), 3.75rem) clamp(1.75rem, 3.9vw, 3.75rem);
+  border: 1px solid rgba(20, 35, 28, 0.07);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 18px 45px rgba(24, 42, 33, 0.08),
+    0 2px 8px rgba(24, 42, 33, 0.03);
+}
+:root[data-theme="dark"] .auth-card {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(26, 32, 36, 0.96);
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+.auth-card__title {
+  font-size: clamp(1.5rem, 2.2vw, 2.15rem);
+  font-weight: 700;
+  color: var(--ink);
+}
+.auth-card__hint {
+  margin-top: 0.7rem;
+  font-size: clamp(0.9rem, 1.3vw, 1.25rem);
+  color: var(--ink-secondary);
+}
+.auth-card__hint a {
+  font-weight: 600;
+}
+.auth-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 3.4vh, 2rem);
+  margin-top: clamp(1.1rem, 5vh, 3.4rem);
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.auth-field label {
+  font-size: clamp(0.9rem, 1.3vw, 1.25rem);
+  font-weight: 600;
+  color: var(--ink);
+}
+.auth-field__req {
+  margin-left: 0.3rem;
+  color: var(--danger);
+}
+.auth-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: clamp(0.9rem, 1.3vw, 1.25rem);
+}
+.auth-field__head a {
+  font-weight: 600;
+}
+.auth-field__msg {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--danger);
+}
+.auth-input {
+  display: grid;
+  grid-template-columns: 1.7rem 1fr auto;
+  align-items: center;
+  height: clamp(2.9rem, min(4.7vw, 8.4vh), 4.5rem);
+  padding: 0 clamp(0.8rem, 1.6vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+:root[data-theme="dark"] .auth-input {
+  border-color: #343d42;
+  background: #151a1e;
+}
+.auth-input svg {
+  width: 1.22rem;
+  height: 1.22rem;
+  color: var(--ink-secondary);
+}
+.auth-input svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.auth-input input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(16px, 1.3vw, 1.25rem); /* 下限 16px 防 iOS 聚焦缩放 */
+  font-weight: 400;
+}
+.auth-input input::placeholder {
+  color: var(--ink-secondary);
+}
+.auth-input:focus-within {
+  border-color: var(--pencil);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent);
+}
+:root[data-theme="dark"] .auth-input:focus-within {
+  border-color: #3dbb78;
+  box-shadow: 0 0 0 3px rgba(61, 187, 120, 0.14);
+}
+:root[data-theme="dark"] .auth-input input {
+  color: #edf2ef;
+}
+:root[data-theme="dark"] .auth-input input::placeholder {
+  color: #7d8983;
+}
+.auth-input--invalid {
+  border-color: var(--danger);
+}
+.auth-input__eye {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.65rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.auth-card__error {
+  margin: -0.3rem 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--danger);
+}
+.auth-card__submit {
+  width: 100%;
+  height: clamp(2.9rem, min(4.9vw, 8.7vh), 4.75rem);
+  margin-top: clamp(0.4rem, 2.6vh, 1.6rem);
+  border: 1px solid var(--pencil);
+  border-radius: 10px;
+  /* 显式 background-color：对比巡检按 background-color 采样。 */
+  background-color: var(--pencil);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: clamp(1.05rem, 1.56vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.auth-card__submit:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--pencil) 88%, var(--ink));
+}
+:root[data-theme="dark"] .auth-card__submit:not(:disabled) {
+  border-color: #31a96a;
+  background-color: #31a96a;
+  color: var(--ink);
+}
+:root[data-theme="dark"] .auth-card__submit:hover:not(:disabled) {
+  border-color: #3cba78;
+  background-color: #3cba78;
+}
+.auth-card__submit:disabled {
+  cursor: progress;
+  border-color: var(--border);
+  background-color: var(--placeholder);
+  color: var(--ink-secondary);
+}
+.auth-card__footer {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: clamp(1.2rem, 3.4vh, 2.2rem);
+  padding-top: clamp(1rem, 2.6vh, 1.7rem);
+  border-top: 1px solid var(--border);
+  font-size: clamp(0.9rem, 1.3vw, 1.25rem);
+  color: var(--ink-secondary);
+}
+.auth-card__footer a {
+  font-weight: 600;
+}
+
+/* 注册卡比登录卡多一个字段和页脚，垂直节奏收紧一档，1536×1024 设计比例下整卡不出滚动 */
+.auth-card--register {
+  padding-top: clamp(3rem, 8vh, 5.25rem);
+  padding-bottom: clamp(3rem, 8vh, 5.25rem);
+}
+.auth-card--register .auth-card__form {
+  gap: clamp(0.9rem, 2.7vh, 1.7rem);
+  margin-top: clamp(1rem, 3.4vh, 2.2rem);
+}
+.auth-card--register .auth-card__footer {
+  margin-top: clamp(1rem, 2.6vh, 1.7rem);
+  padding-top: clamp(0.85rem, 2vh, 1.4rem);
+}
+.auth-page--compact .auth-card--register .auth-field {
+  position: relative;
+}
+.auth-page--compact .auth-card--register .auth-field__msg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: 70%;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-height: 52rem) {
+  .auth-page--compact .auth-card--register {
+    padding-top: 2.25rem;
+    padding-bottom: 2.25rem;
+  }
+  .auth-page--compact .auth-card--register .auth-card__form {
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 60rem) and (max-height: 52rem) {
+  .auth-page--compact .auth-card--register {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  .auth-page--compact .auth-card--register .auth-card__hint,
+  .auth-page--compact .auth-card--register .auth-card__form,
+  .auth-page--compact .auth-card--register .auth-card__footer {
+    margin-top: 0.5rem;
+  }
+  .auth-page--compact .auth-card--register .auth-card__form {
+    gap: 0.5rem;
+  }
+  .auth-page--compact .auth-card--register .auth-field {
+    gap: 0.25rem;
+  }
+  .auth-page--compact .auth-card--register .auth-card__submit {
+    margin-top: 0.125rem;
+  }
+  .auth-page--compact .auth-card--register .auth-card__footer {
+    padding-top: 0.5rem;
+  }
+}
+
+@media (max-width: 60rem) and (max-height: 25rem) {
+  .auth-page--compact .auth-card--register {
+    width: 131.58%;
+    zoom: 0.76;
+  }
+}
+
+@media (max-width: 60rem) and (max-height: 21.25rem) {
+  .auth-page--compact .auth-card--register {
+    width: 169.5%;
+    zoom: 0.59;
+  }
+}
+
+@media (max-width: 60rem) and (max-height: 17.5rem) {
+  .auth-page--compact .auth-card--register {
+    width: 212.77%;
+    zoom: 0.47;
+  }
+}
+
+@media (max-width: 60rem) {
+  .auth-card {
+    margin: auto 0;
+  }
+}
+@media (max-width: 48rem) {
+  .auth-card {
+    padding: 1.8rem 1.4rem;
+  }
+}

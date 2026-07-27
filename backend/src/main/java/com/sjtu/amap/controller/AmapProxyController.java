@@ -10,13 +10,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 
-// 高德 Web 服务代理：前端 JSAPI 通过 serviceHost 把服务请求打到这里，
+// 高德 JSAPI 安全模式代理：SDK 要求 serviceHost 以 _AMapService 作为一级路由，
 // 由后端追加安全密钥再转发到高德，密钥不下发浏览器。
+// 除 Web 服务外，自定义地图样式与矢量瓦片也走同一代理，需按子路径分流到不同上游。
 @RestController
-@RequestMapping("/api/amap")
+@RequestMapping("/_AMapService")
 public class AmapProxyController {
 
-    private static final String PREFIX = "/api/amap";
+    private static final String PREFIX = "/_AMapService";
 
     private final AmapProperties properties;
     private final RestClient restClient = RestClient.create();
@@ -31,7 +32,7 @@ public class AmapProxyController {
         String query = request.getQueryString();
         String jscode = properties.securityCode() == null ? "" : properties.securityCode();
 
-        StringBuilder url = new StringBuilder(properties.restHost()).append(path).append("?");
+        StringBuilder url = new StringBuilder(upstreamFor(path)).append(path).append("?");
         if (query != null && !query.isBlank()) {
             url.append(query).append("&");
         }
@@ -44,5 +45,15 @@ public class AmapProxyController {
                 .contentType(contentType != null ? contentType : MediaType.APPLICATION_JSON)
                 .body(body);
         });
+    }
+
+    private String upstreamFor(String path) {
+        if (path.startsWith("/v4/map/styles")) {
+            return properties.styleHost();
+        }
+        if (path.startsWith("/v3/vectormap")) {
+            return properties.vectorHost();
+        }
+        return properties.restHost();
     }
 }

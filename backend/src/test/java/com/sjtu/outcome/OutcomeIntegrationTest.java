@@ -79,8 +79,8 @@ class OutcomeIntegrationTest {
 
     @Test
     void submitReviewApproveMakesOutcomePublic() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
@@ -90,7 +90,7 @@ class OutcomeIntegrationTest {
         HttpResponse<String> submitted = post(
             "/api/workspace/projects/" + projectId + "/outcomes",
             owner,
-            outcomePayload("\u5b9e\u8df5\u7eaa\u5f55\u7247")
+            outcomePayload("实践纪录片")
         );
         assertThat(submitted.statusCode()).isEqualTo(200);
         JsonNode outcome = json(submitted);
@@ -103,8 +103,8 @@ class OutcomeIntegrationTest {
         JsonNode reviews = json(get("/api/admin/outcomes/reviews", admin));
         assertThat(reviews).hasSize(1);
         assertThat(reviews.get(0).get("status").asText()).isEqualTo("pending");
-        assertThat(reviews.get(0).get("project").asText()).isEqualTo("\u6ee1\u6ee1\u9879\u76ee");
-        assertThat(reviews.get(0).get("submittedBy").asText()).isEqualTo("\u8d1f\u8d23\u4eba");
+        assertThat(reviews.get(0).get("project").asText()).isEqualTo("满满项目");
+        assertThat(reviews.get(0).get("submittedBy").asText()).isEqualTo("负责人");
 
         JsonNode detail = json(get("/api/admin/outcomes/reviews/" + outcomeId, admin));
         assertThat(detail.get("sourceUrl").asText()).isEqualTo("/img/record.jpg");
@@ -137,14 +137,14 @@ class OutcomeIntegrationTest {
 
     @Test
     void rejectionRequiresNoteAndAllowsResubmit() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
-        long outcomeId = submitOutcome(owner, projectId, outcomePayload("\u5f85\u9a73\u6210\u679c"));
+        long outcomeId = submitOutcome(owner, projectId, outcomePayload("待驳成果"));
 
         // 待审成果不可重新提交。
         HttpResponse<String> resubmitPending = post(
@@ -167,11 +167,11 @@ class OutcomeIntegrationTest {
         HttpResponse<String> rejected = post(
             "/api/admin/outcomes/reviews/" + outcomeId + "/decision",
             admin,
-            Map.of("decision", "rejected", "note", "  \u7d20\u6750\u4e0d\u6e05\u6670  ")
+            Map.of("decision", "rejected", "note", "  素材不清晰  ")
         );
         assertThat(rejected.statusCode()).isEqualTo(200);
         assertThat(json(rejected).get("status").asText()).isEqualTo("rejected");
-        assertThat(json(rejected).get("reviewNote").asText()).isEqualTo("\u7d20\u6750\u4e0d\u6e05\u6670");
+        assertThat(json(rejected).get("reviewNote").asText()).isEqualTo("素材不清晰");
 
         // 被驳回后可重新提交，回到待审并清掉旧审核记录。
         Map<String, Object> edited = outcomePayload("修改后的成果");
@@ -209,14 +209,14 @@ class OutcomeIntegrationTest {
 
     @Test
     void offlineProjectHidesApprovedOutcomes() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
-        long outcomeId = submitOutcome(owner, projectId, outcomePayload("\u4e0b\u7ebf\u6d4b\u8bd5"));
+        long outcomeId = submitOutcome(owner, projectId, outcomePayload("下线测试"));
         approveOutcome(admin, outcomeId);
 
         assertThat(json(get("/api/results", owner))).hasSize(1);
@@ -235,10 +235,44 @@ class OutcomeIntegrationTest {
     }
 
     @Test
+    void draftProjectRejectsOutcomeSubmission() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+
+        HttpResponse<String> response = post(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            owner,
+            outcomePayload("草稿期成果")
+        );
+        assertThat(response.statusCode()).isEqualTo(409);
+        assertThat(json(response).get("error").asText()).isEqualTo("PROJECT_NOT_APPROVED");
+    }
+
+    @Test
+    void approvedOutcomeDrivesHasResultsFlag() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        assertThat(json(get("/api/locations/" + projectId, owner)).get("hasResults").asBoolean()).isFalse();
+
+        long outcomeId = submitOutcome(owner, projectId, outcomePayload("事实成果"));
+        // 待审阶段不点亮标志，审核通过后才认定"有成果"。
+        assertThat(json(get("/api/locations/" + projectId, owner)).get("hasResults").asBoolean()).isFalse();
+        approveOutcome(admin, outcomeId);
+        assertThat(json(get("/api/locations/" + projectId, owner)).get("hasResults").asBoolean()).isTrue();
+    }
+
+    @Test
     void permissionAndValidationBoundaries() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("other@sjtu.edu.cn", "\u5916\u4eba", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("other@sjtu.edu.cn", "外人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String other = loginCookie("other@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
@@ -255,20 +289,20 @@ class OutcomeIntegrationTest {
             .statusCode()).isEqualTo(404);
 
         // 危险协议与非法类型拦截。
-        Map<String, Object> badUrl = outcomePayload("\u975e\u6cd5\u94fe\u63a5");
+        Map<String, Object> badUrl = outcomePayload("非法链接");
         badUrl.put("url", "javascript:alert(1)");
         HttpResponse<String> badUrlResp = post("/api/workspace/projects/" + projectId + "/outcomes", owner, badUrl);
         assertThat(badUrlResp.statusCode()).isEqualTo(400);
         assertThat(json(badUrlResp).get("error").asText()).isEqualTo("INVALID_URL");
 
-        Map<String, Object> badType = outcomePayload("\u975e\u6cd5\u7c7b\u578b");
+        Map<String, Object> badType = outcomePayload("非法类型");
         badType.put("type", "podcast");
         HttpResponse<String> badTypeResp = post("/api/workspace/projects/" + projectId + "/outcomes", owner, badType);
         assertThat(badTypeResp.statusCode()).isEqualTo(400);
         assertThat(json(badTypeResp).get("error").asText()).isEqualTo("INVALID_OUTCOME_TYPE");
 
         // 无效裁决与不存在的成果。
-        long outcomeId = submitOutcome(owner, projectId, outcomePayload("\u6b63\u5e38\u6210\u679c"));
+        long outcomeId = submitOutcome(owner, projectId, outcomePayload("正常成果"));
         HttpResponse<String> badDecision = post(
             "/api/admin/outcomes/reviews/" + outcomeId + "/decision",
             admin,
@@ -310,23 +344,23 @@ class OutcomeIntegrationTest {
 
     @Test
     void reviewRecordsAndStatsMergeProjectsAndOutcomes() throws Exception {
-        createUser("owner@sjtu.edu.cn", "\u8d1f\u8d23\u4eba", Role.STUDENT);
-        createUser("admin@sjtu.edu.cn", "\u5ba1\u6838\u5458", Role.ADMIN);
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
 
-        long approvedOutcome = submitOutcome(owner, projectId, outcomePayload("\u901a\u8fc7\u6210\u679c"));
+        long approvedOutcome = submitOutcome(owner, projectId, outcomePayload("通过成果"));
         approveOutcome(admin, approvedOutcome);
-        long rejectedOutcome = submitOutcome(owner, projectId, outcomePayload("\u9a73\u56de\u6210\u679c"));
+        long rejectedOutcome = submitOutcome(owner, projectId, outcomePayload("驳回成果"));
         assertThat(post(
             "/api/admin/outcomes/reviews/" + rejectedOutcome + "/decision",
             admin,
-            Map.of("decision", "rejected", "note", "\u5185\u5bb9\u4e0d\u7b26")
+            Map.of("decision", "rejected", "note", "内容不符")
         ).statusCode()).isEqualTo(200);
-        long pendingOutcome = submitOutcome(owner, projectId, outcomePayload("\u5f85\u5ba1\u6210\u679c"));
+        long pendingOutcome = submitOutcome(owner, projectId, outcomePayload("待审成果"));
         assertThat(pendingOutcome).isPositive();
 
         // 已审记录 = 1 项目 + 2 成果，待审的不计入。
@@ -337,7 +371,7 @@ class OutcomeIntegrationTest {
             .toList();
         assertThat(ids).contains("p-" + projectId, "o-" + approvedOutcome, "o-" + rejectedOutcome);
         for (JsonNode record : records) {
-            assertThat(record.get("reviewer").asText()).isEqualTo("\u5ba1\u6838\u5458");
+            assertThat(record.get("reviewer").asText()).isEqualTo("审核员");
             assertThat(record.get("at").asText()).isNotBlank();
         }
 
@@ -355,7 +389,7 @@ class OutcomeIntegrationTest {
         payload.put("type", "image");
         payload.put("url", "/img/record.jpg");
         payload.put("cover", "/img/record-cover.jpg");
-        payload.put("description", "\u5b9e\u8df5\u8fc7\u7a0b\u5f71\u50cf\u8bb0\u5f55\u3002");
+        payload.put("description", "实践过程影像记录。");
         return payload;
     }
 
@@ -376,15 +410,17 @@ class OutcomeIntegrationTest {
 
     private Map<String, Object> projectPayload() {
         return Map.of(
-            "name", "\u6ee1\u6ee1\u9879\u76ee",
-            "summary", "\u8d70\u8fdb\u9769\u547d\u5723\u5730\u5f00\u5c55\u7ea2\u8272\u6559\u80b2\u5b9e\u8df5\u3002",
-            "province", "\u9655\u897f\u7701",
+            "name", "满满项目",
+            "summary", "走进革命圣地开展红色教育实践。",
+            "province", "陕西省",
             "centroid", List.of(109.49, 36.59),
             "category", 0,
             "content", List.of(
-                Map.of("type", "block-highlight", "text", "\u5b9d\u5854\u5c71"),
-                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "\u5b9d\u5854\u5c71\u5408\u5f71")
-            )
+                Map.of("type", "block-highlight", "text", "宝塔山"),
+                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "宝塔山合影")
+            ),
+            "outcomesPlan", List.of("实践报告一份"),
+            "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
         );
     }
 

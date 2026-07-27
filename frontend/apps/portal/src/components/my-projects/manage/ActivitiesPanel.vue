@@ -7,26 +7,26 @@
     </div>
 
     <form v-if="editing" class="acts__form" novalidate @submit.prevent="onSave">
-      <BaseFormItem :label="$t('portal.activitiesPanel.fieldTitle')" required for-id="act-title">
+      <BaseFormItem stacked :label="$t('portal.activitiesPanel.fieldTitle')" required for-id="act-title">
         <BaseInput id="act-title" v-model="form.title" />
       </BaseFormItem>
       <div class="acts__form-row">
-        <BaseFormItem :label="$t('portal.activitiesPanel.fieldDate')" required for-id="act-date">
+        <BaseFormItem stacked :label="$t('portal.activitiesPanel.fieldDate')" required for-id="act-date">
           <BaseInput id="act-date" type="date" v-model="form.date" />
         </BaseFormItem>
-        <BaseFormItem :label="$t('portal.activitiesPanel.fieldEndDate')" for-id="act-end">
+        <BaseFormItem stacked :label="$t('portal.activitiesPanel.fieldEndDate')" for-id="act-end">
           <BaseInput id="act-end" type="date" v-model="form.endDate" />
         </BaseFormItem>
       </div>
       <div class="acts__form-row">
-        <BaseFormItem :label="$t('portal.activitiesPanel.fieldPlace')" required for-id="act-place">
+        <BaseFormItem stacked :label="$t('portal.activitiesPanel.fieldPlace')" required for-id="act-place">
           <BaseInput id="act-place" v-model="form.place" />
         </BaseFormItem>
-        <BaseFormItem :label="$t('portal.activitiesPanel.fieldCapacity')" for-id="act-capacity">
+        <BaseFormItem stacked :label="$t('portal.activitiesPanel.fieldCapacity')" for-id="act-capacity">
           <BaseInput id="act-capacity" type="number" v-model="form.capacity" />
         </BaseFormItem>
       </div>
-      <BaseFormItem :label="$t('portal.activitiesPanel.fieldDescription')" for-id="act-desc">
+      <BaseFormItem stacked :label="$t('portal.activitiesPanel.fieldDescription')" for-id="act-desc">
         <BaseTextarea id="act-desc" v-model="form.description" :rows="3" />
       </BaseFormItem>
       <div class="acts__form-actions">
@@ -204,9 +204,9 @@ export default {
   gap: 0.8rem;
   padding: 1rem;
   margin-bottom: 1rem;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 .acts__form-row {
   display: grid;
@@ -234,9 +234,9 @@ export default {
   gap: 0.8rem;
   flex-wrap: wrap;
   padding: 0.8rem 1rem;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 .acts__id {
   display: flex;

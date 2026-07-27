@@ -328,7 +328,9 @@ class ProjectMembershipIntegrationTest {
             "province", "Shanghai",
             "centroid", List.of(121.47, 31.23),
             "category", 0,
-            "content", List.of()
+            "content", List.of(Map.of("type", "block-paragraph", "text", "Membership test content.")),
+            "outcomesPlan", List.of("Report"),
+            "schedule", List.of(Map.of("phase", "Survey", "date", "2026-08-01"))
         ));
         long projectId = body(created).get("id").asLong();
         post("/api/workspace/projects/" + projectId + "/submit", owner, null);

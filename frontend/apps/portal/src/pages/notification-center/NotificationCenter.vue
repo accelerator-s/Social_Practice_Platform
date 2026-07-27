@@ -257,7 +257,7 @@ export default {
   margin-top: 0.6rem;
 }
 .notice__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(2rem, 4vw, 3rem);
 }
 .notice__note {

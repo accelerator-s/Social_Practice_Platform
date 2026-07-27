@@ -23,6 +23,6 @@ public enum ProjectListingStatus {
         for (ProjectListingStatus status : values()) {
             if (status.apiValue.equals(normalized)) return status;
         }
-        throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_LISTING_STATUS", "\u65e0\u6548\u7684\u4e0a\u4e0b\u67b6\u72b6\u6001");
+        throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_LISTING_STATUS", "无效的上下架状态");
     }
 }

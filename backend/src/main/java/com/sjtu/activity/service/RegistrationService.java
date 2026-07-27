@@ -58,11 +58,11 @@ public class RegistrationService {
         String note = trimmed(request.note());
         if (name.isEmpty() || studentId.isEmpty() || contact.isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_REGISTRATION",
-                "\u8bf7\u586b\u5199\u5b8c\u6574\u62a5\u540d\u4fe1\u606f");
+                "请填写完整报名信息");
         }
         if (name.length() > 80 || studentId.length() > 32 || contact.length() > 80 || note.length() > 500) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_REGISTRATION",
-                "\u62a5\u540d\u4fe1\u606f\u8fc7\u957f");
+                "报名信息过长");
         }
 
         Activity activity = activities.findByIdForUpdate(activityId)
@@ -94,7 +94,7 @@ public class RegistrationService {
             && registrations.countByActivityIdAndStatusIn(activityId, ActivityCatalogService.OCCUPYING)
                 >= activity.getCapacity()) {
             throw new BusinessException(HttpStatus.CONFLICT, "ACTIVITY_FULL",
-                "\u8be5\u6d3b\u52a8\u540d\u989d\u5df2\u6ee1");
+                "该活动名额已满");
         }
 
         Registration registration = existing.orElseGet(Registration::new);
@@ -121,11 +121,11 @@ public class RegistrationService {
 
     private static BusinessException activityNotFound() {
         return new BusinessException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND",
-            "\u6d3b\u52a8\u4e0d\u5b58\u5728");
+            "活动不存在");
     }
 
     private static BusinessException alreadyRegistered() {
         return new BusinessException(HttpStatus.CONFLICT, "ALREADY_REGISTERED",
-            "\u4f60\u5df2\u62a5\u540d\u8be5\u6d3b\u52a8\uff0c\u8bf7\u52ff\u91cd\u590d\u63d0\u4ea4");
+            "你已报名该活动，请勿重复提交");
     }
 }

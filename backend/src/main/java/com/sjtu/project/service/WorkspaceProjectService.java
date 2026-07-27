@@ -163,12 +163,31 @@ public class WorkspaceProjectService {
                 "当前状态不可提交审核"
             );
         }
+        requireComplete(project);
         project.setReviewStatus(ProjectReviewStatus.SUBMITTED);
         project.setSubmittedAt(Instant.now());
         project.setReviewedAt(null);
         project.setReviewerId(null);
         project.setReviewNote(null);
         return toResponse(currentUser, projects.save(project));
+    }
+
+    // 申报材料齐全才允许送审；缺项不向前端罗列细节。
+    private void requireComplete(Project project) {
+        boolean incomplete = isBlank(project.getSummary())
+            || isBlank(project.getProvince())
+            || project.getCentroidLng() == null
+            || project.getCentroidLat() == null
+            || json.readObjectList(project.getContentJson()).isEmpty()
+            || json.readStringList(project.getOutcomesPlanJson()).isEmpty()
+            || json.readObjectList(project.getScheduleJson()).isEmpty();
+        if (incomplete) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "PROJECT_INCOMPLETE", "申报材料不完整");
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private void applyRequest(Project project, ProjectSaveRequest request) {
@@ -180,18 +199,11 @@ public class WorkspaceProjectService {
         project.setCityAdcode(request.cityAdcode());
         applyCentroid(project, request.centroid());
         project.setCategory(request.category() == null ? 0 : request.category());
-        project.setPencilColor(request.pencilColor());
-        project.setPaperColor(request.paperColor());
-        project.setCameraRotationY(request.cameraRotationY());
-        project.setCameraRotationX(request.cameraRotationX());
-        project.setCameraElevation(request.cameraElevation());
         project.setCover(request.cover());
         project.setContentJson(json.write(request.content()));
         project.setSchool(request.school());
         project.setScheduleJson(json.write(request.schedule()));
         project.setOutcomesPlanJson(json.write(request.outcomesPlan()));
-        project.setHasRegistration(Boolean.TRUE.equals(request.hasRegistration()));
-        project.setHasResults(Boolean.TRUE.equals(request.hasResults()));
     }
 
     private void applyCentroid(Project project, List<Double> centroid) {
@@ -255,7 +267,9 @@ public class WorkspaceProjectService {
             .map(project -> WorkspaceProjectResponse.from(
                 project,
                 project.getOwnerId().equals(currentUser.id()) ? "owner" : "member",
+                json.readObjectList(project.getContentJson()),
                 json.readObjectList(project.getScheduleJson()),
+                json.readStringList(project.getOutcomesPlanJson()),
                 membersByProject.getOrDefault(project.getId(), List.of()),
                 applicationsByProject.getOrDefault(project.getId(), List.of()),
                 outcomesByProject.getOrDefault(project.getId(), List.of())

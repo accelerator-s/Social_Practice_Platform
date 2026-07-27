@@ -1,9 +1,9 @@
 <template>
   <div class="manage">
     <main class="manage__main">
-      <router-link class="manage__back" :to="$loc({ name: $routes.workspace.projects.list })">
+      <BaseBackLink class="manage__back" :to="$loc({ name: $routes.workspace.projects.list })">
         {{ $t("portal.myProjectManage.back") }}
-      </router-link>
+      </BaseBackLink>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
@@ -15,23 +15,29 @@
           <div class="manage__title-row">
             <h1 class="manage__title">{{ project.name }}</h1>
             <StatusTag :status="project.memberRole" />
-            <StatusTag :status="project.status" />
+            <StatusTag :status="project.reviewStatus" />
+            <StatusTag v-if="isApproved" :status="project.status" />
           </div>
           <p class="manage__summary">{{ project.summary }}</p>
-          <div class="manage__top-actions">
-            <BaseButton
-              v-if="canManage"
-              variant="outline"
-              size="sm"
-              @click="$router.push($loc({ name: $routes.workspace.projects.edit, params: { projectId: project.id } }))"
-            >
-              {{ $t("portal.myProjectManage.edit") }}
-            </BaseButton>
-            <span v-else class="manage__readonly">{{ $t("portal.myProjectManage.readonly") }}</span>
+          <div v-if="isApproved && !canManage" class="manage__top-actions">
+            <span class="manage__readonly">{{ $t("portal.myProjectManage.readonly") }}</span>
           </div>
         </div>
 
-        <nav class="manage__tabs" role="tablist">
+        <!-- 审核通过前只有申报流程，运营标签整体隐藏。 -->
+        <template v-if="!isApproved">
+          <p v-if="declareError" class="manage__error manage__declare-error">{{ declareError }}</p>
+          <DeclarationStatusCard
+            class="manage__declare-card"
+            :review-status="project.reviewStatus"
+            :review-note="project.reviewNote || ''"
+            :can-manage="canManage"
+            @edit="goEditDeclaration"
+            @submit="onSubmitForReview"
+          />
+        </template>
+
+        <nav v-if="isApproved" class="manage__tabs" role="tablist">
           <button
             v-for="t in tabs"
             :key="t.value"
@@ -44,7 +50,7 @@
           </button>
         </nav>
 
-        <section class="manage__panel">
+        <section v-if="isApproved" class="manage__panel">
           <p v-if="actionError" class="manage__error">{{ actionError }}</p>
           <SchedulePanel v-if="tab === 'schedule'" :schedule="project.schedule" />
           <ActivitiesPanel
@@ -89,6 +95,7 @@
 <script>
 import {
   fetchMyProject,
+  submitProject,
   decideApplication,
   submitOutcome,
   resubmitOutcome,
@@ -101,10 +108,12 @@ import {
   removeProjectMember,
 } from "@shared/data/my-projects.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
+import DeclarationStatusCard from "../../components/my-projects/declare/DeclarationStatusCard.vue";
 import SchedulePanel from "../../components/my-projects/manage/SchedulePanel.vue";
 import ActivitiesPanel from "../../components/my-projects/manage/ActivitiesPanel.vue";
 import RecruitmentPanel from "../../components/my-projects/manage/RecruitmentPanel.vue";
@@ -123,10 +132,12 @@ export default {
   name: "MyProjectManage",
   components: {
     HeadingSeparator,
+    BaseBackLink,
     BaseButton,
     BaseEmpty,
     BaseLoading,
     StatusTag,
+    DeclarationStatusCard,
     SchedulePanel,
     ActivitiesPanel,
     RecruitmentPanel,
@@ -140,11 +151,15 @@ export default {
       loading: true,
       tab: "schedule",
       actionError: "",
+      declareError: "",
     };
   },
   computed: {
     tabs() {
       return TABS.map((t) => ({ value: t.value, label: this.$t(t.labelKey) }));
+    },
+    isApproved() {
+      return !!this.project && this.project.reviewStatus === "approved";
     },
     canManage() {
       return !!this.project && this.project.memberRole === "owner";
@@ -167,10 +182,24 @@ export default {
       this.loading = true;
       this.project = await fetchMyProject(this.$route.params.projectId);
       this.membershipApplications =
-        this.project && this.project.memberRole === "owner"
+        this.project && this.project.memberRole === "owner" && this.project.reviewStatus === "approved"
           ? await fetchMembershipApplications(this.project.id)
           : [];
       this.loading = false;
+    },
+    goEditDeclaration() {
+      this.$router.push(
+        this.$loc({ name: this.$routes.workspace.projects.edit, params: { projectId: this.project.id } })
+      );
+    },
+    async onSubmitForReview() {
+      this.declareError = "";
+      try {
+        await submitProject(this.project.id);
+        await this.load();
+      } catch (e) {
+        this.declareError = this.$t("portal.myProjectManage.submitFailed");
+      }
     },
     async onDecide({ id, status }) {
       this.actionError = "";
@@ -179,7 +208,7 @@ export default {
         const a = this.project.applications.find((x) => x.id === id);
         if (a) a.status = status;
       } catch (e) {
-        this.actionError = e.message;
+        this.actionError = this.$t("portal.myProjectManage.actionFailed");
       }
     },
     async onSetRecruitment(enabled) {
@@ -222,7 +251,7 @@ export default {
       try {
         await action();
       } catch (e) {
-        this.actionError = e.message;
+        this.actionError = this.$t("portal.myProjectManage.actionFailed");
       }
     },
     async onResubmit(id, payload, done) {
@@ -233,7 +262,7 @@ export default {
         if (outcome) Object.assign(outcome, updated);
         done();
       } catch (e) {
-        this.actionError = e.message;
+        this.actionError = this.$t("portal.myProjectManage.actionFailed");
         done(e);
       }
     },
@@ -244,7 +273,7 @@ export default {
         this.project.outcomes.unshift(created);
         done();
       } catch (e) {
-        this.actionError = e.message;
+        this.actionError = this.$t("portal.myProjectManage.actionFailed");
         done(e);
       }
     },
@@ -265,14 +294,7 @@ export default {
   padding: 6rem 2rem 4rem;
 }
 .manage__back {
-  display: inline-block;
-  font-size: 0.85rem;
-  opacity: 0.7;
   margin-bottom: 1.4rem;
-}
-.manage__back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .manage__title-row {
   display: flex;
@@ -282,7 +304,7 @@ export default {
   margin-top: 0.4rem;
 }
 .manage__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
 }
 .manage__summary {
@@ -297,6 +319,13 @@ export default {
 .manage__readonly {
   font-size: 0.82rem;
   opacity: 0.6;
+}
+.manage__declare-card {
+  margin-top: 1.8rem;
+}
+.manage__declare-error {
+  margin-top: 1.4rem;
+  margin-bottom: 0;
 }
 .manage__tabs {
   display: flex;

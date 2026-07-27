@@ -10,6 +10,8 @@ export default {
     common: {
       loading: "Loading…",
       gotIt: "Got it",
+      loadFailed: "Failed to load. Please try again later.",
+      actionFailed: "Action failed. Please try again later.",
     },
     nav: {
       groups: {
@@ -30,7 +32,7 @@ export default {
     dashboard: {
       caption: "OPS · Overview",
       title: "Ops Overview",
-      note: "All metrics below are mock data, used only to show the ops console layout.",
+      note: "Key runtime metrics are aggregated every minute; data may lag by about one minute.",
       metrics: {
         onlineUsers: "Online Users",
         requestsPerMin: "Requests / min",
@@ -100,7 +102,7 @@ export default {
     governance: {
       caption: "OPS · Anomaly Detection",
       title: "Anomaly Detection",
-      note: "The flagged items below are mock data; disposition actions take effect only in memory and reset on refresh.",
+      note: "Accounts and content are flagged automatically by rules such as login lockouts, submission frequency and review rejections; dispositions are recorded in the audit log.",
       flaggedUsers: "Flagged Users",
       emptyUsers: "No flagged users yet",
       disposeUser: "Handle",
@@ -112,12 +114,12 @@ export default {
       resultTitle: "Handled",
       kindUser: "user",
       kindContent: "content",
-      resultBody: "This {kind} has been handled (simulated, not actually persisted).",
+      resultBody: "This {kind} has been handled.",
     },
     monitoring: {
       caption: "OPS · Traffic Monitoring",
       title: "Traffic Monitoring",
-      note: "The traffic and endpoint metrics below are mock data.",
+      note: "Hourly request trend and endpoint latency metrics over the last 15 minutes.",
       trafficTitle: "Request Trend",
       endpointsTitle: "Endpoint Metrics",
       colPath: "Endpoint",
@@ -128,7 +130,7 @@ export default {
     alerts: {
       caption: "OPS · Alerts",
       title: "Alerts",
-      note: "The alerts below are mock data; acknowledge/silence take effect only in memory and reset on refresh.",
+      note: "Alerts fire automatically from runtime metrics; acknowledge and silence are saved immediately and recorded in the audit log.",
       empty: "No alerts",
       filters: {
         all: "All",
@@ -149,18 +151,36 @@ export default {
     audit: {
       caption: "OPS · Audit Log",
       title: "Audit Log",
-      note: "The operation records below are mock data.",
+      note: "Key operations performed by admins and superadmins.",
       empty: "No audit logs yet",
       colActor: "Actor",
       colAction: "Action",
       colTarget: "Target",
       colTime: "Time",
       colIp: "Source IP",
+      actions: {
+        userDisable: "Disable user",
+        userEnable: "Enable user",
+        adminPromote: "Appoint admin",
+        adminRevoke: "Revoke admin",
+        projectApprove: "Approve project",
+        projectReject: "Reject project",
+        outcomeApprove: "Approve outcome",
+        outcomeReject: "Reject outcome",
+        projectOnline: "Put project online",
+        projectOffline: "Take project offline",
+        projectMapConfig: "Save map config",
+        governanceDisposeUser: "Handle flagged user",
+        governanceDisposeContent: "Handle flagged content",
+        alertAcknowledge: "Acknowledge alert",
+        alertSilence: "Silence alert",
+        alertFire: "Alert fired",
+      },
     },
     stats: {
       caption: "OPS · Run Stats",
       title: "Run Stats",
-      note: "The site stats below are mock data.",
+      note: "Cumulative platform scale and recent monthly growth.",
       totals: {
         users: "Total Users",
         projects: "Total Projects",

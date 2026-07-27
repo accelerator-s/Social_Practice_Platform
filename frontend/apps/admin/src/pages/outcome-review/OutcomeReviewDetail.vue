@@ -1,9 +1,9 @@
 <!-- 成果审核详情：预览、说明、关联项目，以及审核意见与裁决。 -->
 <template>
   <div class="ord__main">
-      <router-link class="ord__back" :to="$loc({ name: $routes.admin.outcomes.list })">
+      <BaseBackLink class="ord__back" :to="$loc({ name: $routes.admin.outcomes.list })">
         {{ $t("admin.outcomeReviewDetail.back") }}
-      </router-link>
+      </BaseBackLink>
 
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
@@ -74,6 +74,7 @@
 <script>
 import { fetchOutcomeReview, submitOutcomeDecision } from "@shared/data/review.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -87,6 +88,7 @@ export default {
   name: "OutcomeReviewDetail",
   components: {
     HeadingSeparator,
+    BaseBackLink,
     BaseButton,
     BaseDialog,
     BaseEmpty,
@@ -161,14 +163,7 @@ export default {
   padding: 2rem 2rem 4rem;
 }
 .ord__back {
-  display: inline-block;
-  font-size: 0.85rem;
-  opacity: 0.7;
   margin-bottom: 1.4rem;
-}
-.ord__back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .ord__head {
   display: flex;
@@ -178,24 +173,24 @@ export default {
   margin-top: 0.4rem;
 }
 .ord__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.2rem);
 }
 .ord__preview {
   margin-top: 1.4rem;
   height: 18rem;
-  background-color: var(--border);
+  background-color: var(--placeholder);
   background-size: cover;
   background-position: center;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .ord__preview-empty {
   font-size: 0.85rem;
-  opacity: 0.5;
+  color: var(--ink-secondary);
 }
 .ord__meta {
   margin-top: 1.4rem;
@@ -231,7 +226,7 @@ export default {
   opacity: 0.85;
   padding: 0.8rem 1rem;
   border-left: 2px solid var(--danger);
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
 }
 .ord__decide {
   margin-top: 2rem;

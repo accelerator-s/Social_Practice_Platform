@@ -10,14 +10,15 @@ export default {
 </script>
 
 <style scoped>
+/* 引述块：左侧绿边 + 浅绿底，替代旧衬线斜体居中样式。 */
 .highlight {
-  font-family: "ShipleyItalic", "ShipleyRegular", serif;
-  font-style: italic;
-  font-size: 1.6rem;
-  line-height: 1.6;
+  font-size: 1.1rem;
+  line-height: 1.7;
   color: var(--pencil);
-  text-align: center;
-  margin: 3rem auto;
-  max-width: 32rem;
+  margin: 2.4rem 0;
+  padding: 1rem 1.2rem;
+  border-left: 3px solid var(--pencil);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--accent-soft);
 }
 </style>

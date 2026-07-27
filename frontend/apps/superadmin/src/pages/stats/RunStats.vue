@@ -1,5 +1,4 @@
-<!-- 运行统计：站点累计指标 + 近月趋势。
-     数据读本地 seed，仅用于展示运维控制台布局。 -->
+<!-- 运行统计：站点累计指标 + 近月趋势。 -->
 <template>
   <div class="rst__main">
     <HeadingSeparator :caption="$t('superadmin.stats.caption')" />
@@ -7,6 +6,7 @@
     <p class="rst__note">{{ $t("superadmin.stats.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
+    <p v-else-if="loadFailed" class="rst__note">{{ $t("superadmin.common.loadFailed") }}</p>
 
     <template v-else>
       <BaseGrid class="rst__totals" min="10rem" gap="1rem">
@@ -36,7 +36,7 @@ export default {
   name: "RunStats",
   components: { HeadingSeparator, BaseCard, BaseGrid, BaseLoading, SuperadminTable },
   data() {
-    return { stats: null, loading: true };
+    return { stats: null, loading: true, loadFailed: false };
   },
   computed: {
     totalCards() {
@@ -66,8 +66,14 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.stats = await fetchRunStats();
-      this.loading = false;
+      this.loadFailed = false;
+      try {
+        this.stats = await fetchRunStats();
+      } catch (e) {
+        this.loadFailed = true;
+      } finally {
+        this.loading = false;
+      }
     },
   },
 };
@@ -80,7 +86,7 @@ export default {
   padding: 2.4rem 2rem 4rem;
 }
 .rst__title {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
@@ -94,7 +100,7 @@ export default {
   margin-top: 1.8rem;
 }
 .rst__num {
-  font-family: "SabonLTStd", Georgia, serif;
+  font-weight: 600;
   font-size: 2rem;
   font-weight: bold;
   font-variant-numeric: lining-nums tabular-nums;

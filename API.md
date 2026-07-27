@@ -86,16 +86,6 @@ admin 全部业务路由标 `meta.requiresAuth` 且 `roles: ["admin", "superadmi
 | GET | `/superadmin/:locale/stats` | `superadmin.stats` | 运行统计 |
 | GET | `/superadmin/*` | - | 重定向到 `/superadmin/:locale`（偏好语言） |
 
-## Showcase（仅本地开发）
-
-showcase 是本地开发用的组件画廊与场景预演，不接 `:locale`、不走守卫、不参与正式构建，也不在任何生产路径前缀下部署。开发地址 `http://localhost:5177`。
-
-| 方法 | 路由 | 路由名 | 页面 |
-| --- | --- | --- | --- |
-| GET | `/` | `showcase.home` | 组件画廊总览 |
-| GET | `/scenarios` | `showcase.scenarios` | 场景预演（身份 / 视口切换） |
-| GET | `*` | - | 重定向到 `/` |
-
 ## 参数
 
 | 参数 | 说明 |

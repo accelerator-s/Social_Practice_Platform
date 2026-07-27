@@ -1,9 +1,9 @@
 <template>
   <div class="avatar-page">
     <main class="avatar-page__main">
-      <button class="avatar-page__back" type="button" @click="goAccountCenter">
+      <BaseBackLink class="avatar-page__back" :to="$loc({ name: $routes.portal.account.profile })">
         {{ $t("portal.accountAvatar.back") }}
-      </button>
+      </BaseBackLink>
 
       <div class="avatar-page__stage">
         <header class="avatar-page__header">
@@ -19,6 +19,7 @@
               class="avatar-page__img"
               :src="previewUrl"
               :alt="user.name"
+              @error="onPreviewError"
             />
             <div v-else class="avatar-page__fallback">
               {{ avatarInitial(user.name) }}
@@ -72,6 +73,7 @@
 
 <script>
 import { fetchCurrentUser, uploadAvatar, removeAvatar } from "@shared/data/account.js";
+import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
@@ -82,7 +84,7 @@ const ACCEPTED_TYPES = ["image/png", "image/jpeg"];
 
 export default {
   name: "AccountAvatar",
-  components: { BaseCard, BaseButton, BaseLoading, BaseIcon },
+  components: { BaseBackLink, BaseCard, BaseButton, BaseLoading, BaseIcon },
   data() {
     return {
       user: null,
@@ -90,13 +92,16 @@ export default {
       submitting: false,
       file: null,
       localPreview: "",
+      avatarBroken: false,
       ok: false,
       error: "",
     };
   },
   computed: {
     previewUrl() {
-      return this.localPreview || (this.user && this.user.avatarUrl) || "";
+      if (this.localPreview) return this.localPreview;
+      if (this.avatarBroken) return "";
+      return (this.user && this.user.avatarUrl) || "";
     },
   },
   async created() {
@@ -110,6 +115,10 @@ export default {
     avatarInitial(name) {
       const chars = Array.from(String(name || "?").trim());
       return chars[chars.length - 1] || "?";
+    },
+    onPreviewError() {
+      // 本地选图预览失败不算头像损坏，只有远端头像 404 时才回退首字占位。
+      if (!this.localPreview) this.avatarBroken = true;
     },
     onFileChange(event) {
       this.ok = false;
@@ -141,6 +150,7 @@ export default {
       try {
         this.user = await uploadAvatar(this.file);
         this.clearSelection();
+        this.avatarBroken = false;
         this.ok = true;
       } catch (e) {
         this.error = e.message || this.$t("portal.accountAvatar.uploadFailed");
@@ -173,9 +183,6 @@ export default {
         this.localPreview = "";
       }
     },
-    goAccountCenter() {
-      this.$router.push(this.$loc({ name: this.$routes.portal.account.profile }));
-    },
   },
 };
 </script>
@@ -192,21 +199,8 @@ export default {
   padding: 4.8rem 2rem 4rem;
 }
 .avatar-page__back {
-  display: inline-block;
   margin-left: 0.1rem;
   margin-bottom: 1rem;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.08rem;
-  line-height: 1.4;
-  opacity: 0.72;
-  cursor: pointer;
-}
-.avatar-page__back:hover {
-  opacity: 1;
-  color: var(--pencil);
 }
 .avatar-page__stage {
   width: min(100%, 30rem);
@@ -221,7 +215,7 @@ export default {
   text-align: center;
 }
 .avatar-page__heading {
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: clamp(1.65rem, 3vw, 2.15rem);
   line-height: 1.15;
   color: var(--ink);
@@ -276,7 +270,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: "ShipleyRegular", serif;
+  font-weight: 700;
   font-size: 3.2rem;
   color: var(--pencil);
   background: color-mix(in srgb, var(--pencil) 18%, var(--surface));
@@ -314,8 +308,8 @@ export default {
   min-width: 8rem;
   padding: 0.38rem 0.78rem;
   border: 1px solid var(--pencil);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--pencil);
   font-size: 0.82rem;
   cursor: pointer;
@@ -332,7 +326,7 @@ export default {
 .avatar-page__file-name {
   max-width: 100%;
   overflow-wrap: anywhere;
-  color: color-mix(in srgb, var(--ink) 42%, transparent);
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
   font-size: 0.74rem;
   line-height: 1.4;
 }
