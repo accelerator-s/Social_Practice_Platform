@@ -7,6 +7,8 @@
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
+      <BaseEmpty v-else-if="!isCreate && !project && error" :text="error" icon="alert" />
+
       <BaseEmpty v-else-if="!isCreate && !project" :text="$t('portal.myProjectEdit.notFound')" icon="alert" />
 
       <BaseEmpty v-else-if="!canEdit" :text="$t('portal.myProjectEdit.noPermission')" icon="alert" />
@@ -223,31 +225,38 @@ export default {
   methods: {
     async load() {
       this.loading = true;
+      this.error = "";
       if (this.isCreate) {
         this.loading = false;
         return;
       }
-      this.project = await fetchMyProject(this.$route.params.projectId);
-      if (this.project) {
-        const p = this.project;
-        this.form = {
-          name: p.name || "",
-          category: p.category == null ? 0 : p.category,
-          school: p.school || "",
-          cover: p.cover || "",
-          centroid: p.centroid || null,
-          province: p.province || "",
-          adcode: p.adcode == null ? null : p.adcode,
-          city: p.city || "",
-          cityAdcode: p.cityAdcode == null ? null : p.cityAdcode,
-          summary: p.summary || "",
-          content: (p.content || []).map((b) => ({ ...b })),
-          outcomesPlan: (p.outcomesPlan || []).slice(),
-          schedule: (p.schedule || []).map((s) => ({ ...s })),
-        };
-        this.applyStepQuery();
+      try {
+        this.project = await fetchMyProject(this.$route.params.projectId);
+        if (this.project) {
+          const p = this.project;
+          this.form = {
+            name: p.name || "",
+            category: p.category == null ? 0 : p.category,
+            school: p.school || "",
+            cover: p.cover || "",
+            centroid: p.centroid || null,
+            province: p.province || "",
+            adcode: p.adcode == null ? null : p.adcode,
+            city: p.city || "",
+            cityAdcode: p.cityAdcode == null ? null : p.cityAdcode,
+            summary: p.summary || "",
+            content: (p.content || []).map((b) => ({ ...b })),
+            outcomesPlan: (p.outcomesPlan || []).slice(),
+            schedule: (p.schedule || []).map((s) => ({ ...s })),
+          };
+          this.applyStepQuery();
+        }
+      } catch (e) {
+        this.project = null;
+        this.error = e.message || this.$t("portal.myProjectEdit.loadFailed");
+      } finally {
+        this.loading = false;
       }
-      this.loading = false;
     },
     // 创建后跳编辑页带 step 参数，直接落在下一步继续填写。
     applyStepQuery() {
@@ -277,7 +286,10 @@ export default {
     // 与后端 submit 完整性口径一致，返回首个未完成步骤的下标，-1 表示齐全。
     incompleteStepIndex() {
       const f = this.form;
-      if (!String(f.name || "").trim() || !f.province || !Array.isArray(f.centroid) || f.centroid.length !== 2) {
+      if (!String(f.name || "").trim()) {
+        return 0;
+      }
+      if (!f.province || !Array.isArray(f.centroid) || f.centroid.length !== 2) {
         return 0;
       }
       if (!String(f.summary || "").trim() || !f.content.length) return 1;
@@ -299,13 +311,14 @@ export default {
           })
         );
       } catch (e) {
-        this.error = this.$t("portal.myProjectEdit.saveFailed");
+        this.error = e.message || this.$t("portal.myProjectEdit.saveFailed");
       } finally {
         this.saving = false;
       }
     },
     async saveSnapshot() {
-      await saveMyProject({ id: this.project.id, ...this.form });
+      this.project = await saveMyProject({ id: this.project.id, ...this.form });
+      return this.project;
     },
     async onSaveStep() {
       if (this.step === "basic" && !this.validateBasic()) return;
@@ -316,7 +329,7 @@ export default {
         await this.saveSnapshot();
         this.saved = true;
       } catch (e) {
-        this.error = this.$t("portal.myProjectEdit.saveFailed");
+        this.error = e.message || this.$t("portal.myProjectEdit.saveFailed");
       } finally {
         this.saving = false;
       }
@@ -325,6 +338,9 @@ export default {
       const missing = this.incompleteStepIndex();
       if (missing >= 0) {
         this.goStep(missing);
+        if (missing === 0 && (!this.form.province || !Array.isArray(this.form.centroid) || this.form.centroid.length !== 2)) {
+          this.fieldErrors = { location: this.$t("portal.myProjectEdit.locationRequired") };
+        }
         this.error = this.$t("portal.myProjectEdit.incompleteStep", {
           step: this.steps[missing].label,
         });
@@ -343,7 +359,7 @@ export default {
           })
         );
       } catch (e) {
-        this.error = this.$t("portal.myProjectEdit.submitFailed");
+        this.error = e.message || this.$t("portal.myProjectEdit.submitFailed");
       } finally {
         this.submitting = false;
       }
@@ -360,9 +376,9 @@ export default {
 .edit__main {
   position: relative;
   z-index: 1;
-  max-width: 44rem;
+  max-width: 52rem;
   margin: 0 auto;
-  padding: 6rem 2rem 4rem;
+  padding: 4.5rem 2rem 4rem;
 }
 .edit__back {
   margin-bottom: 0.8rem;
@@ -381,9 +397,9 @@ export default {
   line-height: 1.6;
 }
 .edit__steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.4rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
   list-style: none;
   margin-top: 1.6rem;
   padding-bottom: 1.2rem;
@@ -396,6 +412,7 @@ export default {
   cursor: pointer;
   opacity: 0.55;
   transition: opacity 0.2s;
+  min-width: 0;
 }
 .edit__step.is-active,
 .edit__step.is-done {
@@ -418,6 +435,7 @@ export default {
 }
 .edit__step-label {
   font-size: 0.9rem;
+  line-height: 1.35;
 }
 .edit__panel {
   margin-top: 1.6rem;
@@ -442,6 +460,23 @@ export default {
   justify-content: space-between;
   gap: 0.8rem;
   margin-top: 2rem;
+}
+@media (max-width: 48rem) {
+  .edit__steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 36rem) {
+  .edit__main {
+    padding: 4rem 1.1rem 3rem;
+  }
+  .edit__steps {
+    gap: 0.65rem 0.8rem;
+  }
+  .edit__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .edit__step {

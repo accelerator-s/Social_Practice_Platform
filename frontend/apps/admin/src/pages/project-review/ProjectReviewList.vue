@@ -12,7 +12,7 @@
         <BaseEmpty v-if="!shown.length" :text="$t('admin.projectReview.empty')" icon="alert" />
         <ul v-else class="prl__list">
           <li v-for="p in shown" :key="p.id">
-            <BaseCard pad="md" radius="4px" interactive @click.native="open(p)">
+            <BaseCard pad="md" radius="8px" interactive @click.native="open(p)">
               <div class="prl__row">
                 <span class="prl__name">{{ p.name }}</span>
                 <ReviewStatusTag :status="p.status" />
@@ -86,7 +86,7 @@ export default {
 
 <style scoped>
 .prl__main {
-  max-width: 52rem;
+  max-width: 64rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
 }
@@ -102,7 +102,7 @@ export default {
   margin-top: 1.4rem;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.7rem;
   list-style: none;
 }
 .prl__row {
@@ -125,10 +125,22 @@ export default {
   line-height: 1.6;
   opacity: 0.85;
   margin-top: 0.5rem;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .prl__meta {
   font-size: 0.78rem;
   opacity: 0.55;
   margin-top: 0.5rem;
+}
+@media (max-width: 36rem) {
+  .prl__main {
+    padding: 2rem 1rem 3rem;
+  }
+  .prl__list {
+    margin-top: 1.1rem;
+  }
 }
 </style>

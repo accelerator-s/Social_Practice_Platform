@@ -7,11 +7,14 @@
 
     <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
+    <BaseEmpty v-else-if="loadError" :text="loadError" icon="alert" />
+
     <template v-else>
+      <p v-if="actionError" class="pm__error">{{ actionError }}</p>
       <BaseEmpty v-if="!projects.length" :text="$t('admin.manage.empty')" icon="alert" />
       <ul v-else class="pm__list">
         <li v-for="p in projects" :key="p.id">
-          <BaseCard pad="md" radius="4px">
+          <BaseCard pad="md" radius="8px">
             <div class="pm__row">
               <div class="pm__id">
                 <span class="pm__name">{{ p.name }}</span>
@@ -20,7 +23,13 @@
               <BaseTag :variant="p.status === 'online' ? 'surface' : 'solid'">
                 {{ p.status === "online" ? $t("admin.manage.statusOnline") : $t("admin.manage.statusOffline") }}
               </BaseTag>
-              <BaseButton variant="outline" size="sm" @click="toggle(p)">
+              <BaseButton
+                variant="outline"
+                size="sm"
+                :loading="busyIds.includes(p.id)"
+                :disabled="busyIds.includes(p.id)"
+                @click="toggle(p)"
+              >
                 {{ p.status === "online" ? $t("admin.manage.takeOffline") : $t("admin.manage.putOnline") }}
               </BaseButton>
               <BaseButton variant="pill" size="sm" @click="edit(p)">
@@ -42,7 +51,7 @@
 </template>
 
 <script>
-import { fetchManagedProjects } from "@shared/data/admin.js";
+import { fetchManagedProjects, setManagedProjectStatus } from "@shared/data/admin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -63,7 +72,15 @@ export default {
     BaseLoading,
   },
   data() {
-    return { projects: [], loading: true, showResult: false, resultBody: "" };
+    return {
+      projects: [],
+      loading: true,
+      loadError: "",
+      actionError: "",
+      busyIds: [],
+      showResult: false,
+      resultBody: "",
+    };
   },
   created() {
     this.load();
@@ -71,16 +88,34 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.projects = await fetchManagedProjects();
-      this.loading = false;
+      this.loadError = "";
+      try {
+        this.projects = await fetchManagedProjects();
+      } catch (e) {
+        this.projects = [];
+        this.loadError = e.message || this.$t("admin.manage.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
-    toggle(p) {
-      p.status = p.status === "online" ? "offline" : "online";
-      this.resultBody =
-        p.status === "online"
-          ? this.$t("admin.manage.resultOnline")
-          : this.$t("admin.manage.resultOffline");
-      this.showResult = true;
+    async toggle(p) {
+      if (this.busyIds.includes(p.id)) return;
+      this.actionError = "";
+      const status = p.status === "online" ? "offline" : "online";
+      this.busyIds = [...this.busyIds, p.id];
+      try {
+        const updated = await setManagedProjectStatus(p.id, status);
+        Object.assign(p, updated);
+        this.resultBody =
+          updated.status === "online"
+            ? this.$t("admin.manage.resultOnline")
+            : this.$t("admin.manage.resultOffline");
+        this.showResult = true;
+      } catch (e) {
+        this.actionError = e.message || this.$t("admin.manage.actionFailed");
+      } finally {
+        this.busyIds = this.busyIds.filter((id) => id !== p.id);
+      }
     },
     edit(p) {
       // 暂无独立编辑页，编辑入口先落到项目审核详情做只读查看。
@@ -92,7 +127,7 @@ export default {
 
 <style scoped>
 .pm__main {
-  max-width: 52rem;
+  max-width: 64rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
 }
@@ -105,6 +140,12 @@ export default {
   margin-top: 0.6rem;
   font-size: 0.85rem;
   opacity: 0.6;
+  line-height: 1.6;
+}
+.pm__error {
+  margin-top: 1.2rem;
+  color: var(--danger);
+  font-size: 0.85rem;
   line-height: 1.6;
 }
 .pm__list {
@@ -132,5 +173,13 @@ export default {
   font-size: 0.8rem;
   opacity: 0.6;
   margin-top: 0.2rem;
+}
+@media (max-width: 36rem) {
+  .pm__main {
+    padding: 2rem 1rem 3rem;
+  }
+  .pm__id {
+    flex-basis: 100%;
+  }
 }
 </style>

@@ -18,6 +18,8 @@
         </div>
         <p class="prd__owner">{{ project.owner }} · {{ project.school }} · {{ $t("admin.projectReviewDetail.submittedAt", { at: project.submittedAt }) }}</p>
 
+        <div class="prd__layout">
+          <div class="prd__content">
         <section class="prd__section">
           <h2 class="prd__sec-title">{{ $t("admin.projectReviewDetail.basicTitle") }}</h2>
           <ul class="prd__facts">
@@ -70,6 +72,9 @@
           </ol>
         </section>
 
+          </div>
+          <aside class="prd__review-panel">
+
         <section v-if="project.status === 'pending'" class="prd__decide">
           <h2 class="prd__sec-title">{{ $t("admin.projectReviewDetail.decideTitle") }}</h2>
           <p class="prd__rule">{{ $t("admin.projectReviewDetail.rule") }}</p>
@@ -90,6 +95,8 @@
           </div>
         </section>
         <p v-else class="prd__done">{{ $t("admin.projectReviewDetail.done", { status: statusLabel }) }}</p>
+          </aside>
+        </div>
       </template>
 
     <BaseDialog :open="showResult" :title="resultTitle" size="sm" @close="onResultClose">
@@ -209,7 +216,7 @@ export default {
 
 <style scoped>
 .prd__main {
-  max-width: 44rem;
+  max-width: 68rem;
   margin: 0 auto;
   padding: 2rem 2rem 4rem;
 }
@@ -231,6 +238,24 @@ export default {
   font-size: 0.82rem;
   opacity: 0.65;
   margin-top: 0.5rem;
+}
+.prd__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 18rem);
+  gap: 2rem;
+  align-items: start;
+}
+.prd__content {
+  min-width: 0;
+}
+.prd__review-panel {
+  position: sticky;
+  top: 2rem;
+  margin-top: 1.8rem;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
 }
 .prd__section {
   margin-top: 1.8rem;
@@ -292,9 +317,7 @@ export default {
   font-size: 0.82rem;
 }
 .prd__decide {
-  margin-top: 2rem;
-  padding-top: 1.6rem;
-  border-top: 2px solid var(--pencil);
+  margin: 0;
 }
 .prd__rule {
   font-size: 0.82rem;
@@ -313,8 +336,34 @@ export default {
   margin-top: 1rem;
 }
 .prd__done {
-  margin-top: 2rem;
+  margin: 0;
   font-size: 0.88rem;
   opacity: 0.7;
+}
+@media (max-width: 56rem) {
+  .prd__main {
+    max-width: 48rem;
+  }
+  .prd__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .prd__review-panel {
+    position: static;
+  }
+}
+@media (max-width: 36rem) {
+  .prd__main {
+    padding: 1.5rem 1rem 3rem;
+  }
+  .prd__phase {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .prd__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }
 </style>

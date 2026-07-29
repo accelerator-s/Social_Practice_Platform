@@ -69,6 +69,8 @@ export default {
       resultTitle: "Updated",
       resultOnline: "Back online.",
       resultOffline: "Taken offline.",
+      loadFailed: "Could not load project management data. Please try again.",
+      actionFailed: "Could not update the project status. Please try again.",
     },
     mapConfig: {
       caption: "MAP · Home Map Config",

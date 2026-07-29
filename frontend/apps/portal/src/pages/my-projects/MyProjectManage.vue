@@ -7,6 +7,8 @@
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
+      <BaseEmpty v-else-if="!project && loadError" :text="loadError" icon="alert" />
+
       <BaseEmpty v-else-if="!project" :text="$t('portal.myProjectManage.notFound')" icon="alert" />
 
       <template v-else>
@@ -152,6 +154,7 @@ export default {
       tab: "schedule",
       actionError: "",
       declareError: "",
+      loadError: "",
     };
   },
   computed: {
@@ -180,12 +183,20 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.project = await fetchMyProject(this.$route.params.projectId);
-      this.membershipApplications =
-        this.project && this.project.memberRole === "owner" && this.project.reviewStatus === "approved"
-          ? await fetchMembershipApplications(this.project.id)
-          : [];
-      this.loading = false;
+      this.loadError = "";
+      try {
+        this.project = await fetchMyProject(this.$route.params.projectId);
+        this.membershipApplications =
+          this.project && this.project.memberRole === "owner" && this.project.reviewStatus === "approved"
+            ? await fetchMembershipApplications(this.project.id)
+            : [];
+      } catch (e) {
+        this.project = null;
+        this.membershipApplications = [];
+        this.loadError = e.message || this.$t("portal.myProjectManage.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
     goEditDeclaration() {
       this.$router.push(
@@ -198,7 +209,7 @@ export default {
         await submitProject(this.project.id);
         await this.load();
       } catch (e) {
-        this.declareError = this.$t("portal.myProjectManage.submitFailed");
+        this.declareError = e.message || this.$t("portal.myProjectManage.submitFailed");
       }
     },
     async onDecide({ id, status }) {
@@ -289,9 +300,9 @@ export default {
 .manage__main {
   position: relative;
   z-index: 1;
-  max-width: 52rem;
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 6rem 2rem 4rem;
+  padding: 4.5rem 2rem 4rem;
 }
 .manage__back {
   margin-bottom: 1.4rem;
@@ -329,10 +340,12 @@ export default {
 }
 .manage__tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.4rem;
   margin-top: 1.8rem;
   border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 .manage__tab {
   font-family: inherit;
@@ -344,6 +357,8 @@ export default {
   cursor: pointer;
   border-bottom: 2px solid transparent;
   transition: color 0.2s, border-color 0.2s;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .manage__tab:hover {
   color: var(--pencil);
@@ -359,6 +374,24 @@ export default {
   font-size: 0.85rem;
   color: var(--danger);
   margin-bottom: 0.8rem;
+}
+@media (max-width: 36rem) {
+  .manage__main {
+    padding: 4rem 1.1rem 3rem;
+  }
+  .manage__back {
+    margin-bottom: 1rem;
+  }
+  .manage__tabs {
+    margin-right: -1.1rem;
+    padding-right: 1.1rem;
+  }
+  .manage__tab {
+    padding-inline: 0.8rem;
+  }
+  .manage__panel {
+    margin-top: 1.3rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .manage__tab {

@@ -69,6 +69,8 @@ export default {
       resultTitle: "已更新",
       resultOnline: "已重新上线。",
       resultOffline: "已下架。",
+      loadFailed: "项目管理列表加载失败，请重试。",
+      actionFailed: "项目状态更新失败，请重试。",
     },
     mapConfig: {
       caption: "MAP · 首页地图配置",

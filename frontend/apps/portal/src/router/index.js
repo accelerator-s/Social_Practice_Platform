@@ -4,6 +4,7 @@ import i18n from "@shared/i18n/index.js";
 import { preferredLocale } from "@shared/i18n/locale.js";
 import { ROUTE } from "@shared/router/route-names.js";
 import { registerGuards } from "@shared/router/guards.js";
+import { fetchCurrentUser } from "@shared/data/account.js";
 
 Vue.use(VueRouter);
 
@@ -18,7 +19,7 @@ const routes = [
     path: "/:locale/projects",
     name: ROUTE.portal.projects.list,
     component: () => import("../pages/project-library/ProjectLibrary.vue"),
-    meta: { gl: true, fadedScene: true, appear: true },
+    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/projects/:projectId",
@@ -147,6 +148,6 @@ const router = new VueRouter({
   base: import.meta.env.BASE_URL,
 });
 
-registerGuards(router, { i18n });
+registerGuards(router, { i18n, resolveCurrentUser: fetchCurrentUser });
 
 export default router;

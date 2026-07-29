@@ -25,14 +25,17 @@ export default {
 <style scoped>
 .base-empty {
   text-align: center;
-  opacity: 0.6;
   margin-top: 3rem;
+  padding: 1.5rem;
+  color: var(--ink-secondary);
 }
 .base-empty__icon {
-  opacity: 0.7;
   margin-bottom: 0.6rem;
+  color: var(--pencil);
+  opacity: 0.78;
 }
 .base-empty__text {
   font-size: 0.95rem;
+  color: var(--ink-secondary);
 }
 </style>

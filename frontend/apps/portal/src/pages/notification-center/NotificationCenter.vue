@@ -32,7 +32,7 @@
               class="notice__item"
               :class="{ 'is-unread': !n.read, 'is-busy': busyIds.includes(n.id) }"
               pad="md"
-              radius="3px"
+              radius="12px"
               interactive
               @click.native="openNotification(n)"
             >
@@ -244,9 +244,9 @@ export default {
 .notice__main {
   position: relative;
   z-index: 1;
-  max-width: 48rem;
+  max-width: 56rem;
   margin: 0 auto;
-  padding: 6rem 2rem 4rem;
+  padding: 4.5rem 2rem 4rem;
 }
 .notice__head {
   display: flex;
@@ -258,7 +258,7 @@ export default {
 }
 .notice__title {
   font-weight: 700;
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
 }
 .notice__note {
   margin-top: 0.6rem;
@@ -266,10 +266,10 @@ export default {
   opacity: 0.6;
 }
 .notice__list {
-  margin-top: 2rem;
+  margin-top: 1.6rem;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.75rem;
   list-style: none;
 }
 .notice__item {
@@ -280,7 +280,8 @@ export default {
   opacity: 0.65;
 }
 .notice__item.is-unread {
-  border-color: var(--pencil);
+  border-color: color-mix(in srgb, var(--pencil) 58%, var(--border));
+  box-shadow: inset 3px 0 var(--pencil), 0 1px 3px var(--shadow);
 }
 .notice__row {
   display: flex;
@@ -289,23 +290,26 @@ export default {
 }
 .notice__date {
   font-size: 0.78rem;
-  opacity: 0.55;
+  margin-left: auto;
+  color: var(--ink-secondary);
+  white-space: nowrap;
 }
 .notice__dot {
   width: 0.5rem;
   height: 0.5rem;
+  flex: 0 0 auto;
   border-radius: 999px;
   background: var(--pencil);
-  margin-left: auto;
 }
 .notice__item-title {
   font-size: 1.05rem;
+  font-weight: 650;
   margin-top: 0.6rem;
 }
 .notice__body {
   font-size: 0.9rem;
   line-height: 1.6;
-  opacity: 0.8;
+  color: var(--ink-secondary);
   margin-top: 0.3rem;
 }
 .notice__retry {
@@ -320,5 +324,13 @@ export default {
   display: flex;
   justify-content: center;
   margin-top: 1.2rem;
+}
+@media (max-width: 36rem) {
+  .notice__main {
+    padding: 4.5rem 1.1rem 3rem;
+  }
+  .notice__row {
+    flex-wrap: wrap;
+  }
 }
 </style>

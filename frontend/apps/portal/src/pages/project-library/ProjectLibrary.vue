@@ -9,7 +9,7 @@
 
     <BaseEmpty v-else-if="!locations.length" :text="$t('ui.library.empty')" />
 
-    <BaseGrid v-else min="16rem" max-width="60rem">
+    <BaseGrid v-else min="16rem" max-width="72rem">
       <ProjectCard
         v-for="loc in locations"
         :key="loc.id"
@@ -58,15 +58,17 @@ export default {
 <style scoped>
 .page {
   min-height: 100%;
-  padding: 6rem 2rem 4rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 4.5rem 2rem 4rem;
 }
 .head {
-  max-width: 60rem;
+  max-width: 72rem;
   margin: 0 auto 2.4rem;
 }
 .headline {
   font-weight: 700;
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
   margin-top: 0.6rem;
 }
 </style>

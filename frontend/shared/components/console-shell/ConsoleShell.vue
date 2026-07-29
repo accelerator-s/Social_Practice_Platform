@@ -207,7 +207,7 @@ export default {
   background: transparent;
   color: var(--ink);
   opacity: 0.8;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: opacity 0.2s, background 0.2s;
 }

@@ -88,7 +88,7 @@ export default {
 
 <style scoped>
 .rec__main {
-  max-width: 52rem;
+  max-width: 64rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
 }
@@ -150,5 +150,27 @@ export default {
 .rec__at {
   margin-top: 0.2rem;
   opacity: 0.8;
+}
+@media (max-width: 36rem) {
+  .rec__main {
+    padding: 2rem 1rem 3rem;
+  }
+  .rec__item {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .rec__main-col {
+    margin-right: 0;
+  }
+  .rec__meta {
+    align-items: flex-start;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    white-space: normal;
+  }
+  .rec__at {
+    margin-top: 0;
+  }
 }
 </style>

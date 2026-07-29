@@ -6,6 +6,14 @@ export async function fetchManagedProjects() {
   return http(apiPath("/admin/projects/managed"));
 }
 
+/** 更新已发布项目的上下架状态。 */
+export async function setManagedProjectStatus(id, status) {
+  return http(apiPath(`/admin/projects/managed/${encodeURIComponent(id)}/status`), {
+    method: "PUT",
+    body: JSON.stringify({ status }),
+  });
+}
+
 /** 已发布、可策展上首页地图的项目（含图片池与展示覆盖层）。 */
 export async function fetchPublishedProjects() {
   return http(apiPath("/admin/projects/published"));

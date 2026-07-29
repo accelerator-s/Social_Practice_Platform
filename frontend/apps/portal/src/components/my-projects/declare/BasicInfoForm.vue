@@ -37,7 +37,11 @@
       />
     </BaseFormItem>
 
-    <BaseFormItem :label="$t('portal.myProjectEdit.location')" :error="errors.location">
+    <BaseFormItem
+      :label="$t('portal.myProjectEdit.location')"
+      required
+      :error="errors.location"
+    >
       <p class="basic-form__hint">{{ $t("portal.myProjectEdit.locationHint") }}</p>
       <LocationPicker
         :centroid="value.centroid"

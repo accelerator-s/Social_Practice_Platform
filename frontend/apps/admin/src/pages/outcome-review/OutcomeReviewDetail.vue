@@ -17,6 +17,8 @@
           <ReviewStatusTag :status="outcome.status" />
         </div>
 
+        <div class="ord__layout">
+          <div class="ord__content">
         <div class="ord__preview" :style="coverStyle">
           <span v-if="!outcome.cover" class="ord__preview-empty">{{ $t("admin.outcomeReviewDetail.previewEmpty") }}</span>
         </div>
@@ -41,6 +43,9 @@
           <p class="ord__note-prev">{{ outcome.reviewNote }}</p>
         </section>
 
+          </div>
+          <aside class="ord__review-panel">
+
         <section v-if="outcome.status === 'pending'" class="ord__decide">
           <h2 class="ord__sec-title">{{ $t("admin.outcomeReviewDetail.decideTitle") }}</h2>
           <BaseTextarea
@@ -60,6 +65,8 @@
           </div>
         </section>
         <p v-else class="ord__done">{{ $t("admin.outcomeReviewDetail.done", { status: statusLabel }) }}</p>
+          </aside>
+        </div>
       </template>
 
     <BaseDialog :open="showResult" :title="resultTitle" size="sm" @close="onResultClose">
@@ -158,7 +165,7 @@ export default {
 
 <style scoped>
 .ord__main {
-  max-width: 44rem;
+  max-width: 68rem;
   margin: 0 auto;
   padding: 2rem 2rem 4rem;
 }
@@ -175,6 +182,24 @@ export default {
 .ord__title {
   font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+}
+.ord__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 18rem);
+  gap: 2rem;
+  align-items: start;
+}
+.ord__content {
+  min-width: 0;
+}
+.ord__review-panel {
+  position: sticky;
+  top: 2rem;
+  margin-top: 1.4rem;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
 }
 .ord__preview {
   margin-top: 1.4rem;
@@ -229,9 +254,7 @@ export default {
   background: var(--surface);
 }
 .ord__decide {
-  margin-top: 2rem;
-  padding-top: 1.6rem;
-  border-top: 2px solid var(--pencil);
+  margin: 0;
 }
 .ord__err {
   font-size: 0.85rem;
@@ -244,8 +267,32 @@ export default {
   margin-top: 1rem;
 }
 .ord__done {
-  margin-top: 2rem;
+  margin: 0;
   font-size: 0.88rem;
   opacity: 0.7;
+}
+@media (max-width: 56rem) {
+  .ord__main {
+    max-width: 48rem;
+  }
+  .ord__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ord__review-panel {
+    position: static;
+  }
+}
+@media (max-width: 36rem) {
+  .ord__main {
+    padding: 1.5rem 1rem 3rem;
+  }
+  .ord__preview {
+    height: 13rem;
+  }
+  .ord__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }
 </style>

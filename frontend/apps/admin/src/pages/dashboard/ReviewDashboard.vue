@@ -11,7 +11,7 @@
 
       <template v-else>
         <BaseGrid class="rv-dash__stats" min="11rem" gap="1rem">
-          <BaseCard v-for="s in statItems" :key="s.label" pad="md" radius="4px">
+          <BaseCard v-for="s in statItems" :key="s.label" pad="md" radius="8px">
             <p class="rv-dash__stat-num">{{ s.value }}</p>
             <p class="rv-dash__stat-label">{{ s.label }}</p>
           </BaseCard>
@@ -29,7 +29,7 @@
             <li v-for="p in pendingProjects" :key="p.id">
               <BaseCard
                 pad="md"
-                radius="4px"
+                radius="8px"
                 interactive
                 @click.native="openProject(p)"
               >
@@ -55,7 +55,7 @@
             <li v-for="o in pendingOutcomes" :key="o.id">
               <BaseCard
                 pad="md"
-                radius="4px"
+                radius="8px"
                 interactive
                 @click.native="openOutcome(o)"
               >
@@ -141,7 +141,7 @@ export default {
 
 <style scoped>
 .rv-dash__main {
-  max-width: 56rem;
+  max-width: 64rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
 }
@@ -160,9 +160,8 @@ export default {
   margin-top: 1.8rem;
 }
 .rv-dash__stat-num {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 2rem;
-  font-weight: bold;
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "lnum" 1, "tnum" 1;
   line-height: 1;
@@ -199,7 +198,7 @@ export default {
   margin-top: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: 0.7rem;
   list-style: none;
 }
 .rv-dash__row {
@@ -216,5 +215,16 @@ export default {
   font-size: 0.8rem;
   opacity: 0.6;
   margin-top: 0.4rem;
+}
+@media (max-width: 36rem) {
+  .rv-dash__main {
+    padding: 2rem 1rem 3rem;
+  }
+  .rv-dash__stats {
+    margin-top: 1.4rem;
+  }
+  .rv-dash__section {
+    margin-top: 2rem;
+  }
 }
 </style>

@@ -18,6 +18,7 @@ import org.springframework.web.client.RestClient;
 public class AmapProxyController {
 
     private static final String PREFIX = "/_AMapService";
+    private static final MediaType JAVASCRIPT = MediaType.parseMediaType("application/javascript;charset=UTF-8");
 
     private final AmapProperties properties;
     private final RestClient restClient = RestClient.create();
@@ -40,11 +41,19 @@ public class AmapProxyController {
 
         return restClient.get().uri(URI.create(url.toString())).exchange((req, res) -> {
             byte[] body = res.getBody().readAllBytes();
-            MediaType contentType = res.getHeaders().getContentType();
+            MediaType contentType = responseContentType(request, res.getHeaders().getContentType());
             return ResponseEntity.status(res.getStatusCode())
-                .contentType(contentType != null ? contentType : MediaType.APPLICATION_JSON)
+                .contentType(contentType)
                 .body(body);
         });
+    }
+
+    private MediaType responseContentType(HttpServletRequest request, MediaType upstreamContentType) {
+        String callback = request.getParameter("callback");
+        if (callback != null && !callback.isBlank()) {
+            return JAVASCRIPT;
+        }
+        return upstreamContentType != null ? upstreamContentType : MediaType.APPLICATION_JSON;
     }
 
     private String upstreamFor(String path) {

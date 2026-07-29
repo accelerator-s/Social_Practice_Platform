@@ -7,7 +7,7 @@
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
       <template v-else-if="user">
-        <BaseCard as="section" class="account__profile" pad="lg" radius="8px">
+        <BaseCard as="section" class="account__profile" pad="lg" radius="12px">
           <div class="account__avatar-wrap">
             <img
               v-if="user.avatarUrl && !avatarBroken"
@@ -89,7 +89,7 @@
         </BaseCard>
 
         <BaseGrid v-if="stats" class="account__stats" min="11rem" gap="1.2rem">
-          <BaseCard v-for="s in statItems" :key="s.label" pad="md" radius="4px">
+          <BaseCard v-for="s in statItems" :key="s.label" pad="md" radius="8px">
             <p class="account__stat-num">{{ s.value }}</p>
             <p class="account__stat-label">{{ s.label }}</p>
           </BaseCard>
@@ -244,13 +244,13 @@ export default {
 .account__main {
   position: relative;
   z-index: 1;
-  max-width: 56rem;
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 6rem 2rem 4rem;
+  padding: 4.5rem 2rem 4rem;
 }
 .account__title {
   font-weight: 700;
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
   margin-top: 0.6rem;
 }
 .account__note {
@@ -259,11 +259,11 @@ export default {
   opacity: 0.6;
 }
 .account__profile {
-  margin-top: 2.4rem;
+  margin-top: 1.8rem;
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-areas: "avatar id" "fields fields";
-  gap: 1.4rem 1.6rem;
+  gap: 1.5rem 1.8rem;
 }
 .account__avatar {
   width: 4.6rem;
@@ -368,7 +368,7 @@ export default {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 1rem;
-  padding-top: 1.2rem;
+  padding-top: 1.35rem;
   border-top: 1px solid var(--border);
 }
 .account__editable,
@@ -418,7 +418,7 @@ export default {
   margin-top: 0.2rem;
 }
 .account__stats {
-  margin-top: 1.6rem;
+  margin-top: 1.25rem;
 }
 .account__stat-num {
   font-weight: 700;
@@ -431,13 +431,17 @@ export default {
   margin-top: 0.2rem;
 }
 .account__links {
-  margin-top: 2rem;
+  margin-top: 1.5rem;
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
 }
 @media (max-width: 36rem) {
+  .account__main {
+    padding: 4.5rem 1.1rem 3rem;
+  }
   .account__profile {
+    padding: 1.25rem !important;
     grid-template-columns: 1fr;
     grid-template-areas: "avatar" "id" "fields";
     justify-items: start;

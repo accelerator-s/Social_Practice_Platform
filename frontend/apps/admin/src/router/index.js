@@ -4,7 +4,7 @@ import i18n from "@shared/i18n/index.js";
 import { preferredLocale } from "@shared/i18n/locale.js";
 import { ROUTE } from "@shared/router/route-names.js";
 import { registerGuards } from "@shared/router/guards.js";
-import { getRole } from "@shared/data/account.js";
+import { fetchCurrentUser, getRole } from "@shared/data/account.js";
 import { goToAppRoute } from "@shared/navigation/app-links.js";
 
 Vue.use(VueRouter);
@@ -74,6 +74,7 @@ const router = new VueRouter({
 registerGuards(router, {
   i18n,
   getRole,
+  resolveCurrentUser: fetchCurrentUser,
   onForbidden: ({ locale }) => goToAppRoute("forbidden", { locale }),
 });
 

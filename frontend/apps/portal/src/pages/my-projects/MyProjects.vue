@@ -11,7 +11,7 @@
 
       <template v-else>
         <BaseGrid class="ws-dash__stats" min="11rem" gap="1rem">
-          <BaseCard v-for="s in statItems" :key="s.label" pad="md" radius="4px">
+          <BaseCard v-for="s in statItems" :key="s.label" pad="md" radius="8px">
             <p class="ws-dash__stat-num">{{ s.value }}</p>
             <p class="ws-dash__stat-label">{{ s.label }}</p>
           </BaseCard>
@@ -41,7 +41,7 @@
 
         <ul v-else class="ws-dash__list">
           <li v-for="p in projects" :key="p.id">
-            <BaseCard pad="md" radius="4px" interactive @click.native="open(p)">
+            <BaseCard pad="md" radius="8px" interactive @click.native="open(p)">
               <div class="ws-dash__row">
                 <h2 class="ws-dash__name">{{ p.name }}</h2>
                 <StatusTag :status="p.memberRole" />
@@ -151,9 +151,9 @@ export default {
 .ws-dash__main {
   position: relative;
   z-index: 1;
-  max-width: 56rem;
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 6rem 2rem 4rem;
+  padding: 4.5rem 2rem 4rem;
 }
 .ws-dash__title {
   font-weight: 700;
@@ -221,11 +221,12 @@ export default {
   color: var(--danger);
   font-size: 0.85rem;
   margin-bottom: 0.7rem;
-}.ws-dash__list {
+}
+.ws-dash__list {
   margin-top: 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
   list-style: none;
 }
 .ws-dash__row {
@@ -255,5 +256,29 @@ export default {
   margin-top: 0.8rem;
   font-size: 0.8rem;
   opacity: 0.65;
+}
+@media (max-width: 36rem) {
+  .ws-dash__main {
+    padding: 4rem 1.1rem 3rem;
+  }
+  .ws-dash__heading {
+    align-items: flex-start;
+  }
+  .ws-dash__title {
+    font-size: 2rem;
+  }
+  .ws-dash__stats {
+    margin-top: 1.4rem;
+  }
+  .ws-dash__invitation {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .ws-dash__invitation-actions {
+    width: 100%;
+  }
+  .ws-dash__list {
+    margin-top: 1.5rem;
+  }
 }
 </style>

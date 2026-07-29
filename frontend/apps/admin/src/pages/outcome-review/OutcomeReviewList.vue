@@ -10,12 +10,12 @@
 
       <template v-else>
         <BaseEmpty v-if="!shown.length" :text="$t('admin.outcomeReview.empty')" icon="alert" />
-        <BaseGrid v-else min="16rem" gap="1.2rem">
+        <BaseGrid v-else min="16rem" gap="0.8rem">
           <BaseCard
             v-for="o in shown"
             :key="o.id"
             pad="none"
-            radius="4px"
+            radius="8px"
             interactive
             @click.native="open(o)"
           >
@@ -97,7 +97,7 @@ export default {
 
 <style scoped>
 .orl__main {
-  max-width: 56rem;
+  max-width: 64rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
 }
@@ -108,10 +108,10 @@ export default {
 }
 .orl__tabs {
   margin-top: 1.4rem;
-  margin-bottom: 1.6rem;
+  margin-bottom: 1.3rem;
 }
 .orl__cover {
-  height: 9rem;
+  height: 7.5rem;
   background-color: var(--border);
   background-size: cover;
   background-position: center;
@@ -134,5 +134,10 @@ export default {
   font-size: 0.8rem;
   opacity: 0.6;
   margin-top: 0.4rem;
+}
+@media (max-width: 36rem) {
+  .orl__main {
+    padding: 2rem 1rem 3rem;
+  }
 }
 </style>

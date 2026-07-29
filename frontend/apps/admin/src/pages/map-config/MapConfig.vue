@@ -16,7 +16,7 @@
       <BaseEmpty v-if="!projects.length" :text="$t('admin.mapConfig.empty')" icon="alert" />
       <ul v-else class="mc__list">
         <li v-for="p in projects" :key="p.id">
-          <BaseCard pad="md" radius="4px">
+          <BaseCard pad="md" radius="8px">
             <div class="mc__row">
               <div class="mc__id">
                 <span class="mc__name">{{ p.name }}</span>
@@ -113,7 +113,7 @@ export default {
 
 <style scoped>
 .mc__main {
-  max-width: 52rem;
+  max-width: 64rem;
   margin: 0 auto;
   padding: 2.4rem 2rem 4rem;
 }
@@ -170,5 +170,13 @@ export default {
 }
 .mc__actions {
   margin-top: 1.8rem;
+}
+@media (max-width: 36rem) {
+  .mc__main {
+    padding: 2rem 1rem 3rem;
+  }
+  .mc__id {
+    flex-basis: 100%;
+  }
 }
 </style>

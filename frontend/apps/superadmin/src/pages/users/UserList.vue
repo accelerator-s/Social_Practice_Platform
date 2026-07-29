@@ -176,7 +176,8 @@ export default {
 .usr__title { font-weight: 700; font-size: 2.2rem; margin-top: 0.6rem; }
 .usr__note { margin: 0.6rem 0 1.4rem; font-size: 0.85rem; opacity: 0.65; line-height: 1.6; }
 .usr__filters { display: grid; grid-template-columns: minmax(12rem, 1fr) 10rem 10rem auto; gap: 0.6rem; margin-bottom: 1.2rem; }
-.usr__filters input, .usr__filters select, .usr__reason { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; }
+.usr__filters input, .usr__filters select, .usr__reason { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; transition: border-color 0.18s, box-shadow 0.18s; }
+.usr__filters input:focus, .usr__filters select:focus, .usr__reason:focus { outline: none; border-color: var(--pencil); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent); }
 .usr__link { font: inherit; padding: 0; border: none; background: transparent; color: var(--ink); cursor: pointer; }
 .usr__link:hover { color: var(--pencil); }
 .usr__pager { display: flex; justify-content: center; align-items: center; gap: 0.8rem; margin-top: 1.3rem; font-size: 0.82rem; }

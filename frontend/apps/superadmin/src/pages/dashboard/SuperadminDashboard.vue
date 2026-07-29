@@ -9,7 +9,7 @@
     <p v-else-if="loadFailed" class="ovw__note">{{ $t("superadmin.common.loadFailed") }}</p>
 
     <BaseGrid v-else class="ovw__stats" min="11rem" gap="1rem">
-      <BaseCard v-for="m in metrics" :key="m.label" pad="md" radius="4px">
+      <BaseCard v-for="m in metrics" :key="m.label" pad="md" radius="8px">
         <p class="ovw__num">{{ m.value }}</p>
         <p class="ovw__label">{{ m.label }}</p>
       </BaseCard>

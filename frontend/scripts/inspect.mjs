@@ -382,15 +382,20 @@ function diagnose() {
   };
 }
 
-// 两种视口：桌面 + 手机。
+// 三种视口：桌面、平板、手机。
 const DEVICES = [
-  { name: "desktop", viewport: { width: 1366, height: 900 }, mobile: false },
-  { name: "mobile", viewport: { width: 390, height: 844 }, mobile: true, dpr: 3 },
+  { name: "desktop", viewport: { width: 1440, height: 900 }, mobile: false },
+  { name: "tablet", viewport: { width: 768, height: 1024 }, mobile: true, dpr: 2 },
+  { name: "mobile", viewport: { width: 360, height: 800 }, mobile: true, dpr: 3 },
 ];
 
 const report = [];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(
+  process.env.INSPECT_BROWSER_EXECUTABLE
+    ? { executablePath: process.env.INSPECT_BROWSER_EXECUTABLE }
+    : {}
+);
 for (const device of DEVICES) {
   for (const theme of THEMES) {
     const ctx = await browser.newContext({
@@ -477,4 +482,4 @@ for (const e of report) {
   }
 }
 console.log("\n截图与完整 report.json 位于:", OUT);
-console.log("总页面数(2视口x2主题):", report.length);
+console.log(`总页面数(${DEVICES.length}视口x${THEMES.length}主题):`, report.length);

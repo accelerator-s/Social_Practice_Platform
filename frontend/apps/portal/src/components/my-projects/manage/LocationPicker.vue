@@ -7,13 +7,24 @@
     </div>
 
     <template v-else>
-      <input
-        :id="inputId"
-        v-model="keyword"
-        class="picker__search"
-        type="text"
-        :placeholder="$t('portal.myProjectEdit.searchPlaceholder')"
-      />
+      <div class="picker__search-row">
+        <input
+          :id="inputId"
+          v-model="keyword"
+          class="picker__search"
+          type="text"
+          :placeholder="$t('portal.myProjectEdit.searchPlaceholder')"
+          @keydown.enter.prevent="searchKeyword"
+        />
+        <button
+          type="button"
+          class="picker__search-button"
+          :disabled="searching"
+          @click="searchKeyword"
+        >
+          {{ searching ? $t("portal.myProjectEdit.searching") : $t("portal.myProjectEdit.search") }}
+        </button>
+      </div>
       <div :id="mapId" ref="map" class="picker__map"></div>
       <p v-if="error" class="picker__err">{{ error }}</p>
       <p class="picker__hint">
@@ -38,6 +49,9 @@ export default {
     return {
       keyword: "",
       error: "",
+      searching: false,
+      autoComplete: null,
+      placeSearch: null,
       current: this.centroid && this.centroid.length === 2
         ? { lng: this.centroid[0], lat: this.centroid[1], province: this.province }
         : null,
@@ -66,10 +80,18 @@ export default {
     if (this.hasKey) this.initMap();
   },
   beforeDestroy() {
+    if (this.autoComplete && typeof this.autoComplete.destroy === "function") {
+      this.autoComplete.destroy();
+    }
+    if (this.placeSearch && typeof this.placeSearch.clear === "function") {
+      this.placeSearch.clear();
+    }
     if (this.map) {
       this.map.destroy();
       this.map = null;
     }
+    this.autoComplete = null;
+    this.placeSearch = null;
   },
   methods: {
     async initMap() {
@@ -96,17 +118,44 @@ export default {
       }
     },
     setupSearch(AMap) {
-      const auto = new AMap.AutoComplete({ input: this.inputId });
+      this.autoComplete = new AMap.AutoComplete({ input: this.inputId });
       this.placeSearch = new AMap.PlaceSearch({ map: null });
-      auto.on("select", (e) => {
-        const poi = e.poi || {};
-        if (poi.location) {
-          this.locate(poi.location.lng, poi.location.lat);
-        } else if (poi.name) {
-          this.placeSearch.search(poi.name, (status, result) => {
-            const first = status === "complete" && result.poiList && result.poiList.pois[0];
-            if (first && first.location) this.locate(first.location.lng, first.location.lat);
-          });
+      this.autoComplete.on("select", (e) => {
+        this.selectPlace(e.poi || {});
+      });
+    },
+    selectPlace(poi) {
+      if (!poi || !this.placeSearch) return;
+      this.error = "";
+      if (poi.name) this.keyword = poi.name;
+      if (poi.location) {
+        this.locate(poi.location.lng, poi.location.lat);
+        return;
+      }
+      if (poi.name) this.searchPlace(poi.name);
+    },
+    searchKeyword() {
+      const keyword = this.keyword.trim();
+      if (!keyword || !this.placeSearch || this.searching) return;
+      this.searchPlace(keyword);
+    },
+    searchPlace(keyword) {
+      this.error = "";
+      this.searching = true;
+      this.placeSearch.search(keyword, (status, result) => {
+        this.searching = false;
+        if (result && result.info && result.info !== "OK") {
+          this.error = this.$t("portal.myProjectEdit.searchServiceFailed");
+          return;
+        }
+        const pois = result && result.poiList && result.poiList.pois;
+        const first = status === "complete" && Array.isArray(pois)
+          ? pois.find((poi) => poi && poi.location)
+          : null;
+        if (first) {
+          this.selectPlace(first);
+        } else {
+          this.error = this.$t("portal.myProjectEdit.noSearchResult");
         }
       });
     },
@@ -141,20 +190,46 @@ export default {
 </script>
 
 <style scoped>
+.picker__search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
 .picker__search {
   font-family: inherit;
   font-size: 16px;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-  margin-bottom: 0.6rem;
 }
 .picker__search:focus {
   outline: none;
   border-color: var(--pencil);
+}
+.picker__search-button {
+  flex: 0 0 auto;
+  min-width: 4.4rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--pencil);
+  border-radius: var(--radius-sm);
+  background: var(--pencil);
+  color: var(--on-accent);
+  font: inherit;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.picker__search-button:hover:not(:disabled) {
+  opacity: 0.86;
+  transform: translateY(-1px);
+}
+.picker__search-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 .picker__map {
   width: 100%;
@@ -182,5 +257,13 @@ export default {
   margin-top: 0.5rem;
   font-size: 0.82rem;
   color: var(--danger);
+}
+@media (max-width: 30rem) {
+  .picker__search-row {
+    flex-direction: column;
+  }
+  .picker__search-button {
+    width: 100%;
+  }
 }
 </style>
