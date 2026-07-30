@@ -9,6 +9,7 @@ import com.sjtu.support.security.AuthenticatedUser;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,8 +29,10 @@ public class ActivityCatalogController {
     }
 
     @GetMapping
-    public List<ActivityResponse> list() {
-        return catalog.listAll();
+    public List<ActivityResponse> list(
+        @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return catalog.listAll(currentUser.id());
     }
 
     @PostMapping("/{id}/register")
@@ -39,5 +42,13 @@ public class ActivityCatalogController {
         @RequestBody RegistrationRequest request
     ) {
         return registrationService.register(currentUser, id, request);
+    }
+
+    @DeleteMapping("/{id}/registration")
+    public OkResponse cancelRegistration(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long id
+    ) {
+        return registrationService.cancel(currentUser, id);
     }
 }

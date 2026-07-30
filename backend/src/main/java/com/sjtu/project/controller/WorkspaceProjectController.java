@@ -5,8 +5,11 @@ import com.sjtu.project.dto.WorkspaceProjectResponse;
 import com.sjtu.project.dto.WorkspaceProjectStatsResponse;
 import com.sjtu.project.service.WorkspaceProjectService;
 import com.sjtu.support.security.AuthenticatedUser;
+import com.sjtu.support.security.RateLimitService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,16 +17,23 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/workspace/projects")
 public class WorkspaceProjectController {
 
     private final WorkspaceProjectService workspace;
+    private final RateLimitService rateLimits;
 
-    public WorkspaceProjectController(WorkspaceProjectService workspace) {
+    public WorkspaceProjectController(
+        WorkspaceProjectService workspace,
+        RateLimitService rateLimits
+    ) {
         this.workspace = workspace;
+        this.rateLimits = rateLimits;
     }
 
     @GetMapping
@@ -44,7 +54,7 @@ public class WorkspaceProjectController {
         return workspace.getMine(currentUser, id);
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public WorkspaceProjectResponse create(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @Valid @RequestBody ProjectSaveRequest request
@@ -52,13 +62,36 @@ public class WorkspaceProjectController {
         return workspace.create(currentUser, request);
     }
 
-    @PutMapping("/{id}")
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public WorkspaceProjectResponse createWithCover(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @Valid @RequestPart("project") ProjectSaveRequest request,
+        @RequestPart("cover") MultipartFile cover,
+        HttpServletRequest servletRequest
+    ) {
+        rateLimits.checkProjectCoverUploadAllowed(servletRequest.getRemoteAddr(), currentUser.id());
+        return workspace.create(currentUser, request, cover);
+    }
+
+    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public WorkspaceProjectResponse update(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @PathVariable Long id,
         @Valid @RequestBody ProjectSaveRequest request
     ) {
         return workspace.update(currentUser, id, request);
+    }
+
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public WorkspaceProjectResponse updateWithCover(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long id,
+        @Valid @RequestPart("project") ProjectSaveRequest request,
+        @RequestPart("cover") MultipartFile cover,
+        HttpServletRequest servletRequest
+    ) {
+        rateLimits.checkProjectCoverUploadAllowed(servletRequest.getRemoteAddr(), currentUser.id());
+        return workspace.update(currentUser, id, request, cover);
     }
 
     @PostMapping("/{id}/submit")

@@ -6,6 +6,7 @@
         <h1 class="ws-dash__title">{{ $t("portal.myProjects.title") }}</h1>
         <BaseButton size="sm" @click="openCreate">+ {{ $t("portal.myProjects.create") }}</BaseButton>
       </div>
+      <p v-if="actionError" class="ws-dash__error">{{ actionError }}</p>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
@@ -19,7 +20,6 @@
 
         <section v-if="invitations.length" class="ws-dash__invitations">
           <h2 class="ws-dash__section-title">{{ $t("portal.myProjects.invitations") }}</h2>
-          <p v-if="actionError" class="ws-dash__error">{{ actionError }}</p>
           <ul class="ws-dash__invitation-list">
             <li v-for="invitation in invitations" :key="invitation.id" class="ws-dash__invitation">
               <div>
@@ -52,7 +52,20 @@
               <p class="ws-dash__summary">{{ p.summary }}</p>
               <div class="ws-dash__meta">
                 <span>{{ $t("portal.myProjects.members", { n: p.members.length }) }}</span>
-                <span v-if="p.applications.length">{{ $t("portal.myProjects.pendingApplications", { n: p.applications.length }) }}</span>
+                <span v-if="pendingActivityApplications(p)">
+                  {{
+                    $t("portal.myProjects.pendingActivityApplications", {
+                      n: pendingActivityApplications(p),
+                    })
+                  }}
+                </span>
+                <span v-if="p.pendingMembershipApplications">
+                  {{
+                    $t("portal.myProjects.pendingMembershipApplications", {
+                      n: p.pendingMembershipApplications,
+                    })
+                  }}
+                </span>
                 <span>{{ $t("portal.myProjects.outcomes", { n: p.outcomes.length }) }}</span>
               </div>
             </BaseCard>
@@ -99,7 +112,11 @@ export default {
       return [
         { label: this.$t("portal.myProjects.statJoined"), value: this.stats.projectCount },
         { label: this.$t("portal.myProjects.statOngoing"), value: this.stats.ongoingCount },
-        { label: this.$t("portal.myProjects.statPending"), value: this.stats.pendingApplications },
+        { label: this.$t("portal.myProjects.statPendingActivity"), value: this.stats.pendingApplications },
+        {
+          label: this.$t("portal.myProjects.statPendingMembership"),
+          value: this.stats.pendingMembershipApplications || 0,
+        },
         { label: this.$t("portal.myProjects.statPendingOutcomes"), value: this.stats.pendingOutcomes },
       ];
     },
@@ -108,6 +125,9 @@ export default {
     this.load();
   },
   methods: {
+    pendingActivityApplications(project) {
+      return project.applications.filter((application) => application.status === "pending").length;
+    },
     async load() {
       this.loading = true;
       [this.projects, this.stats, this.invitations] = await Promise.all([
@@ -133,11 +153,23 @@ export default {
         this.actionError = this.$t("portal.myProjects.actionFailed");
       }
     },
+    async navigate(location) {
+      this.actionError = "";
+      try {
+        await this.$router.push(this.$loc(location));
+      } catch (e) {
+        if (e && e.name === "NavigationDuplicated") return;
+        this.actionError = this.$t("portal.myProjects.navigationFailed");
+      }
+    },
     open(p) {
-      this.$router.push(this.$loc({ name: this.$routes.workspace.projects.detail, params: { projectId: p.id } }));
+      return this.navigate({
+        name: this.$routes.workspace.projects.detail,
+        params: { projectId: p.id },
+      });
     },
     openCreate() {
-      this.$router.push(this.$loc({ name: this.$routes.workspace.projects.create }));
+      return this.navigate({ name: this.$routes.workspace.projects.create });
     },
   },
 };
@@ -220,7 +252,7 @@ export default {
 .ws-dash__error {
   color: var(--danger);
   font-size: 0.85rem;
-  margin-bottom: 0.7rem;
+  margin-top: 0.7rem;
 }
 .ws-dash__list {
   margin-top: 2rem;

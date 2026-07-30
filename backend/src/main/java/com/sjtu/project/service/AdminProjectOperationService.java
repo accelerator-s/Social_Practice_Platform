@@ -1,5 +1,8 @@
 package com.sjtu.project.service;
 
+import com.sjtu.notification.domain.NotificationType;
+import com.sjtu.notification.service.NotificationService;
+import com.sjtu.notification.service.NotificationTemplates;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectListingStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
@@ -8,6 +11,7 @@ import com.sjtu.project.dto.ManagedProjectResponse;
 import com.sjtu.project.dto.MapConfigRequest;
 import com.sjtu.project.dto.ProjectDisplayConfig;
 import com.sjtu.project.dto.PublishedProjectResponse;
+import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.superadmin.service.AuditLogService;
 import com.sjtu.support.exception.BusinessException;
@@ -16,8 +20,11 @@ import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import com.sjtu.user.domain.User;
 import com.sjtu.user.repository.UserRepository;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,26 +36,32 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminProjectOperationService {
 
     private final ProjectRepository projects;
+    private final ProjectMembershipRepository memberships;
     private final UserRepository users;
     private final ProjectImages images;
     private final ProjectJson json;
     private final PermissionService permissions;
     private final AuditLogService audit;
+    private final NotificationService notifications;
 
     public AdminProjectOperationService(
         ProjectRepository projects,
+        ProjectMembershipRepository memberships,
         UserRepository users,
         ProjectImages images,
         ProjectJson json,
         PermissionService permissions,
-        AuditLogService audit
+        AuditLogService audit,
+        NotificationService notifications
     ) {
         this.projects = projects;
+        this.memberships = memberships;
         this.users = users;
         this.images = images;
         this.json = json;
         this.permissions = permissions;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -70,9 +83,13 @@ public class AdminProjectOperationService {
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_MANAGE);
         ProjectListingStatus status = ProjectListingStatus.fromApiValue(request.status());
-        Project project = loadPublished(id);
+        Project project = loadPublishedForUpdate(id);
+        if (project.getListingStatus() == status) {
+            return ManagedProjectResponse.from(project, ownerName(project.getOwnerId()));
+        }
         project.setListingStatus(status);
         Project saved = projects.save(project);
+        notifyParticipants(saved, status);
         audit.record(
             currentUser.id(),
             currentUser.user().getName(),
@@ -130,6 +147,39 @@ public class AdminProjectOperationService {
             throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_PUBLISHED", "项目尚未发布");
         }
         return project;
+    }
+
+    private Project loadPublishedForUpdate(Long id) {
+        Project project = projects.findByIdForUpdate(id)
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "项目不存在"));
+        if (project.getReviewStatus() != ProjectReviewStatus.APPROVED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "PROJECT_NOT_PUBLISHED", "项目尚未发布");
+        }
+        return project;
+    }
+
+    private void notifyParticipants(Project project, ProjectListingStatus status) {
+        Set<Long> recipientIds = new LinkedHashSet<>();
+        recipientIds.add(project.getOwnerId());
+        memberships.findByProjectIdAndStatusInOrderByCreatedAtAsc(
+                project.getId(), ProjectAccessService.PARTICIPATING)
+            .forEach(membership -> recipientIds.add(membership.getUserId()));
+
+        String template = status == ProjectListingStatus.ONLINE
+            ? NotificationTemplates.PROJECT_LISTING_ONLINE
+            : NotificationTemplates.PROJECT_LISTING_OFFLINE;
+        String eventId = UUID.randomUUID().toString();
+        for (Long recipientId : recipientIds) {
+            notifications.create(
+                recipientId,
+                NotificationType.PROJECT,
+                template,
+                Map.of("projectName", project.getName()),
+                "project",
+                project.getId(),
+                "project-listing:" + eventId + ":" + recipientId
+            );
+        }
     }
 
     private PublishedProjectResponse toPublished(Project project, String ownerName) {

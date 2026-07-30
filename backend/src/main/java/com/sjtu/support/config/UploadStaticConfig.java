@@ -7,7 +7,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * 把上传目录以只读静态资源暴露在 /uploads/** 下。
- * 目录里只会有服务端重编码生成的 PNG，不存在用户原始文件。
+ * 目录里只会有服务端重编码生成的安全图片，不存在用户原始文件。
  */
 @Configuration
 public class UploadStaticConfig implements WebMvcConfigurer {

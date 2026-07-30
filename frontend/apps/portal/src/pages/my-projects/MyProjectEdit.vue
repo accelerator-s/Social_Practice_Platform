@@ -138,6 +138,7 @@ function emptyForm() {
     category: 0,
     school: "",
     cover: "",
+    coverFile: null,
     centroid: null,
     province: "",
     adcode: null,
@@ -239,6 +240,7 @@ export default {
             category: p.category == null ? 0 : p.category,
             school: p.school || "",
             cover: p.cover || "",
+            coverFile: null,
             centroid: p.centroid || null,
             province: p.province || "",
             adcode: p.adcode == null ? null : p.adcode,
@@ -318,6 +320,11 @@ export default {
     },
     async saveSnapshot() {
       this.project = await saveMyProject({ id: this.project.id, ...this.form });
+      this.form = {
+        ...this.form,
+        cover: this.project.cover || "",
+        coverFile: null,
+      };
       return this.project;
     },
     async onSaveStep() {

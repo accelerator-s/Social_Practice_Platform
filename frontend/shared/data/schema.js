@@ -49,6 +49,7 @@
  * @property {string} place
  * @property {number} capacity
  * @property {number} enrolled
+ * @property {"pending"|"approved"|null} registrationStatus 当前用户的有效报名状态
  * @property {string} [image]             活动预览图（地图 hover 优先使用）
  * @property {string} [imageUrl]          活动预览图别名
  * @property {string} [cover]             活动封面图别名
@@ -141,6 +142,7 @@ export function createActivity(raw = {}) {
     place: raw.place || "",
     capacity: typeof raw.capacity === "number" ? raw.capacity : 0,
     enrolled: typeof raw.enrolled === "number" ? raw.enrolled : 0,
+    registrationStatus: raw.registrationStatus || null,
     image: raw.image || "",
     imageUrl: raw.imageUrl || "",
     cover: raw.cover || "",

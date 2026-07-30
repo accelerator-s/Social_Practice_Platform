@@ -93,6 +93,7 @@ export default {
         this.status = "ok";
         this.form = this.initForm();
         this.errors = {};
+        this.$emit("registered");
       } catch (e) {
         // 后端的报错（已报名、名额已满等）是可读中文，直接透出。
         this.status = "err";

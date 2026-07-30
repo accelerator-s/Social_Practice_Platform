@@ -58,12 +58,9 @@
           <ActivitiesPanel
             v-else-if="tab === 'activities'"
             :project-id="project.id"
-            :can-manage="canManage"
-          />
-          <RecruitmentPanel
-            v-else-if="tab === 'recruitment'"
             :applications="project.applications"
             :can-manage="canManage"
+            :listing-status="project.listingStatus"
             @decide="onDecide"
           />
           <MembersPanel
@@ -73,8 +70,15 @@
             :can-manage="canManage"
             :membership-enabled="project.reviewStatus === 'approved'"
             :recruitment-enabled="project.memberRecruitmentEnabled"
+            :listing-status="project.listingStatus"
+            :recruitment-saving="recruitmentSaving"
+            :recruitment-error="recruitmentError"
+            :member-limit="project.memberLimit"
+            :member-limit-saving="memberLimitSaving"
+            :member-limit-error="memberLimitError"
             :member-role="project.memberRole"
             @set-recruitment="onSetRecruitment"
+            @set-member-limit="onSetMemberLimit"
             @invite="onInvite"
             @decide-application="onMembershipDecision"
             @decide-leave="onLeaveDecision"
@@ -102,6 +106,7 @@ import {
   submitOutcome,
   resubmitOutcome,
   setProjectRecruitment,
+  setProjectMemberLimit,
   inviteProjectMember,
   fetchMembershipApplications,
   decideMembershipApplication,
@@ -118,14 +123,12 @@ import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
 import DeclarationStatusCard from "../../components/my-projects/declare/DeclarationStatusCard.vue";
 import SchedulePanel from "../../components/my-projects/manage/SchedulePanel.vue";
 import ActivitiesPanel from "../../components/my-projects/manage/ActivitiesPanel.vue";
-import RecruitmentPanel from "../../components/my-projects/manage/RecruitmentPanel.vue";
 import MembersPanel from "../../components/my-projects/manage/MembersPanel.vue";
 import OutcomesPanel from "../../components/my-projects/manage/OutcomesPanel.vue";
 
 const TABS = [
   { labelKey: "portal.myProjectManage.tabSchedule", value: "schedule" },
   { labelKey: "portal.myProjectManage.tabActivities", value: "activities" },
-  { labelKey: "portal.myProjectManage.tabRecruitment", value: "recruitment" },
   { labelKey: "portal.myProjectManage.tabMembers", value: "members" },
   { labelKey: "portal.myProjectManage.tabOutcomes", value: "outcomes" },
 ];
@@ -142,7 +145,6 @@ export default {
     DeclarationStatusCard,
     SchedulePanel,
     ActivitiesPanel,
-    RecruitmentPanel,
     MembersPanel,
     OutcomesPanel,
   },
@@ -153,6 +155,10 @@ export default {
       loading: true,
       tab: "schedule",
       actionError: "",
+      recruitmentSaving: false,
+      recruitmentError: "",
+      memberLimitSaving: false,
+      memberLimitError: "",
       declareError: "",
       loadError: "",
     };
@@ -184,6 +190,10 @@ export default {
     async load() {
       this.loading = true;
       this.loadError = "";
+      this.actionError = "";
+      this.recruitmentError = "";
+      this.memberLimitError = "";
+      this.declareError = "";
       try {
         this.project = await fetchMyProject(this.$route.params.projectId);
         this.membershipApplications =
@@ -198,10 +208,19 @@ export default {
         this.loading = false;
       }
     },
-    goEditDeclaration() {
-      this.$router.push(
-        this.$loc({ name: this.$routes.workspace.projects.edit, params: { projectId: this.project.id } })
-      );
+    async goEditDeclaration() {
+      this.declareError = "";
+      try {
+        await this.$router.push(
+          this.$loc({
+            name: this.$routes.workspace.projects.edit,
+            params: { projectId: this.project.id },
+          })
+        );
+      } catch (e) {
+        if (e && e.name === "NavigationDuplicated") return;
+        this.declareError = this.$t("portal.myProjectManage.editFailed");
+      }
     },
     async onSubmitForReview() {
       this.declareError = "";
@@ -223,10 +242,30 @@ export default {
       }
     },
     async onSetRecruitment(enabled) {
-      await this.runMemberAction(async () => {
+      if (this.recruitmentSaving) return;
+      this.recruitmentSaving = true;
+      this.recruitmentError = "";
+      try {
         await setProjectRecruitment(this.project.id, enabled);
         this.project.memberRecruitmentEnabled = enabled;
-      });
+      } catch (e) {
+        this.recruitmentError = e.message || this.$t("portal.myProjectManage.actionFailed");
+      } finally {
+        this.recruitmentSaving = false;
+      }
+    },
+    async onSetMemberLimit(memberLimit) {
+      if (this.memberLimitSaving) return;
+      this.memberLimitSaving = true;
+      this.memberLimitError = "";
+      try {
+        await setProjectMemberLimit(this.project.id, memberLimit);
+        await this.load();
+      } catch (e) {
+        this.memberLimitError = e.message || this.$t("portal.myProjectManage.actionFailed");
+      } finally {
+        this.memberLimitSaving = false;
+      }
     },
     async onInvite(email) {
       await this.runMemberAction(async () => {

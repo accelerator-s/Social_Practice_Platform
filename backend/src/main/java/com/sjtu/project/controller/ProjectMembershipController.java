@@ -2,6 +2,8 @@ package com.sjtu.project.controller;
 
 import com.sjtu.auth.dto.OkResponse;
 import com.sjtu.project.dto.MemberInvitationRequest;
+import com.sjtu.project.dto.MemberLimitRequest;
+import com.sjtu.project.dto.CurrentProjectMembershipResponse;
 import com.sjtu.project.dto.MembershipApplicationRequest;
 import com.sjtu.project.dto.MembershipDecisionRequest;
 import com.sjtu.project.dto.ProjectMembershipResponse;
@@ -39,6 +41,14 @@ public class ProjectMembershipController {
         return memberships.apply(currentUser, projectId, request);
     }
 
+    @GetMapping("/locations/{projectId}/membership")
+    public CurrentProjectMembershipResponse current(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long projectId
+    ) {
+        return memberships.current(currentUser, projectId);
+    }
+
     @GetMapping("/workspace/project-invitations")
     public List<ProjectMembershipResponse> invitations(
         @AuthenticationPrincipal AuthenticatedUser currentUser
@@ -69,6 +79,15 @@ public class ProjectMembershipController {
         @Valid @RequestBody RecruitmentSettingsRequest request
     ) {
         return memberships.setRecruitment(currentUser, projectId, request);
+    }
+
+    @PutMapping("/workspace/projects/{projectId}/member-limit")
+    public OkResponse setMemberLimit(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long projectId,
+        @Valid @RequestBody MemberLimitRequest request
+    ) {
+        return memberships.setMemberLimit(currentUser, projectId, request);
     }
 
     @PostMapping("/workspace/projects/{projectId}/member-invitations")

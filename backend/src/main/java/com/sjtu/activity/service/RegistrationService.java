@@ -16,6 +16,7 @@ import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -85,7 +86,10 @@ public class RegistrationService {
             );
         }
 
-        Optional<Registration> existing = registrations.findByActivityIdAndUserId(activityId, currentUser.id());
+        Optional<Registration> existing = registrations.findByActivityIdAndUserIdForUpdate(
+            activityId,
+            currentUser.id()
+        );
         if (existing.filter(registration -> registration.getStatus() == RegistrationStatus.PENDING
             || registration.getStatus() == RegistrationStatus.APPROVED).isPresent()) {
             throw alreadyRegistered();
@@ -112,6 +116,45 @@ public class RegistrationService {
         } catch (DataIntegrityViolationException e) {
             throw alreadyRegistered();
         }
+        return OkResponse.success();
+    }
+
+    @Transactional
+    public OkResponse cancel(AuthenticatedUser currentUser, Long activityId) {
+        permissions.requirePermission(currentUser, PermissionKeys.REGISTRATION_CANCEL_SELF);
+        Registration registration = registrations.findByActivityIdAndUserIdForUpdate(
+                activityId,
+                currentUser.id()
+            )
+            .orElseThrow(() -> new BusinessException(
+                HttpStatus.NOT_FOUND,
+                "REGISTRATION_NOT_FOUND",
+                "未找到你的活动报名记录"
+            ));
+        if (registration.getStatus() != RegistrationStatus.PENDING
+            && registration.getStatus() != RegistrationStatus.APPROVED) {
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "REGISTRATION_NOT_ACTIVE",
+                "该活动报名已不在参与状态"
+            );
+        }
+        Activity activity = activities.findById(activityId).orElseThrow(RegistrationService::activityNotFound);
+        LocalDate effectiveEnd = activity.getEndDate() == null
+            ? activity.getStartDate()
+            : activity.getEndDate();
+        if (LocalDate.now(BUSINESS_ZONE).isAfter(effectiveEnd)) {
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "ACTIVITY_ENDED",
+                "活动已结束，不能退出"
+            );
+        }
+
+        registration.setStatus(RegistrationStatus.CANCELLED);
+        registration.setDecidedAt(Instant.now());
+        registration.setDecidedBy(currentUser.id());
+        registrations.save(registration);
         return OkResponse.success();
     }
 

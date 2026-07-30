@@ -7,6 +7,8 @@ public final class NotificationTemplates {
 
     public static final String PROJECT_REVIEW_APPROVED = "project.review.approved";
     public static final String PROJECT_REVIEW_REJECTED = "project.review.rejected";
+    public static final String PROJECT_LISTING_ONLINE = "project.listing.online";
+    public static final String PROJECT_LISTING_OFFLINE = "project.listing.offline";
     public static final String MEMBERSHIP_INVITED = "membership.invited";
     public static final String MEMBERSHIP_INVITATION_ACCEPTED = "membership.invitation.accepted";
     public static final String MEMBERSHIP_INVITATION_DECLINED = "membership.invitation.declined";

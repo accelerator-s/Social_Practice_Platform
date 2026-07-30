@@ -1,6 +1,7 @@
 package com.sjtu.activity.service;
 
 import com.sjtu.activity.domain.Activity;
+import com.sjtu.activity.domain.Registration;
 import com.sjtu.activity.domain.RegistrationStatus;
 import com.sjtu.activity.dto.ActivityResponse;
 import com.sjtu.activity.dto.PublicMapActivityResponse;
@@ -41,16 +42,22 @@ public class ActivityCatalogService {
     }
 
     @Transactional(readOnly = true)
-    public List<ActivityResponse> listAll() {
+    public List<ActivityResponse> listAll(Long userId) {
         List<Long> projectIds = publishedProjectIds();
         if (projectIds.isEmpty()) return List.of();
-        return toResponses(activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(projectIds));
+        return toResponses(
+            activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(projectIds),
+            userId
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<ActivityResponse> listForProject(Long projectId) {
+    public List<ActivityResponse> listForProject(Long projectId, Long userId) {
         requirePublished(projectId);
-        return toResponses(activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId));
+        return toResponses(
+            activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId),
+            userId
+        );
     }
 
     @Transactional(readOnly = true)
@@ -64,10 +71,30 @@ public class ActivityCatalogService {
     }
 
     List<ActivityResponse> toResponses(List<Activity> list) {
+        return toResponses(list, null);
+    }
+
+    List<ActivityResponse> toResponses(List<Activity> list, Long userId) {
         Map<Long, Long> enrolled = enrolledOf(list);
+        Map<Long, String> registrationStatuses = registrationStatusesOf(list, userId);
         return list.stream()
-            .map(a -> ActivityResponse.from(a, enrolled.getOrDefault(a.getId(), 0L)))
+            .map(a -> ActivityResponse.from(
+                a,
+                enrolled.getOrDefault(a.getId(), 0L),
+                registrationStatuses.get(a.getId())
+            ))
             .toList();
+    }
+
+    private Map<Long, String> registrationStatusesOf(List<Activity> list, Long userId) {
+        if (list.isEmpty() || userId == null) return Map.of();
+        List<Long> ids = list.stream().map(Activity::getId).toList();
+        Map<Long, String> statuses = new HashMap<>();
+        for (Registration registration
+            : registrations.findByUserIdAndActivityIdInAndStatusIn(userId, ids, OCCUPYING)) {
+            statuses.put(registration.getActivityId(), registration.getStatus().apiValue());
+        }
+        return statuses;
     }
 
     private Map<Long, Long> enrolledOf(List<Activity> list) {

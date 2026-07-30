@@ -58,7 +58,10 @@ public class WorkspaceActivityService {
     public List<ActivityResponse> list(AuthenticatedUser currentUser, Long projectId) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
         access.requireParticipant(projectId, currentUser.id());
-        return catalog.toResponses(activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId));
+        return catalog.toResponses(
+            activities.findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(projectId),
+            currentUser.id()
+        );
     }
 
     @Transactional
@@ -105,6 +108,16 @@ public class WorkspaceActivityService {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
         Project project = loadOwnedProject(currentUser, projectId);
         Activity activity = loadActivityForUpdate(projectId, activityId);
+        if (registrations.existsByActivityIdAndStatusIn(
+            activity.getId(),
+            ActivityCatalogService.OCCUPYING
+        )) {
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "ACTIVITY_HAS_ACTIVE_REGISTRATIONS",
+                "活动存在待审核或已通过的报名，不能删除"
+            );
+        }
         // 有历史报名时只从活动目录隐藏，保留报名记录供后续追溯。
         if (registrations.existsByActivityId(activity.getId())) {
             activity.setArchivedAt(Instant.now());
@@ -149,7 +162,8 @@ public class WorkspaceActivityService {
         registration.setDecidedAt(Instant.now());
         registration.setDecidedBy(currentUser.id());
         Registration saved = registrations.save(registration);
-        String activityTitle = activities.findById(saved.getActivityId()).map(Activity::getTitle).orElse("");
+        Activity savedActivity = activities.findById(saved.getActivityId()).orElseThrow();
+        String activityTitle = savedActivity.getTitle();
         notifications.create(
             saved.getUserId(),
             NotificationType.REGISTRATION,
@@ -159,7 +173,7 @@ public class WorkspaceActivityService {
             projectId,
             "registration-decision:" + saved.getId() + ":" + saved.getDecidedAt()
         );
-        return ApplicationResponse.from(saved);
+        return ApplicationResponse.from(saved, activityTitle);
     }
 
     private Project loadOwnedProject(AuthenticatedUser currentUser, Long projectId) {

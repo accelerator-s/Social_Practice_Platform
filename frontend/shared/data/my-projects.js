@@ -30,25 +30,34 @@ function declarationBody(payload = {}) {
     centroid: payload.centroid,
     category: payload.category ?? 0,
     school: payload.school,
-    cover: payload.cover,
     content: payload.content || [],
     outcomesPlan: payload.outcomesPlan || [],
     schedule: payload.schedule || [],
   };
 }
 
+function projectWrite(path, method, payload = {}) {
+  const project = declarationBody(payload);
+  if (!payload.coverFile) {
+    return http(path, { method, body: JSON.stringify(project) });
+  }
+
+  const form = new FormData();
+  form.append("project", new Blob([JSON.stringify(project)], { type: "application/json" }));
+  form.append("cover", payload.coverFile);
+  return http(path, { method, body: form });
+}
+
 export async function createProject(payload = {}) {
-  return http(apiPath("/workspace/projects"), {
-    method: "POST",
-    body: JSON.stringify(declarationBody(payload)),
-  });
+  return projectWrite(apiPath("/workspace/projects"), "POST", payload);
 }
 
 export async function saveMyProject(payload = {}) {
-  return http(apiPath(`/workspace/projects/${encodeURIComponent(payload.id)}`), {
-    method: "PUT",
-    body: JSON.stringify(declarationBody(payload)),
-  });
+  return projectWrite(
+    apiPath(`/workspace/projects/${encodeURIComponent(payload.id)}`),
+    "PUT",
+    payload
+  );
 }
 
 /** 草稿或被驳回的项目送审。 */
@@ -153,10 +162,21 @@ export async function applyProjectMembership(projectId, note = "") {
   });
 }
 
+export async function fetchCurrentProjectMembership(projectId) {
+  return http(apiPath(`/locations/${encodeURIComponent(projectId)}/membership`));
+}
+
 export async function setProjectRecruitment(projectId, enabled) {
   return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/recruitment`), {
     method: "PUT",
     body: JSON.stringify({ enabled }),
+  });
+}
+
+export async function setProjectMemberLimit(projectId, memberLimit) {
+  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/member-limit`), {
+    method: "PUT",
+    body: JSON.stringify({ memberLimit }),
   });
 }
 

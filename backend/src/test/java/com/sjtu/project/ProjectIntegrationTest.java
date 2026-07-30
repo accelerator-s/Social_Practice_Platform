@@ -14,26 +14,45 @@ import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
 import com.sjtu.user.domain.UserStatus;
 import com.sjtu.user.repository.UserRepository;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class ProjectIntegrationTest {
 
     private static final String PASSWORD = "123456";
+    private static final String COVER_PREFIX = "/uploads/project-covers/";
+
+    @TempDir
+    static Path uploadDir;
+
+    @DynamicPropertySource
+    static void uploadProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.upload.dir", () -> uploadDir.toString());
+    }
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -183,6 +202,96 @@ class ProjectIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(400);
         assertThat(json(response).get("error").asText()).isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
+    void projectCoverUploadReencodesAndReplacesImage() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        String student = loginCookie("student@sjtu.edu.cn");
+
+        HttpResponse<String> created = writeProjectMultipart(
+            "POST",
+            "/api/workspace/projects",
+            student,
+            projectPayload(),
+            pngBytes(2048, 1280),
+            "../../cover.png",
+            "image/png"
+        );
+        assertThat(created.statusCode()).isEqualTo(200);
+        JsonNode createdBody = json(created);
+        long id = createdBody.get("id").asLong();
+        String firstCover = createdBody.get("cover").asText();
+        assertThat(firstCover).startsWith(COVER_PREFIX).endsWith(".jpg");
+        assertThat(firstCover).doesNotContain("cover.png", "..", "\\");
+
+        HttpResponse<byte[]> served = getBytes(firstCover, null);
+        assertThat(served.statusCode()).isEqualTo(200);
+        assertThat(served.headers().firstValue(HttpHeaders.CONTENT_TYPE).orElse(""))
+            .contains("image/jpeg");
+        assertThat(served.headers().firstValue("X-Content-Type-Options").orElse(""))
+            .isEqualToIgnoringCase("nosniff");
+        BufferedImage stored = ImageIO.read(new ByteArrayInputStream(served.body()));
+        assertThat(stored).isNotNull();
+        assertThat(stored.getWidth()).isLessThanOrEqualTo(1600);
+        assertThat(stored.getHeight()).isLessThanOrEqualTo(1600);
+
+        Map<String, Object> jsonUpdate = new java.util.LinkedHashMap<>(projectPayload());
+        jsonUpdate.put("cover", "https://attacker.invalid/tracking.svg");
+        HttpResponse<String> ignoredUrl = put("/api/workspace/projects/" + id, student, jsonUpdate);
+        assertThat(ignoredUrl.statusCode()).isEqualTo(200);
+        assertThat(json(ignoredUrl).get("cover").asText()).isEqualTo(firstCover);
+
+        HttpResponse<String> replaced = writeProjectMultipart(
+            "PUT",
+            "/api/workspace/projects/" + id,
+            student,
+            projectPayload(),
+            pngBytes(320, 200),
+            "new.png",
+            "image/png"
+        );
+        assertThat(replaced.statusCode()).isEqualTo(200);
+        String secondCover = json(replaced).get("cover").asText();
+        assertThat(secondCover).isNotEqualTo(firstCover);
+        assertThat(Files.exists(coverFile(firstCover))).isFalse();
+        assertThat(Files.exists(coverFile(secondCover))).isTrue();
+    }
+
+    @Test
+    void projectCoverRejectsForgedImageAndForeignOwner() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("other@sjtu.edu.cn", "其他学生", Role.STUDENT);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String other = loginCookie("other@sjtu.edu.cn");
+
+        byte[] disguised = "not an image".getBytes(StandardCharsets.UTF_8);
+        HttpResponse<String> invalid = writeProjectMultipart(
+            "POST",
+            "/api/workspace/projects",
+            student,
+            projectPayload(),
+            disguised,
+            "cover.png",
+            "image/png"
+        );
+        assertThat(invalid.statusCode()).isEqualTo(400);
+        assertThat(json(invalid).get("error").asText()).isEqualTo("INVALID_PROJECT_COVER");
+        assertThat(projects.count()).isZero();
+
+        long id = createProject(student, projectPayload());
+        HttpResponse<String> foreign = writeProjectMultipart(
+            "PUT",
+            "/api/workspace/projects/" + id,
+            other,
+            projectPayload(),
+            pngBytes(32, 32),
+            "cover.png",
+            "image/png"
+        );
+        assertThat(foreign.statusCode()).isEqualTo(404);
+        assertThat(json(foreign).get("error").asText()).isEqualTo("PROJECT_NOT_FOUND");
+        assertThat(json(get("/api/workspace/projects/" + id, student)).get("cover").isNull()).isTrue();
     }
 
     @Test
@@ -339,7 +448,6 @@ class ProjectIntegrationTest {
         payload.put("city", "延安市");
         payload.put("cityAdcode", 610600);
         payload.put("school", "交通大学");
-        payload.put("cover", "/img/tower.svg");
         long id = createProject(student, payload);
 
         HttpResponse<String> saved = put("/api/workspace/projects/" + id, student, payload);
@@ -358,7 +466,7 @@ class ProjectIntegrationTest {
         assertThat(detail.get("cityAdcode").asInt()).isEqualTo(610600);
         assertThat(detail.get("centroid").get(0).asDouble()).isEqualTo(109.49);
         assertThat(detail.get("school").asText()).isEqualTo("交通大学");
-        assertThat(detail.get("cover").asText()).isEqualTo("/img/tower.svg");
+        assertThat(detail.get("cover").isNull()).isTrue();
         assertThat(detail.get("content")).hasSize(2);
         assertThat(detail.get("outcomesPlan")).hasSize(1);
         assertThat(detail.get("schedule")).hasSize(1);
@@ -408,14 +516,13 @@ class ProjectIntegrationTest {
         Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
         payload.put("city", "延安市");
         payload.put("school", "交通大学");
-        payload.put("cover", "/img/tower.svg");
         long id = createProject(student, payload);
         post("/api/workspace/projects/" + id + "/submit", student, null);
 
         JsonNode detail = json(get("/api/admin/projects/reviews/" + id, admin));
         assertThat(detail.get("city").asText()).isEqualTo("延安市");
         assertThat(detail.get("school").asText()).isEqualTo("交通大学");
-        assertThat(detail.get("cover").asText()).isEqualTo("/img/tower.svg");
+        assertThat(detail.get("cover").isNull()).isTrue();
         assertThat(detail.get("content")).hasSize(2);
         assertThat(detail.get("outcomesPlan")).hasSize(1);
         assertThat(detail.get("schedule")).hasSize(1);
@@ -433,6 +540,7 @@ class ProjectIntegrationTest {
         assertThat(stats.get("projectCount").asLong()).isEqualTo(2);
         assertThat(stats.get("ongoingCount").asLong()).isEqualTo(2);
         assertThat(stats.get("pendingApplications").asLong()).isEqualTo(0);
+        assertThat(stats.get("pendingMembershipApplications").asLong()).isEqualTo(0);
         assertThat(stats.get("pendingOutcomes").asLong()).isEqualTo(0);
     }
 
@@ -507,6 +615,53 @@ class ProjectIntegrationTest {
             .PUT(HttpRequest.BodyPublishers.ofString(writeJson(payload)));
         if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> writeProjectMultipart(
+        String method,
+        String path,
+        String cookie,
+        Object project,
+        byte[] fileBytes,
+        String filename,
+        String contentType
+    ) throws Exception {
+        String boundary = "----project-cover-" + System.nanoTime();
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        body.write((
+            "--" + boundary + "\r\n"
+            + "Content-Disposition: form-data; name=\"project\"\r\n"
+            + "Content-Type: application/json\r\n\r\n"
+            + writeJson(project) + "\r\n"
+            + "--" + boundary + "\r\n"
+            + "Content-Disposition: form-data; name=\"cover\"; filename=\"" + filename + "\"\r\n"
+            + "Content-Type: " + contentType + "\r\n\r\n"
+        ).getBytes(StandardCharsets.UTF_8));
+        body.write(fileBytes);
+        body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, "multipart/form-data; boundary=" + boundary)
+            .method(method, HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<byte[]> getBytes(String path, String cookie) throws Exception {
+        HttpRequest.Builder builder = request(path).GET();
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private byte[] pngBytes(int width, int height) throws Exception {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", output);
+        return output.toByteArray();
+    }
+
+    private Path coverFile(String coverUrl) {
+        return uploadDir.resolve("project-covers").resolve(coverUrl.substring(COVER_PREFIX.length()));
     }
 
     private HttpRequest.Builder request(String path) {

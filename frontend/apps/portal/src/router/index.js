@@ -5,6 +5,7 @@ import { preferredLocale } from "@shared/i18n/locale.js";
 import { ROUTE } from "@shared/router/route-names.js";
 import { registerGuards } from "@shared/router/guards.js";
 import { fetchCurrentUser } from "@shared/data/account.js";
+import MyProjectEdit from "../pages/my-projects/MyProjectEdit.vue";
 
 Vue.use(VueRouter);
 
@@ -99,7 +100,7 @@ const routes = [
   {
     path: "/:locale/workspace/projects/new",
     name: ROUTE.workspace.projects.create,
-    component: () => import("../pages/my-projects/MyProjectEdit.vue"),
+    component: MyProjectEdit,
     meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
@@ -111,7 +112,7 @@ const routes = [
   {
     path: "/:locale/workspace/projects/:projectId/edit",
     name: ROUTE.workspace.projects.edit,
-    component: () => import("../pages/my-projects/MyProjectEdit.vue"),
+    component: MyProjectEdit,
     meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
   },
   {

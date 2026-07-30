@@ -34,6 +34,18 @@ public interface ProjectMembershipRepository extends JpaRepository<ProjectMember
         ProjectMembershipStatus status
     );
 
+    List<ProjectMembership> findByProjectIdInAndRequestTypeAndStatusOrderByCreatedAtAsc(
+        Collection<Long> projectIds,
+        ProjectMembershipRequestType requestType,
+        ProjectMembershipStatus status
+    );
+
+    long countByProjectIdInAndRequestTypeAndStatus(
+        Collection<Long> projectIds,
+        ProjectMembershipRequestType requestType,
+        ProjectMembershipStatus status
+    );
+
     List<ProjectMembership> findByUserIdAndRequestTypeAndStatusOrderByCreatedAtDesc(
         Long userId,
         ProjectMembershipRequestType requestType,

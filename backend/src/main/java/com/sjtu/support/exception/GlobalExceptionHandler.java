@@ -34,12 +34,12 @@ public class GlobalExceptionHandler {
             .body(new ErrorResponse("NOT_FOUND", "接口不存在"));
     }
 
-    // multipart 超限由容器在进 controller 前抛出，这里兜成业务口径的 400。
+    // multipart 超限由容器在进 controller 前抛出，这里兜成通用上传错误。
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException exception) {
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
-            .body(new ErrorResponse("AVATAR_TOO_LARGE", "头像文件不能超过 2MB"));
+            .body(new ErrorResponse("UPLOAD_TOO_LARGE", "上传文件超过服务器限制"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

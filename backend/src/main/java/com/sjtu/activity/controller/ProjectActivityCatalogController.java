@@ -2,7 +2,9 @@ package com.sjtu.activity.controller;
 
 import com.sjtu.activity.dto.ActivityResponse;
 import com.sjtu.activity.service.ActivityCatalogService;
+import com.sjtu.support.security.AuthenticatedUser;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,7 +22,10 @@ public class ProjectActivityCatalogController {
     }
 
     @GetMapping("/{id}/activities")
-    public List<ActivityResponse> list(@PathVariable Long id) {
-        return catalog.listForProject(id);
+    public List<ActivityResponse> list(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long id
+    ) {
+        return catalog.listForProject(id, currentUser.id());
     }
 }

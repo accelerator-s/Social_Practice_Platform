@@ -5,6 +5,7 @@ public record WorkspaceProjectStatsResponse(
     long projectCount,
     long ongoingCount,
     long pendingApplications,
+    long pendingMembershipApplications,
     long pendingOutcomes
 ) {
 }

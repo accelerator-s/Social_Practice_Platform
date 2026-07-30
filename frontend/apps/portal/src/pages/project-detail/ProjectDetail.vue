@@ -19,49 +19,111 @@
       />
     </article>
 
-    <nav class="cta-row">
+    <section v-if="activities.length" class="project-activities">
+      <div class="project-activities__head">
+        <div>
+          <p class="project-activities__caption">ACTIVITIES</p>
+          <h2>{{ $t("portal.projectActivities.title") }}</h2>
+        </div>
+        <p v-if="!isProjectParticipant" class="project-activities__hint">
+          {{ $t("portal.projectActivities.membersOnly") }}
+        </p>
+      </div>
+
+      <ul class="project-activities__list">
+        <li v-for="activity in activities" :key="activity.id">
+          <div class="project-activities__info">
+            <h3>{{ activity.title }}</h3>
+            <p>
+              {{ activity.date }}<template v-if="activity.endDate"> ~ {{ activity.endDate }}</template>
+              · {{ activity.place }}
+            </p>
+            <p>
+              <template v-if="activity.capacity > 0">
+                {{ activity.enrolled }} / {{ activity.capacity }}
+              </template>
+              <template v-else>{{ $t("portal.projectActivities.unlimited") }}</template>
+            </p>
+            <p v-if="activity.description" class="project-activities__description">
+              {{ activity.description }}
+            </p>
+          </div>
+
+          <div class="project-activities__action">
+            <span v-if="hasActiveRegistration(activity)" class="project-activities__status">
+              {{ registrationStatusText(activity) }}
+            </span>
+            <BaseButton
+              v-if="hasActiveRegistration(activity) && !isActivityEnded(activity)"
+              variant="outline"
+              size="sm"
+              :loading="cancellingActivityId === activity.id"
+              @click="cancelActivityRegistration(activity)"
+            >
+              {{ $t("portal.projectActivities.withdraw") }}
+            </BaseButton>
+            <BaseButton
+              v-else-if="!hasActiveRegistration(activity)"
+              size="sm"
+              :disabled="!canOpenRegistration(activity)"
+              @click="openRegistration(activity)"
+            >
+              {{ activityActionLabel(activity) }}
+            </BaseButton>
+          </div>
+        </li>
+      </ul>
+      <p v-if="registrationError" class="project-activities__error">{{ registrationError }}</p>
+    </section>
+
+    <nav v-if="location.hasResults" class="cta-row">
       <router-link
         class="cta"
-        v-if="location.hasResults"
         :to="$loc({ name: $routes.portal.projects.results, params: { projectId: location.id } })"
         >{{ $t("ui.detail.results") }}</router-link
       >
-      <router-link
-        class="cta primary"
-        v-if="location.hasRegistration"
-        :to="$loc({ name: $routes.portal.projects.apply, params: { projectId: location.id } })"
-        >{{ $t("ui.detail.registration") }}</router-link
-      >
     </nav>
 
-    <section v-if="location.memberRecruitmentEnabled" class="membership">
-      <h2>{{ $t("portal.projectMembership.title") }}</h2>
-      <textarea
-        v-model.trim="membershipNote"
-        :placeholder="$t('portal.projectMembership.notePlaceholder')"
-        maxlength="500"
-      />
-      <BaseButton
-        variant="solid"
-        :disabled="membershipSubmitting || membershipApplied"
-        @click="applyMembership"
-      >
-        {{
-          membershipApplied
-            ? $t("portal.projectMembership.applied")
-            : $t("portal.projectMembership.apply")
-        }}
-      </BaseButton>
+    <section v-if="showMembership" class="membership">
+      <div class="membership__head">
+        <div>
+          <h2>{{ $t("portal.projectMembership.title") }}</h2>
+          <p>{{ $t(membershipMessageKey) }}</p>
+        </div>
+        <StatusTag :status="membershipTagStatus" />
+      </div>
+      <template v-if="membershipState.canApply">
+        <textarea
+          v-model.trim="membershipNote"
+          :placeholder="$t('portal.projectMembership.notePlaceholder')"
+          maxlength="500"
+        />
+        <BaseButton
+          variant="solid"
+          :loading="membershipSubmitting"
+          @click="applyMembership"
+        >
+          {{ $t(membershipActionKey) }}
+        </BaseButton>
+      </template>
       <p v-if="membershipError" class="membership__error">{{ membershipError }}</p>
     </section>
   </div>
 </template>
 
 <script>
-import { fetchLocation } from "@shared/data/api.js";
-import { applyProjectMembership } from "@shared/data/my-projects.js";
+import {
+  cancelRegistration,
+  fetchActivities,
+  fetchLocation,
+} from "@shared/data/api.js";
+import {
+  applyProjectMembership,
+  fetchCurrentProjectMembership,
+} from "@shared/data/my-projects.js";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
+import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
 import BlockParagraph from "@shared/components/content-blocks/BlockParagraph.vue";
 import BlockColumn from "@shared/components/content-blocks/BlockColumn.vue";
 import BlockImage from "@shared/components/content-blocks/BlockImage.vue";
@@ -77,15 +139,52 @@ export default {
     "block-highlight": BlockHighlight,
     BaseBackLink,
     BaseButton,
+    StatusTag,
   },
   data() {
     return {
       location: null,
+      activities: [],
+      membershipState: null,
       membershipNote: "",
       membershipSubmitting: false,
-      membershipApplied: false,
       membershipError: "",
+      registrationError: "",
+      cancellingActivityId: null,
     };
+  },
+  computed: {
+    showMembership() {
+      if (!this.location || !this.membershipState) return false;
+      return this.location.memberRecruitmentEnabled || this.membershipState.status !== "none";
+    },
+    membershipTagStatus() {
+      if (this.membershipState.canApply) return "recruiting";
+      return this.membershipState.status === "none" ? "closed" : this.membershipState.status;
+    },
+    membershipMessageKey() {
+      const state = this.membershipState;
+      if (!state) return "portal.projectMembership.unavailable";
+      if (state.canApply && state.status !== "none") return "portal.projectMembership.reapplyHint";
+      if (state.canApply) return "portal.projectMembership.openHint";
+      if (state.status === "owner") return "portal.projectMembership.owner";
+      if (state.status === "active") return "portal.projectMembership.active";
+      if (state.status === "leave_requested") return "portal.projectMembership.leaveRequested";
+      if (state.status === "pending" && state.requestType === "invitation") {
+        return "portal.projectMembership.pendingInvitation";
+      }
+      if (state.status === "pending") return "portal.projectMembership.pendingApplication";
+      return "portal.projectMembership.unavailable";
+    },
+    membershipActionKey() {
+      return this.membershipState.status === "none"
+        ? "portal.projectMembership.apply"
+        : "portal.projectMembership.reapply";
+    },
+    isProjectParticipant() {
+      const status = this.membershipState && this.membershipState.status;
+      return ["owner", "active", "leave_requested"].includes(status);
+    },
   },
   watch: {
     "$route.params.projectId": "load",
@@ -95,20 +194,92 @@ export default {
   },
   methods: {
     async load() {
-      this.location = await fetchLocation(this.$route.params.projectId);
-      this.membershipApplied = false;
+      const projectId = this.$route.params.projectId;
+      [this.location, this.membershipState, this.activities] = await Promise.all([
+        fetchLocation(projectId),
+        fetchCurrentProjectMembership(projectId),
+        fetchActivities(projectId),
+      ]);
+      this.membershipNote = "";
       this.membershipError = "";
+      this.registrationError = "";
     },
     async applyMembership() {
       this.membershipSubmitting = true;
       this.membershipError = "";
       try {
-        await applyProjectMembership(this.location.id, this.membershipNote);
-        this.membershipApplied = true;
+        const membership = await applyProjectMembership(this.location.id, this.membershipNote);
+        this.membershipState = {
+          status: membership.status,
+          requestType: membership.requestType,
+          canApply: false,
+        };
+        this.membershipNote = "";
       } catch (e) {
         this.membershipError = e.message;
       } finally {
         this.membershipSubmitting = false;
+      }
+    },
+    hasActiveRegistration(activity) {
+      return !!activity && ["pending", "approved"].includes(activity.registrationStatus);
+    },
+    registrationStatusText(activity) {
+      return activity && activity.registrationStatus === "approved"
+        ? this.$t("portal.projectActivities.approved")
+        : this.$t("portal.projectActivities.pending");
+    },
+    isActivityEnded(activity) {
+      if (!activity) return false;
+      const effectiveEnd = activity.endDate || activity.date;
+      if (!effectiveEnd) return false;
+      const now = new Date();
+      const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+      ].join("-");
+      return effectiveEnd < today;
+    },
+    isActivityFull(activity) {
+      return !!activity && activity.capacity > 0 && activity.enrolled >= activity.capacity;
+    },
+    canOpenRegistration(activity) {
+      return this.isProjectParticipant
+        && !this.isActivityEnded(activity)
+        && !this.isActivityFull(activity);
+    },
+    activityActionLabel(activity) {
+      if (!this.isProjectParticipant) return this.$t("portal.projectActivities.membersOnlyShort");
+      if (this.isActivityEnded(activity)) return this.$t("portal.projectActivities.ended");
+      if (this.isActivityFull(activity)) return this.$t("portal.projectActivities.full");
+      return this.$t("portal.projectActivities.signup");
+    },
+    openRegistration(activity) {
+      if (!this.isProjectParticipant) {
+        this.registrationError = this.$t("portal.projectActivities.membersOnly");
+        return;
+      }
+      if (!activity || !this.canOpenRegistration(activity)) return;
+      this.$router.push(this.$loc({
+        name: this.$routes.portal.projects.apply,
+        params: { projectId: this.location.id },
+        query: { activityId: activity.id },
+      }));
+    },
+    async cancelActivityRegistration(activity) {
+      if (!this.hasActiveRegistration(activity)) return;
+      if (!window.confirm(this.$t("portal.projectActivities.withdrawConfirm"))) return;
+      this.cancellingActivityId = activity.id;
+      this.registrationError = "";
+      try {
+        await cancelRegistration(activity.id);
+        activity.registrationStatus = null;
+        activity.enrolled = Math.max(0, activity.enrolled - 1);
+      } catch (e) {
+        this.registrationError = e.message;
+      } finally {
+        this.cancellingActivityId = null;
       }
     },
   },
@@ -152,6 +323,80 @@ export default {
   border-radius: var(--radius-md);
   box-shadow: 0 1.1rem 3rem var(--shadow);
 }
+.project-activities {
+  max-width: 60rem;
+  margin: 2.4rem auto 0;
+}
+.project-activities__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.project-activities__caption {
+  font-size: 0.72rem;
+  color: var(--pencil);
+}
+.project-activities__head h2 {
+  margin-top: 0.2rem;
+  font-size: 1.4rem;
+}
+.project-activities__hint {
+  max-width: 24rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  opacity: 0.68;
+  text-align: right;
+}
+.project-activities__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  list-style: none;
+}
+.project-activities__list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.project-activities__info {
+  min-width: 0;
+}
+.project-activities__info h3 {
+  font-size: 1rem;
+}
+.project-activities__info p {
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  opacity: 0.62;
+}
+.project-activities__info .project-activities__description {
+  max-width: 42rem;
+  font-size: 0.86rem;
+  opacity: 0.82;
+}
+.project-activities__action {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+.project-activities__status {
+  font-size: 0.78rem;
+  color: var(--pencil);
+}
+.project-activities__error {
+  margin-top: 0.75rem;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
 .cta-row {
   max-width: 60rem;
   margin: 2.4rem auto 0;
@@ -168,19 +413,33 @@ export default {
   letter-spacing: 0.1em;
   font-size: 0.9rem;
   transition: background 0.2s, color 0.2s;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
 }
-.cta:hover,
-.cta.primary {
+.cta:hover {
   background: var(--pencil);
   color: var(--on-accent);
-}
-.cta.primary:hover {
-  opacity: 0.9;
 }
 
 @media (max-width: 48rem) {
   .content {
     padding: 1.5rem 1.2rem;
+  }
+  .project-activities__head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .project-activities__hint {
+    text-align: left;
+  }
+  .project-activities__list > li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .project-activities__action {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 .membership {
@@ -191,7 +450,19 @@ export default {
 }
 .membership h2 {
   font-size: 1.1rem;
-  margin-bottom: 0.7rem;
+}
+.membership__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+.membership__head p {
+  margin-top: 0.35rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  opacity: 0.7;
 }
 .membership textarea {
   display: block;

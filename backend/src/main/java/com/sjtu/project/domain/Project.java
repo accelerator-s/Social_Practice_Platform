@@ -16,6 +16,8 @@ import java.time.Instant;
 @Table(name = "projects")
 public class Project {
 
+    public static final int DEFAULT_MEMBER_LIMIT = 50;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -107,6 +109,9 @@ public class Project {
 
     @Column(name = "member_recruitment_enabled", nullable = false)
     private boolean memberRecruitmentEnabled;
+
+    @Column(name = "member_limit", nullable = false)
+    private int memberLimit = DEFAULT_MEMBER_LIMIT;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "listing_status", nullable = false, length = 32)
@@ -382,6 +387,14 @@ public class Project {
 
     public void setMemberRecruitmentEnabled(boolean memberRecruitmentEnabled) {
         this.memberRecruitmentEnabled = memberRecruitmentEnabled;
+    }
+
+    public int getMemberLimit() {
+        return memberLimit;
+    }
+
+    public void setMemberLimit(int memberLimit) {
+        this.memberLimit = memberLimit;
     }
 
     public ProjectListingStatus getListingStatus() {

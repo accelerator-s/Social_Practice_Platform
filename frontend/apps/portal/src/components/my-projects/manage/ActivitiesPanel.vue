@@ -45,25 +45,84 @@
     <BaseEmpty v-else-if="!activities.length" :text="$t('portal.activitiesPanel.empty')" icon="calendar" />
     <ul v-else class="acts__list">
       <li v-for="a in activities" :key="a.id" class="acts__item">
-        <div class="acts__id">
-          <span class="acts__title">{{ a.title }}</span>
-          <span class="acts__meta">
-            {{ a.date }}<template v-if="a.endDate"> ~ {{ a.endDate }}</template> · {{ a.place }}
-          </span>
-          <span class="acts__meta">
-            {{ $t("portal.activitiesPanel.enrolled", { n: a.enrolled }) }} ·
-            <template v-if="a.capacity > 0">{{ $t("portal.activitiesPanel.capacity", { n: a.capacity }) }}</template>
-            <template v-else>{{ $t("portal.activitiesPanel.capacityUnlimited") }}</template>
-          </span>
-          <p v-if="a.description" class="acts__desc">{{ a.description }}</p>
+        <div class="acts__summary">
+          <div class="acts__id">
+            <span class="acts__title">{{ a.title }}</span>
+            <span class="acts__meta">
+              {{ a.date }}<template v-if="a.endDate"> ~ {{ a.endDate }}</template> · {{ a.place }}
+            </span>
+            <span class="acts__meta">
+              {{ $t("portal.activitiesPanel.enrolled", { n: a.enrolled }) }} ·
+              <template v-if="a.capacity > 0">{{ $t("portal.activitiesPanel.capacity", { n: a.capacity }) }}</template>
+              <template v-else>{{ $t("portal.activitiesPanel.capacityUnlimited") }}</template>
+            </span>
+            <p v-if="a.description" class="acts__desc">{{ a.description }}</p>
+          </div>
+          <div class="acts__actions">
+            <BaseButton
+              variant="outline"
+              size="sm"
+              :disabled="!canOpenRegistration(a)"
+              :title="registrationUnavailableReason(a)"
+              @click="openRegistration(a)"
+            >
+              {{ registrationActionLabel(a) }}
+            </BaseButton>
+            <BaseButton v-if="canManage" variant="outline" size="sm" @click="startEdit(a)">
+              {{ $t("portal.activitiesPanel.edit") }}
+            </BaseButton>
+            <BaseButton
+              v-if="canManage"
+              variant="outline"
+              size="sm"
+              @click="onDelete(a)"
+            >
+              {{ $t("portal.activitiesPanel.remove") }}
+            </BaseButton>
+          </div>
         </div>
-        <div v-if="canManage" class="acts__actions">
-          <BaseButton variant="outline" size="sm" @click="startEdit(a)">
-            {{ $t("portal.activitiesPanel.edit") }}
-          </BaseButton>
-          <BaseButton variant="outline" size="sm" @click="onDelete(a)">
-            {{ $t("portal.activitiesPanel.remove") }}
-          </BaseButton>
+
+        <div v-if="applicationsFor(a.id).length" class="acts__registrations">
+          <button type="button" class="acts__registrations-toggle" @click="toggleApplications(a.id)">
+            <span>
+              {{
+                $t("portal.activitiesPanel.registrations", {
+                  total: applicationsFor(a.id).length,
+                  pending: pendingApplicationsFor(a.id).length,
+                })
+              }}
+            </span>
+            <span aria-hidden="true">{{ expandedActivityId === a.id ? "-" : "+" }}</span>
+          </button>
+
+          <ul v-if="expandedActivityId === a.id" class="acts__registration-list">
+            <li v-for="application in applicationsFor(a.id)" :key="application.id">
+              <div class="acts__registration-info">
+                <div class="acts__registration-head">
+                  <strong>{{ application.name }}</strong>
+                  <StatusTag :status="application.status" />
+                </div>
+                <span>{{ application.studentId }} · {{ application.contact }}</span>
+                <span v-if="application.requestedAt">{{ formatRequestedAt(application.requestedAt) }}</span>
+                <p v-if="application.note">{{ application.note }}</p>
+              </div>
+              <div v-if="canManage && application.status === 'pending'" class="acts__registration-actions">
+                <BaseButton
+                  size="sm"
+                  @click="$emit('decide', { id: application.id, status: 'approved' })"
+                >
+                  {{ $t("portal.activitiesPanel.approveRegistration") }}
+                </BaseButton>
+                <BaseButton
+                  variant="outline"
+                  size="sm"
+                  @click="$emit('decide', { id: application.id, status: 'rejected' })"
+                >
+                  {{ $t("portal.activitiesPanel.rejectRegistration") }}
+                </BaseButton>
+              </div>
+            </li>
+          </ul>
         </div>
       </li>
     </ul>
@@ -84,6 +143,7 @@ import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
 import BaseInput from "@shared/components/ui/form/BaseInput.vue";
 import BaseTextarea from "@shared/components/ui/form/BaseTextarea.vue";
+import StatusTag from "../shell/StatusTag.vue";
 
 function emptyForm() {
   return { title: "", date: "", endDate: "", place: "", capacity: 0, description: "" };
@@ -91,10 +151,20 @@ function emptyForm() {
 
 export default {
   name: "ActivitiesPanel",
-  components: { BaseButton, BaseEmpty, BaseLoading, BaseFormItem, BaseInput, BaseTextarea },
+  components: {
+    BaseButton,
+    BaseEmpty,
+    BaseLoading,
+    BaseFormItem,
+    BaseInput,
+    BaseTextarea,
+    StatusTag,
+  },
   props: {
     projectId: { type: String, required: true },
+    applications: { type: Array, default: () => [] },
     canManage: { type: Boolean, default: false },
+    listingStatus: { type: String, default: "offline" },
   },
   data() {
     return {
@@ -104,6 +174,7 @@ export default {
       editingId: null,
       form: emptyForm(),
       saving: false,
+      expandedActivityId: null,
       error: "",
     };
   },
@@ -114,6 +185,77 @@ export default {
     this.load();
   },
   methods: {
+    applicationsFor(activityId) {
+      return this.applications.filter(
+        (application) => String(application.activityId) === String(activityId)
+      );
+    },
+    pendingApplicationsFor(activityId) {
+      return this.applicationsFor(activityId).filter(
+        (application) => application.status === "pending"
+      );
+    },
+    hasActiveRegistrations(activityId) {
+      return this.applicationsFor(activityId).some(
+        (application) => application.status === "pending" || application.status === "approved"
+      );
+    },
+    hasActiveOwnRegistration(activity) {
+      return !!activity && ["pending", "approved"].includes(activity.registrationStatus);
+    },
+    isActivityEnded(activity) {
+      if (!activity) return false;
+      const effectiveEnd = activity.endDate || activity.date;
+      if (!effectiveEnd) return false;
+      const now = new Date();
+      const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+      ].join("-");
+      return effectiveEnd < today;
+    },
+    isActivityFull(activity) {
+      return !!activity && activity.capacity > 0 && activity.enrolled >= activity.capacity;
+    },
+    canOpenRegistration(activity) {
+      if (this.listingStatus !== "online" || this.isActivityEnded(activity)) return false;
+      return this.hasActiveOwnRegistration(activity) || !this.isActivityFull(activity);
+    },
+    registrationActionLabel(activity) {
+      return this.hasActiveOwnRegistration(activity)
+        ? this.$t("portal.activitiesPanel.viewRegistration")
+        : this.$t("portal.activitiesPanel.register");
+    },
+    registrationUnavailableReason(activity) {
+      if (this.listingStatus !== "online") {
+        return this.$t("portal.activitiesPanel.registrationOffline");
+      }
+      if (this.isActivityEnded(activity)) return this.$t("portal.projectActivities.ended");
+      if (this.isActivityFull(activity) && !this.hasActiveOwnRegistration(activity)) {
+        return this.$t("portal.projectActivities.full");
+      }
+      return "";
+    },
+    openRegistration(activity) {
+      if (!this.canOpenRegistration(activity)) return;
+      this.$router.push(this.$loc({
+        name: this.$routes.portal.projects.apply,
+        params: { projectId: this.projectId },
+        query: { activityId: activity.id },
+      }));
+    },
+    toggleApplications(activityId) {
+      this.expandedActivityId = this.expandedActivityId === activityId ? null : activityId;
+    },
+    formatRequestedAt(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return new Intl.DateTimeFormat(this.$i18n.locale === "zh" ? "zh-CN" : "en", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(date);
+    },
     async load() {
       this.loading = true;
       this.error = "";
@@ -181,10 +323,18 @@ export default {
     },
     async onDelete(a) {
       this.error = "";
+      if (this.hasActiveRegistrations(a.id)) {
+        window.alert(this.$t("portal.activitiesPanel.deleteProtected"));
+        return;
+      }
       try {
         await deleteProjectActivity(this.projectId, a.id);
         await this.load();
       } catch (e) {
+        if (e.body && e.body.error === "ACTIVITY_HAS_ACTIVE_REGISTRATIONS") {
+          window.alert(this.$t("portal.activitiesPanel.deleteProtected"));
+          return;
+        }
         this.error = e.message;
       }
     },
@@ -229,14 +379,16 @@ export default {
   list-style: none;
 }
 .acts__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
-  flex-wrap: wrap;
   padding: 0.8rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+}
+.acts__summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  flex-wrap: wrap;
 }
 .acts__id {
   display: flex;
@@ -260,9 +412,71 @@ export default {
   display: flex;
   gap: 0.5rem;
 }
+.acts__registrations {
+  width: 100%;
+  margin-top: 0.8rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.acts__registrations-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pencil);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.acts__registration-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 0.8rem;
+  list-style: none;
+}
+.acts__registration-list > li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px dashed var(--border);
+}
+.acts__registration-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+.acts__registration-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.acts__registration-info span,
+.acts__registration-info p {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  opacity: 0.68;
+  overflow-wrap: anywhere;
+}
+.acts__registration-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
 @media (max-width: 48rem) {
   .acts__form-row {
     grid-template-columns: 1fr;
+  }
+  .acts__registration-list > li {
+    flex-direction: column;
   }
 }
 </style>

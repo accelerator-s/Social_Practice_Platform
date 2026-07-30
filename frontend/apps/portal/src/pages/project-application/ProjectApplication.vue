@@ -26,6 +26,9 @@
         >
           <span class="item-title">{{ a.title }}</span>
           <span class="item-date">{{ a.date }}</span>
+          <span v-if="a.registrationStatus" class="item-status">
+            {{ registrationStatusText(a) }}
+          </span>
         </button>
       </aside>
 
@@ -49,18 +52,48 @@
           <p class="act-desc">{{ current.description }}</p>
         </div>
 
-        <div class="detail__form">
-          <ActivityForm :activity="current" />
+        <div v-if="!isProjectParticipant" class="registration-state">
+          <p>{{ $t("portal.projectActivities.membersOnly") }}</p>
         </div>
+
+        <div v-else-if="isActivityEnded(current)" class="registration-state">
+          <p>{{ $t("portal.projectActivities.ended") }}</p>
+        </div>
+
+        <div v-else-if="hasActiveRegistration(current)" class="registration-state">
+          <p>{{ registrationStatusText(current) }}</p>
+          <BaseButton
+            variant="outline"
+            :loading="cancelling"
+            @click="cancelCurrentRegistration"
+          >
+            {{ $t("portal.projectActivities.withdraw") }}
+          </BaseButton>
+        </div>
+
+        <div v-else-if="isActivityFull(current)" class="registration-state">
+          <p>{{ $t("portal.projectActivities.full") }}</p>
+        </div>
+
+        <div v-else class="detail__form">
+          <ActivityForm :activity="current" @registered="onRegistered" />
+        </div>
+        <p v-if="actionError" class="registration-error">{{ actionError }}</p>
       </BaseCard>
     </div>
   </div>
 </template>
 
 <script>
-import { fetchLocation, fetchActivities } from "@shared/data/api.js";
+import {
+  cancelRegistration,
+  fetchActivities,
+  fetchLocation,
+} from "@shared/data/api.js";
+import { fetchCurrentProjectMembership } from "@shared/data/my-projects.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
+import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
@@ -68,17 +101,38 @@ import ActivityForm from "../../components/activities/ActivityForm.vue";
 
 export default {
   name: "ProjectApplication",
-  components: { HeadingSeparator, BaseBackLink, BaseCard, BaseEmpty, BaseLoading, ActivityForm },
+  components: {
+    HeadingSeparator,
+    BaseBackLink,
+    BaseButton,
+    BaseCard,
+    BaseEmpty,
+    BaseLoading,
+    ActivityForm,
+  },
   data() {
-    return { location: null, activities: [], selected: null, loading: true };
+    return {
+      location: null,
+      activities: [],
+      membershipState: null,
+      selected: null,
+      loading: true,
+      cancelling: false,
+      actionError: "",
+    };
   },
   computed: {
     current() {
       return this.activities.find((a) => a.id === this.selected) || null;
     },
+    isProjectParticipant() {
+      const status = this.membershipState && this.membershipState.status;
+      return ["owner", "active", "leave_requested"].includes(status);
+    },
   },
   watch: {
     "$route.params.projectId": "load",
+    "$route.query.activityId": "selectRequestedActivity",
   },
   created() {
     this.load();
@@ -87,12 +141,72 @@ export default {
     async load() {
       const id = this.$route.params.projectId;
       this.loading = true;
-      [this.location, this.activities] = await Promise.all([
-        fetchLocation(id),
-        fetchActivities(id),
-      ]);
-      this.selected = this.activities.length ? this.activities[0].id : null;
-      this.loading = false;
+      this.actionError = "";
+      try {
+        [this.location, this.activities, this.membershipState] = await Promise.all([
+          fetchLocation(id),
+          fetchActivities(id),
+          fetchCurrentProjectMembership(id),
+        ]);
+        this.selectRequestedActivity();
+      } finally {
+        this.loading = false;
+      }
+    },
+    selectRequestedActivity() {
+      if (!this.activities.length) {
+        this.selected = null;
+        return;
+      }
+      const requested = String(this.$route.query.activityId || "");
+      this.selected = this.activities.some((activity) => activity.id === requested)
+        ? requested
+        : this.activities[0].id;
+      this.actionError = "";
+    },
+    hasActiveRegistration(activity) {
+      return !!activity && ["pending", "approved"].includes(activity.registrationStatus);
+    },
+    registrationStatusText(activity) {
+      return activity && activity.registrationStatus === "approved"
+        ? this.$t("portal.projectActivities.approved")
+        : this.$t("portal.projectActivities.pending");
+    },
+    isActivityEnded(activity) {
+      if (!activity) return false;
+      const effectiveEnd = activity.endDate || activity.date;
+      if (!effectiveEnd) return false;
+      const now = new Date();
+      const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+      ].join("-");
+      return effectiveEnd < today;
+    },
+    isActivityFull(activity) {
+      return !!activity && activity.capacity > 0 && activity.enrolled >= activity.capacity;
+    },
+    onRegistered() {
+      if (!this.current) return;
+      this.current.registrationStatus = "pending";
+      this.current.enrolled += 1;
+      this.actionError = "";
+    },
+    async cancelCurrentRegistration() {
+      if (!this.current || !this.hasActiveRegistration(this.current)) return;
+      if (!window.confirm(this.$t("portal.projectActivities.withdrawConfirm"))) return;
+      this.cancelling = true;
+      this.actionError = "";
+      try {
+        await cancelRegistration(this.current.id);
+        this.current.registrationStatus = null;
+        this.current.enrolled = Math.max(0, this.current.enrolled - 1);
+      } catch (e) {
+        this.actionError = e.message;
+      } finally {
+        this.cancelling = false;
+      }
     },
   },
 };
@@ -156,6 +270,10 @@ export default {
   font-size: 0.75rem;
   opacity: 0.55;
 }
+.item-status {
+  font-size: 0.75rem;
+  color: var(--pencil);
+}
 .detail {
   padding: 3.45rem 3.25rem 3.9rem;
   --detail-content-inset: 1.35rem;
@@ -170,6 +288,24 @@ export default {
 }
 .detail__form {
   padding-inline: var(--detail-content-inset);
+}
+.registration-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2rem var(--detail-content-inset) 0;
+  padding: 1rem;
+  border-top: 1px solid var(--border);
+}
+.registration-state p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.registration-error {
+  margin: 0.8rem var(--detail-content-inset) 0;
+  color: var(--danger);
+  font-size: 0.85rem;
 }
 .facts {
   display: grid;
@@ -213,6 +349,14 @@ export default {
   }
   .detail__form {
     padding-inline: var(--detail-content-inset);
+  }
+  .registration-state {
+    margin-inline: 0;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .registration-error {
+    margin-inline: 0;
   }
   .facts {
     grid-template-columns: 1fr;

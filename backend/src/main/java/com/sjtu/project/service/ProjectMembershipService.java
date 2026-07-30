@@ -15,6 +15,8 @@ import com.sjtu.project.domain.ProjectMembership;
 import com.sjtu.project.domain.ProjectMembershipRequestType;
 import com.sjtu.project.domain.ProjectMembershipStatus;
 import com.sjtu.project.dto.MemberInvitationRequest;
+import com.sjtu.project.dto.MemberLimitRequest;
+import com.sjtu.project.dto.CurrentProjectMembershipResponse;
 import com.sjtu.project.dto.MembershipApplicationRequest;
 import com.sjtu.project.dto.MembershipDecisionRequest;
 import com.sjtu.project.dto.ProjectMembershipResponse;
@@ -38,8 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ProjectMembershipService {
-
-    public static final int MAX_ACTIVE_MEMBERS = 50;
 
     private final ProjectRepository projects;
     private final ProjectMembershipRepository memberships;
@@ -74,8 +74,34 @@ public class ProjectMembershipService {
         RecruitmentSettingsRequest request
     ) {
         Project project = lockOwnedApproved(projectId, currentUser.id());
-        if (request.enabled()) ensureCapacity(projectId);
+        if (request.enabled()) ensureCapacity(project);
         project.setMemberRecruitmentEnabled(request.enabled());
+        return OkResponse.success();
+    }
+
+    @Transactional
+    public OkResponse setMemberLimit(
+        AuthenticatedUser currentUser,
+        Long projectId,
+        MemberLimitRequest request
+    ) {
+        Project project = lockOwnedApproved(projectId, currentUser.id());
+        int memberLimit = request.memberLimit();
+        long activeMembers = activeCount(projectId);
+        if (activeMembers > memberLimit) {
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "MEMBER_LIMIT_BELOW_ACTIVE",
+                "成员名额不能低于当前有效成员数"
+            );
+        }
+
+        project.setMemberLimit(memberLimit);
+        if (activeMembers >= memberLimit) {
+            Instant now = Instant.now();
+            project.setMemberRecruitmentEnabled(false);
+            memberships.closePendingForFullProject(projectId, currentUser.id(), now);
+        }
         return OkResponse.success();
     }
 
@@ -86,7 +112,7 @@ public class ProjectMembershipService {
         MemberInvitationRequest request
     ) {
         Project project = lockOwnedApproved(projectId, currentUser.id());
-        ensureCapacity(projectId);
+        ensureCapacity(project);
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         User target = users.findByEmailIgnoreCase(email).filter(this::eligible)
             .orElseThrow(ProjectMembershipService::memberNotEligible);
@@ -127,7 +153,7 @@ public class ProjectMembershipService {
         if (project.getOwnerId().equals(currentUser.id())) {
             throw new BusinessException(HttpStatus.CONFLICT, "OWNER_ALREADY_PARTICIPATES", "负责人已经在项目中");
         }
-        ensureCapacity(projectId);
+        ensureCapacity(project);
         User applicant = users.findById(currentUser.id()).filter(this::eligible)
             .orElseThrow(ProjectMembershipService::memberNotEligible);
         ProjectMembership membership = preparePending(
@@ -148,6 +174,36 @@ public class ProjectMembershipService {
             membershipEventKey("application-received", saved)
         );
         return response(saved, project, applicant);
+    }
+
+    @Transactional(readOnly = true)
+    public CurrentProjectMembershipResponse current(
+        AuthenticatedUser currentUser,
+        Long projectId
+    ) {
+        Project project = projects.findById(projectId).orElseThrow(ProjectAccessService::notFound);
+        access.requireApproved(project);
+        if (project.getListingStatus() != ProjectListingStatus.ONLINE) {
+            throw ProjectAccessService.notFound();
+        }
+        if (project.getOwnerId().equals(currentUser.id())) {
+            return new CurrentProjectMembershipResponse("owner", null, false);
+        }
+
+        ProjectMembership membership = memberships.findByProjectIdAndUserId(projectId, currentUser.id())
+            .orElse(null);
+        if (membership == null) {
+            return new CurrentProjectMembershipResponse(
+                "none",
+                null,
+                canApply(project, null)
+            );
+        }
+        return new CurrentProjectMembershipResponse(
+            membership.getStatus().apiValue(),
+            membership.getRequestType().apiValue(),
+            canApply(project, membership)
+        );
     }
 
     @Transactional(readOnly = true)
@@ -372,7 +428,7 @@ public class ProjectMembershipService {
     }
 
     private void activate(ProjectMembership membership, Project project, Long decidedBy) {
-        ensureCapacity(project.getId());
+        ensureCapacity(project);
         Instant now = Instant.now();
         membership.setStatus(ProjectMembershipStatus.ACTIVE);
         membership.setDecidedBy(decidedBy);
@@ -380,14 +436,14 @@ public class ProjectMembershipService {
         membership.setLeaveRequestedAt(null);
         membership.setEndedAt(null);
         memberships.save(membership);
-        if (activeCount(project.getId()) >= MAX_ACTIVE_MEMBERS) {
+        if (activeCount(project.getId()) >= project.getMemberLimit()) {
             project.setMemberRecruitmentEnabled(false);
             memberships.closePendingForFullProject(project.getId(), decidedBy, now);
         }
     }
 
-    private void ensureCapacity(Long projectId) {
-        if (activeCount(projectId) >= MAX_ACTIVE_MEMBERS) {
+    private void ensureCapacity(Project project) {
+        if (activeCount(project.getId()) >= project.getMemberLimit()) {
             throw new BusinessException(
                 HttpStatus.CONFLICT,
                 "PROJECT_MEMBER_LIMIT_REACHED",
@@ -398,6 +454,15 @@ public class ProjectMembershipService {
 
     private long activeCount(Long projectId) {
         return memberships.countByProjectIdAndStatusIn(projectId, ProjectAccessService.PARTICIPATING);
+    }
+
+    private boolean canApply(Project project, ProjectMembership membership) {
+        boolean alreadyParticipating = membership != null
+            && (membership.getStatus() == ProjectMembershipStatus.PENDING
+                || ProjectAccessService.PARTICIPATING.contains(membership.getStatus()));
+        return project.isMemberRecruitmentEnabled()
+            && !alreadyParticipating
+            && activeCount(project.getId()) < project.getMemberLimit();
     }
 
     private void cancelUnfinishedRegistrations(Long projectId, Long userId, Long decidedBy) {

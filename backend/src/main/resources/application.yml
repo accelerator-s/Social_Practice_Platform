@@ -15,8 +15,8 @@ spring:
     enabled: true
   servlet:
     multipart:
-      max-file-size: 2MB
-      max-request-size: 3MB
+      max-file-size: 5MB
+      max-request-size: 6MB
   jpa:
     hibernate:
       ddl-auto: validate
@@ -138,6 +138,14 @@ app:
           max-attempts: ${APP_RATE_LIMIT_AVATAR_USER_MAX_ATTEMPTS:10}
           window: ${APP_RATE_LIMIT_AVATAR_USER_WINDOW:PT10M}
           lock-duration: ${APP_RATE_LIMIT_AVATAR_USER_LOCK_DURATION:PT10M}
+        project-cover-ip:
+          max-attempts: ${APP_RATE_LIMIT_PROJECT_COVER_IP_MAX_ATTEMPTS:30}
+          window: ${APP_RATE_LIMIT_PROJECT_COVER_IP_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_PROJECT_COVER_IP_LOCK_DURATION:PT10M}
+        project-cover-user:
+          max-attempts: ${APP_RATE_LIMIT_PROJECT_COVER_USER_MAX_ATTEMPTS:10}
+          window: ${APP_RATE_LIMIT_PROJECT_COVER_USER_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_PROJECT_COVER_USER_LOCK_DURATION:PT10M}
     login-protection:
       ip:
         max-attempts: ${APP_LOGIN_PROTECTION_IP_MAX_ATTEMPTS:30}
@@ -147,3 +155,9 @@ app:
         max-attempts: ${APP_LOGIN_PROTECTION_EMAIL_MAX_ATTEMPTS:5}
         window: ${APP_LOGIN_PROTECTION_EMAIL_WINDOW:PT15M}
         lock-duration: ${APP_LOGIN_PROTECTION_EMAIL_LOCK_DURATION:PT15M}
+
+# Request DTOs can contain passwords and verification codes. Keep their values
+# out of logs even when a local or deployment environment enables DEBUG globally.
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor: INFO

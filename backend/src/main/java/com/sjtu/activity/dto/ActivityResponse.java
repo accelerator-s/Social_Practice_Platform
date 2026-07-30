@@ -14,9 +14,14 @@ public record ActivityResponse(
     String place,
     int capacity,
     long enrolled,
-    String description
+    String description,
+    String registrationStatus
 ) {
     public static ActivityResponse from(Activity a, long enrolled) {
+        return from(a, enrolled, null);
+    }
+
+    public static ActivityResponse from(Activity a, long enrolled, String registrationStatus) {
         return new ActivityResponse(
             String.valueOf(a.getId()),
             String.valueOf(a.getProjectId()),
@@ -26,7 +31,8 @@ public record ActivityResponse(
             a.getPlace(),
             a.getCapacity(),
             enrolled,
-            a.getDescription()
+            a.getDescription(),
+            registrationStatus
         );
     }
 

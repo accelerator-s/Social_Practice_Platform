@@ -7,6 +7,8 @@ public record AccountActionRateLimitProperties(
     RateLimitRule setupPreviewIp,
     RateLimitRule setupCompleteIp,
     RateLimitRule avatarIp,
-    RateLimitRule avatarUser
+    RateLimitRule avatarUser,
+    RateLimitRule projectCoverIp,
+    RateLimitRule projectCoverUser
 ) {
 }

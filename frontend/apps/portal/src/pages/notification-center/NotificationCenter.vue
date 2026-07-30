@@ -82,6 +82,8 @@ const TYPE_KEYS = {
 const TEMPLATE_KEYS = {
   "project.review.approved": "projectReviewApproved",
   "project.review.rejected": "projectReviewRejected",
+  "project.listing.online": "projectListingOnline",
+  "project.listing.offline": "projectListingOffline",
   "membership.invited": "membershipInvited",
   "membership.invitation.accepted": "membershipInvitationAccepted",
   "membership.invitation.declined": "membershipInvitationDeclined",

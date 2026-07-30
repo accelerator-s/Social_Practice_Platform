@@ -19,9 +19,18 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     boolean existsByActivityId(Long activityId);
 
+    boolean existsByActivityIdAndStatusIn(Long activityId, Collection<RegistrationStatus> statuses);
+
     long countByActivityIdAndStatusIn(Long activityId, Collection<RegistrationStatus> statuses);
 
     long countByActivityIdInAndStatus(Collection<Long> activityIds, RegistrationStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Registration r where r.activityId = :activityId and r.userId = :userId")
+    Optional<Registration> findByActivityIdAndUserIdForUpdate(
+        @Param("activityId") Long activityId,
+        @Param("userId") Long userId
+    );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Registration r where r.id = :id and r.activityId in :activityIds")

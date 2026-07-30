@@ -93,3 +93,10 @@ export async function submitRegistration(activityId, payload) {
     body: JSON.stringify(payload),
   });
 }
+
+/** 取消当前用户在某个活动中的有效报名。 */
+export async function cancelRegistration(activityId) {
+  return http(apiPath(`/activities/${encodeURIComponent(activityId)}/registration`), {
+    method: "DELETE",
+  });
+}

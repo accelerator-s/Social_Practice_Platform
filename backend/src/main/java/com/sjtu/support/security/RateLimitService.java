@@ -208,6 +208,26 @@ public class RateLimitService {
         );
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkProjectCoverUploadAllowed(String ip, Long userId) {
+        hitOrThrow(
+            "project-cover-upload:ip:" + normalizeIp(ip),
+            accountActionLimits.projectCoverIp(),
+            "PROJECT_COVER_RATE_LIMITED",
+            "项目封面上传过于频繁，请稍后再试",
+            ip,
+            "ip"
+        );
+        hitOrThrow(
+            "project-cover-upload:user:" + userId,
+            accountActionLimits.projectCoverUser(),
+            "PROJECT_COVER_RATE_LIMITED",
+            "项目封面上传过于频繁，请稍后再试",
+            ip,
+            "user"
+        );
+    }
+
     private boolean isExpired(SecurityRateLimit limit, RateLimitRule rule, Instant now) {
         return limit.getWindowStartedAt().plus(rule.window()).isBefore(now);
     }

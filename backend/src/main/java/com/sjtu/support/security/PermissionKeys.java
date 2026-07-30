@@ -14,6 +14,7 @@ public final class PermissionKeys {
 
     public static final String REGISTRATION_CREATE = "registration:create";
     public static final String REGISTRATION_READ_SELF = "registration:read:self";
+    public static final String REGISTRATION_CANCEL_SELF = "registration:cancel:self";
 
     public static final String ACTIVITY_MANAGE_OWN = "activity:manage:own";
     public static final String OUTCOME_CREATE_OWN = "outcome:create:own";

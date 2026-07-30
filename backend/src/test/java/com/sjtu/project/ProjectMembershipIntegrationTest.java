@@ -9,6 +9,7 @@ import com.sjtu.activity.domain.RegistrationStatus;
 import com.sjtu.activity.repository.ActivityRepository;
 import com.sjtu.activity.repository.RegistrationRepository;
 import com.sjtu.auth.repository.AuthSessionRepository;
+import com.sjtu.notification.repository.NotificationRepository;
 import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.domain.ProjectMembership;
 import com.sjtu.project.domain.ProjectMembershipRequestType;
@@ -55,10 +56,12 @@ class ProjectMembershipIntegrationTest {
     @Autowired ProjectRepository projects;
     @Autowired UserRepository users;
     @Autowired AuthSessionRepository sessions;
+    @Autowired NotificationRepository notifications;
     @Autowired PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void cleanDatabase() {
+        notifications.deleteAll();
         registrations.deleteAll();
         activities.deleteAll();
         outcomes.deleteAll();
@@ -82,6 +85,11 @@ class ProjectMembershipIntegrationTest {
         long projectId = approvedProject(owner, admin);
         assertThat(body(get("/api/locations/" + projectId, member))
             .get("memberRecruitmentEnabled").asBoolean()).isFalse();
+        JsonNode closedState = body(get("/api/locations/" + projectId + "/membership", member));
+        assertThat(closedState.get("status").asText()).isEqualTo("none");
+        assertThat(closedState.get("canApply").asBoolean()).isFalse();
+        assertThat(body(get("/api/locations/" + projectId + "/membership", owner))
+            .get("status").asText()).isEqualTo("owner");
 
         HttpResponse<String> closed = post(
             "/api/locations/" + projectId + "/membership-applications",
@@ -100,6 +108,9 @@ class ProjectMembershipIntegrationTest {
             owner,
             Map.of("enabled", true)
         ).statusCode()).isEqualTo(200);
+        JsonNode openState = body(get("/api/locations/" + projectId + "/membership", member));
+        assertThat(openState.get("status").asText()).isEqualTo("none");
+        assertThat(openState.get("canApply").asBoolean()).isTrue();
 
         HttpResponse<String> application = post(
             "/api/locations/" + projectId + "/membership-applications",
@@ -108,6 +119,16 @@ class ProjectMembershipIntegrationTest {
         );
         assertThat(application.statusCode()).isEqualTo(200);
         long membershipId = body(application).get("id").asLong();
+        JsonNode applicationState = body(get("/api/locations/" + projectId + "/membership", member));
+        assertThat(applicationState.get("status").asText()).isEqualTo("pending");
+        assertThat(applicationState.get("requestType").asText()).isEqualTo("application");
+        assertThat(applicationState.get("canApply").asBoolean()).isFalse();
+
+        JsonNode workspace = body(get("/api/workspace/projects/" + projectId, owner));
+        assertThat(workspace.get("listingStatus").asText()).isEqualTo("online");
+        assertThat(workspace.get("pendingMembershipApplications").asInt()).isEqualTo(1);
+        assertThat(body(get("/api/workspace/projects/stats", owner))
+            .get("pendingMembershipApplications").asInt()).isEqualTo(1);
 
         JsonNode pending = body(get(
             "/api/workspace/projects/" + projectId + "/membership-applications",
@@ -121,6 +142,9 @@ class ProjectMembershipIntegrationTest {
             owner,
             Map.of("status", "approved")
         ).statusCode()).isEqualTo(200);
+        JsonNode activeState = body(get("/api/locations/" + projectId + "/membership", member));
+        assertThat(activeState.get("status").asText()).isEqualTo("active");
+        assertThat(activeState.get("canApply").asBoolean()).isFalse();
 
         JsonNode memberView = member(body(get("/api/workspace/projects/" + projectId, member)), memberUser.getId());
         assertThat(memberView.get("email").isNull()).isTrue();
@@ -135,6 +159,17 @@ class ProjectMembershipIntegrationTest {
             admin,
             Map.of("status", "offline")
         ).statusCode()).isEqualTo(200);
+        assertNotification(owner, "project.listing.offline", "Membership Test");
+        assertNotification(member, "project.listing.offline", "Membership Test");
+        long memberUnreadAfterOffline = body(get("/api/account/notifications/unread-count", member))
+            .get("count").asLong();
+        assertThat(put(
+            "/api/admin/projects/managed/" + projectId + "/status",
+            admin,
+            Map.of("status", "offline")
+        ).statusCode()).isEqualTo(200);
+        assertThat(body(get("/api/account/notifications/unread-count", member)).get("count").asLong())
+            .isEqualTo(memberUnreadAfterOffline);
         assertThat(projects.findById(projectId).orElseThrow().isMemberRecruitmentEnabled()).isTrue();
 
         assertError(post(
@@ -148,6 +183,9 @@ class ProjectMembershipIntegrationTest {
             admin,
             Map.of("status", "online")
         ).statusCode()).isEqualTo(200);
+        assertNotification(owner, "project.listing.online", "Membership Test");
+        assertNotification(member, "project.listing.online", "Membership Test");
+        assertNoNotification(other, "project.listing.online");
         assertThat(post(
             "/api/locations/" + projectId + "/membership-applications",
             other,
@@ -276,19 +314,13 @@ class ProjectMembershipIntegrationTest {
         String admin = login("admin@sjtu.edu.cn");
         long projectId = approvedProject(owner, admin);
 
-        String hash = passwordEncoder.encode(PASSWORD);
-        for (int i = 0; i < 49; i++) {
-            User filler = createUser("filler" + i + "@sjtu.edu.cn", "Filler " + i, hash);
-            ProjectMembership row = new ProjectMembership();
-            row.setProjectId(projectId);
-            row.setUserId(filler.getId());
-            row.setRequestType(ProjectMembershipRequestType.INVITATION);
-            row.setStatus(ProjectMembershipStatus.ACTIVE);
-            row.setRequestedBy(ownerUser.getId());
-            row.setDecidedBy(ownerUser.getId());
-            row.setJoinedAt(Instant.now());
-            memberships.save(row);
-        }
+        assertThat(put(
+            "/api/workspace/projects/" + projectId + "/member-limit",
+            owner,
+            Map.of("memberLimit", 1)
+        ).statusCode()).isEqualTo(200);
+        assertThat(body(get("/api/workspace/projects/" + projectId, owner)).get("memberLimit").asInt())
+            .isEqualTo(1);
 
         HttpResponse<String> invitation = post(
             "/api/workspace/projects/" + projectId + "/member-invitations",
@@ -318,7 +350,39 @@ class ProjectMembershipIntegrationTest {
         assertThat(memberships.countByProjectIdAndStatusIn(
             projectId,
             List.of(ProjectMembershipStatus.ACTIVE, ProjectMembershipStatus.LEAVE_REQUESTED)
-        )).isEqualTo(50);
+        )).isEqualTo(1);
+    }
+
+    @Test
+    void memberLimitCannotBeBelowActiveMembersAndIsOwnerOnly() throws Exception {
+        User ownerUser = createUser("limit-owner@sjtu.edu.cn", "Owner", Role.STUDENT, null);
+        User memberUser = createUser("limit-member@sjtu.edu.cn", "Member", Role.STUDENT, null);
+        User otherUser = createUser("limit-other@sjtu.edu.cn", "Other", Role.STUDENT, null);
+        User adminUser = createUser("limit-admin@sjtu.edu.cn", "Admin", Role.ADMIN, null);
+        String owner = login(ownerUser.getEmail());
+        String member = login(memberUser.getEmail());
+        String other = login(otherUser.getEmail());
+        String admin = login(adminUser.getEmail());
+        long projectId = approvedProject(owner, admin);
+
+        assertThat(put(
+            "/api/workspace/projects/" + projectId + "/member-limit",
+            member,
+            Map.of("memberLimit", 2)
+        ).statusCode()).isEqualTo(404);
+        assertError(put(
+            "/api/workspace/projects/" + projectId + "/member-limit",
+            owner,
+            Map.of("memberLimit", 0)
+        ), 400, "VALIDATION_FAILED");
+
+        inviteAndAccept(owner, member, projectId, memberUser.getEmail());
+        inviteAndAccept(owner, other, projectId, otherUser.getEmail());
+        assertError(put(
+            "/api/workspace/projects/" + projectId + "/member-limit",
+            owner,
+            Map.of("memberLimit", 1)
+        ), 409, "MEMBER_LIMIT_BELOW_ACTIVE");
     }
 
     private long approvedProject(String owner, String admin) throws Exception {
@@ -435,6 +499,24 @@ class ProjectMembershipIntegrationTest {
     private void assertError(HttpResponse<String> response, int status, String error) throws Exception {
         assertThat(response.statusCode()).isEqualTo(status);
         assertThat(body(response).get("error").asText()).isEqualTo(error);
+    }
+
+    private void assertNotification(String cookie, String templateKey, String projectName) throws Exception {
+        JsonNode notification = findNotification(cookie, templateKey);
+        assertThat(notification).isNotNull();
+        assertThat(notification.get("params").get("projectName").asText()).isEqualTo(projectName);
+        assertThat(notification.get("resourceType").asText()).isEqualTo("project");
+    }
+
+    private void assertNoNotification(String cookie, String templateKey) throws Exception {
+        assertThat(findNotification(cookie, templateKey)).isNull();
+    }
+
+    private JsonNode findNotification(String cookie, String templateKey) throws Exception {
+        for (JsonNode notification : body(get("/api/account/notifications?limit=100", cookie)).get("items")) {
+            if (templateKey.equals(notification.get("templateKey").asText())) return notification;
+        }
+        return null;
     }
 
     private HttpResponse<String> get(String path, String cookie) throws Exception {

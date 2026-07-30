@@ -11,6 +11,8 @@ import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.domain.Project;
+import com.sjtu.project.domain.ProjectMembershipRequestType;
+import com.sjtu.project.domain.ProjectMembershipStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.domain.ProjectStage;
 import com.sjtu.project.dto.ProjectMemberResponse;
@@ -18,6 +20,7 @@ import com.sjtu.project.dto.ProjectSaveRequest;
 import com.sjtu.project.dto.WorkspaceProjectResponse;
 import com.sjtu.project.dto.WorkspaceProjectStatsResponse;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -33,11 +36,15 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class WorkspaceProjectService {
 
     private final ProjectRepository projects;
+    private final ProjectMembershipRepository memberships;
     private final ActivityRepository activities;
     private final RegistrationRepository registrations;
     private final OutcomeRepository outcomes;
@@ -45,18 +52,22 @@ public class WorkspaceProjectService {
     private final PermissionService permissions;
     private final ProjectAccessService access;
     private final ProjectMemberViewService memberViews;
+    private final ProjectCoverStorageService coverStorage;
 
     public WorkspaceProjectService(
         ProjectRepository projects,
+        ProjectMembershipRepository memberships,
         ActivityRepository activities,
         RegistrationRepository registrations,
         OutcomeRepository outcomes,
         ProjectJson json,
         PermissionService permissions,
         ProjectAccessService access,
-        ProjectMemberViewService memberViews
+        ProjectMemberViewService memberViews,
+        ProjectCoverStorageService coverStorage
     ) {
         this.projects = projects;
+        this.memberships = memberships;
         this.activities = activities;
         this.registrations = registrations;
         this.outcomes = outcomes;
@@ -64,6 +75,7 @@ public class WorkspaceProjectService {
         this.permissions = permissions;
         this.access = access;
         this.memberViews = memberViews;
+        this.coverStorage = coverStorage;
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +90,7 @@ public class WorkspaceProjectService {
         List<Project> participating = access.listParticipating(currentUser.id());
         long ongoing = participating.stream().filter(project -> project.getStage() == ProjectStage.ONGOING).count();
         long pendingApplications = 0;
+        long pendingMembershipApplications = 0;
         long pendingOutcomes = 0;
         if (!participating.isEmpty()) {
             List<Long> participantIds = participating.stream().map(Project::getId).toList();
@@ -86,6 +99,11 @@ public class WorkspaceProjectService {
                 .map(Project::getId)
                 .toList();
             if (!ownedIds.isEmpty()) {
+                pendingMembershipApplications = memberships.countByProjectIdInAndRequestTypeAndStatus(
+                    ownedIds,
+                    ProjectMembershipRequestType.APPLICATION,
+                    ProjectMembershipStatus.PENDING
+                );
                 List<Long> activityIds = activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(ownedIds)
                     .stream()
                     .map(Activity::getId)
@@ -104,6 +122,7 @@ public class WorkspaceProjectService {
             participating.size(),
             ongoing,
             pendingApplications,
+            pendingMembershipApplications,
             pendingOutcomes
         );
     }
@@ -116,13 +135,24 @@ public class WorkspaceProjectService {
 
     @Transactional
     public WorkspaceProjectResponse create(AuthenticatedUser currentUser, ProjectSaveRequest request) {
+        return create(currentUser, request, null);
+    }
+
+    @Transactional
+    public WorkspaceProjectResponse create(
+        AuthenticatedUser currentUser,
+        ProjectSaveRequest request,
+        MultipartFile cover
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_CREATE);
         Project project = new Project();
         project.setOwnerId(currentUser.id());
         project.setReviewStatus(ProjectReviewStatus.DRAFT);
         project.setStage(ProjectStage.ONGOING);
         applyRequest(project, request);
-        return toResponse(currentUser, projects.save(project));
+        projects.saveAndFlush(project);
+        replaceCoverAfterCommit(project, cover);
+        return toResponse(currentUser, project);
     }
 
     @Transactional
@@ -130,6 +160,16 @@ public class WorkspaceProjectService {
         AuthenticatedUser currentUser,
         Long id,
         ProjectSaveRequest request
+    ) {
+        return update(currentUser, id, request, null);
+    }
+
+    @Transactional
+    public WorkspaceProjectResponse update(
+        AuthenticatedUser currentUser,
+        Long id,
+        ProjectSaveRequest request,
+        MultipartFile cover
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_UPDATE_OWN);
         Project project = access.requireOwner(id, currentUser.id());
@@ -148,6 +188,7 @@ public class WorkspaceProjectService {
             );
         }
         applyRequest(project, request);
+        replaceCoverAfterCommit(project, cover);
         return toResponse(currentUser, projects.save(project));
     }
 
@@ -199,11 +240,32 @@ public class WorkspaceProjectService {
         project.setCityAdcode(request.cityAdcode());
         applyCentroid(project, request.centroid());
         project.setCategory(request.category() == null ? 0 : request.category());
-        project.setCover(request.cover());
         project.setContentJson(json.write(request.content()));
         project.setSchool(request.school());
         project.setScheduleJson(json.write(request.schedule()));
         project.setOutcomesPlanJson(json.write(request.outcomesPlan()));
+    }
+
+    private void replaceCoverAfterCommit(Project project, MultipartFile cover) {
+        if (cover == null) return;
+        String previous = project.getCover();
+        String stored = coverStorage.store(project.getId(), cover);
+        project.setCover(stored);
+
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            coverStorage.delete(previous);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == TransactionSynchronization.STATUS_COMMITTED) {
+                    coverStorage.delete(previous);
+                } else {
+                    coverStorage.delete(stored);
+                }
+            }
+        });
     }
 
     private void applyCentroid(Project project, List<Double> centroid) {
@@ -232,6 +294,8 @@ public class WorkspaceProjectService {
             .collect(Collectors.toCollection(HashSet::new));
 
         List<Activity> projectActivities = activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(projectIds);
+        Map<Long, Activity> activityById = projectActivities.stream()
+            .collect(Collectors.toMap(Activity::getId, activity -> activity));
         Map<Long, Long> activityToProject = projectActivities.stream()
             .collect(Collectors.toMap(Activity::getId, Activity::getProjectId));
         Map<Long, List<ApplicationResponse>> applicationsByProject = new HashMap<>();
@@ -243,11 +307,26 @@ public class WorkspaceProjectService {
             if (!ownerActivityIds.isEmpty()) {
                 for (Registration registration
                     : registrations.findByActivityIdInOrderByCreatedAtAsc(ownerActivityIds)) {
+                    Activity activity = activityById.get(registration.getActivityId());
+                    if (activity == null) continue;
                     applicationsByProject
                         .computeIfAbsent(activityToProject.get(registration.getActivityId()), key -> new ArrayList<>())
-                        .add(ApplicationResponse.from(registration));
+                        .add(ApplicationResponse.from(registration, activity.getTitle()));
                 }
             }
+        }
+
+        Map<Long, Integer> pendingMembershipApplicationsByProject = new HashMap<>();
+        if (!ownedIds.isEmpty()) {
+            memberships.findByProjectIdInAndRequestTypeAndStatusOrderByCreatedAtAsc(
+                ownedIds,
+                ProjectMembershipRequestType.APPLICATION,
+                ProjectMembershipStatus.PENDING
+            ).forEach(membership -> pendingMembershipApplicationsByProject.merge(
+                membership.getProjectId(),
+                1,
+                Integer::sum
+            ));
         }
 
         Map<Long, List<WorkspaceOutcomeResponse>> outcomesByProject = new HashMap<>();
@@ -271,6 +350,7 @@ public class WorkspaceProjectService {
                 json.readObjectList(project.getScheduleJson()),
                 json.readStringList(project.getOutcomesPlanJson()),
                 membersByProject.getOrDefault(project.getId(), List.of()),
+                pendingMembershipApplicationsByProject.getOrDefault(project.getId(), 0),
                 applicationsByProject.getOrDefault(project.getId(), List.of()),
                 outcomesByProject.getOrDefault(project.getId(), List.of())
             ))

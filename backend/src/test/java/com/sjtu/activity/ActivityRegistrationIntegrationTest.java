@@ -121,6 +121,13 @@ class ActivityRegistrationIntegrationTest {
         // 报名后名额占用即时可见（含待审）。
         JsonNode afterRegister = json(get("/api/locations/" + projectId + "/activities", student));
         assertThat(afterRegister.get(0).get("enrolled").asLong()).isEqualTo(1);
+        assertThat(afterRegister.get(0).get("registrationStatus").asText()).isEqualTo("pending");
+
+        JsonNode workspaceActivities = json(get(
+            "/api/workspace/projects/" + projectId + "/activities",
+            student
+        ));
+        assertThat(workspaceActivities.get(0).get("registrationStatus").asText()).isEqualTo("pending");
 
         // 负责人工作台能看到申请并且统计联动。
         JsonNode stats = json(get("/api/workspace/projects/stats", owner));
@@ -130,7 +137,11 @@ class ActivityRegistrationIntegrationTest {
         JsonNode applications = mine.get("applications");
         assertThat(applications).hasSize(1);
         assertThat(applications.get(0).get("status").asText()).isEqualTo("pending");
+        assertThat(applications.get(0).get("activityId").asLong()).isEqualTo(activityId);
+        assertThat(applications.get(0).get("activityTitle").asText()).isEqualTo("宝塔山实地走访");
         assertThat(applications.get(0).get("studentId").asText()).isEqualTo("523030910001");
+        assertThat(applications.get(0).get("contact").asText()).isEqualTo("13800000000");
+        assertThat(applications.get(0).get("requestedAt").asText()).isNotBlank();
         long applicationId = applications.get(0).get("id").asLong();
 
         HttpResponse<String> approved = patch(
@@ -140,6 +151,7 @@ class ActivityRegistrationIntegrationTest {
         );
         assertThat(approved.statusCode()).isEqualTo(200);
         assertThat(json(approved).get("status").asText()).isEqualTo("approved");
+        assertThat(json(approved).get("activityTitle").asText()).isEqualTo("宝塔山实地走访");
 
         assertThat(json(get("/api/workspace/projects/stats", owner)).get("pendingApplications").asLong()).isEqualTo(0);
     }
@@ -441,6 +453,13 @@ class ActivityRegistrationIntegrationTest {
         assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("学生"))
             .statusCode()).isEqualTo(200);
 
+        HttpResponse<String> cancelOtherRegistration = delete(
+            "/api/activities/" + activityId + "/registration",
+            other
+        );
+        assertThat(cancelOtherRegistration.statusCode()).isEqualTo(404);
+        assertThat(json(cancelOtherRegistration).get("error").asText()).isEqualTo("REGISTRATION_NOT_FOUND");
+
         // 审批边界：非法裁决、重复裁决。
         long applicationId = json(get("/api/workspace/projects/" + projectId, owner))
             .get("applications").get(0).get("id").asLong();
@@ -465,7 +484,32 @@ class ActivityRegistrationIntegrationTest {
         assertThat(decidedTwice.statusCode()).isEqualTo(409);
         assertThat(json(decidedTwice).get("error").asText()).isEqualTo("APPLICATION_NOT_PENDING");
 
-        // 有历史报名的活动删除后归档，不再出现在活动目录中。
+        // 有待审或已通过报名时保护活动，不能删除。
+        HttpResponse<String> protectedDelete = delete(
+            "/api/workspace/projects/" + projectId + "/activities/" + activityId,
+            owner
+        );
+        assertThat(protectedDelete.statusCode()).isEqualTo(409);
+        assertThat(json(protectedDelete).get("error").asText())
+            .isEqualTo("ACTIVITY_HAS_ACTIVE_REGISTRATIONS");
+        assertThat(activities.findById(activityId).orElseThrow().getArchivedAt()).isNull();
+
+        // 报名人主动退出后释放名额，可以重新报名；历史行复用，不重复插入。
+        assertThat(delete("/api/activities/" + activityId + "/registration", student)
+            .statusCode()).isEqualTo(200);
+        assertThat(registrations.findById(applicationId).orElseThrow().getStatus())
+            .isEqualTo(RegistrationStatus.CANCELLED);
+        JsonNode afterCancel = json(get("/api/locations/" + projectId + "/activities", student));
+        assertThat(afterCancel.get(0).get("enrolled").asLong()).isZero();
+        assertThat(afterCancel.get(0).get("registrationStatus").isNull()).isTrue();
+
+        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("学生"))
+            .statusCode()).isEqualTo(200);
+        assertThat(registrations.count()).isEqualTo(1);
+        assertThat(delete("/api/activities/" + activityId + "/registration", student)
+            .statusCode()).isEqualTo(200);
+
+        // 仅剩取消历史时删除会归档，不破坏报名记录。
         assertThat(delete(
             "/api/workspace/projects/" + projectId + "/activities/" + activityId,
             owner

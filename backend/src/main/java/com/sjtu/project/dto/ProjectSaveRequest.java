@@ -25,9 +25,6 @@ public record ProjectSaveRequest(
     List<Double> centroid,
     Integer category,
 
-    @Size(max = 300, message = "封面地址过长")
-    String cover,
-
     List<Object> content,
 
     @Size(max = 120, message = "学校名称过长")
