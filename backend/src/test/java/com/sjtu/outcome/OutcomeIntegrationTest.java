@@ -1,6 +1,10 @@
 package com.sjtu.outcome;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.sjtu.support.MultipartTestBody.image;
+import static com.sjtu.support.MultipartTestBody.mp4;
+import static com.sjtu.support.MultipartTestBody.pdf;
+import static com.sjtu.support.MultipartTestBody.textAsImage;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,6 +14,8 @@ import com.sjtu.auth.repository.AuthSessionRepository;
 import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.support.MultipartTestBody;
+import com.sjtu.support.MultipartTestBody.FilePart;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
 import com.sjtu.user.domain.UserStatus;
@@ -18,23 +24,36 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class OutcomeIntegrationTest {
 
     private static final String PASSWORD = "123456";
+
+    @TempDir
+    static Path privateUploadDir;
+
+    @DynamicPropertySource
+    static void uploadProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.upload.private-dir", () -> privateUploadDir.toString());
+    }
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -87,10 +106,12 @@ class OutcomeIntegrationTest {
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
 
-        HttpResponse<String> submitted = post(
+        HttpResponse<String> submitted = postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes",
             owner,
-            outcomePayload("实践纪录片")
+            outcomePayload("实践纪录片"),
+            image("record.png"),
+            image("record-cover.png")
         );
         assertThat(submitted.statusCode()).isEqualTo(200);
         JsonNode outcome = json(submitted);
@@ -107,7 +128,11 @@ class OutcomeIntegrationTest {
         assertThat(reviews.get(0).get("submittedBy").asText()).isEqualTo("负责人");
 
         JsonNode detail = json(get("/api/admin/outcomes/reviews/" + outcomeId, admin));
-        assertThat(detail.get("sourceUrl").asText()).isEqualTo("/img/record.jpg");
+        assertThat(detail.get("sourceUrl").asText())
+            .isEqualTo("/api/outcomes/" + outcomeId + "/resource");
+        assertThat(detail.get("originalFileName").asText()).isEqualTo("record.png");
+        assertThat(get("/api/outcomes/" + outcomeId + "/resource", owner).statusCode()).isEqualTo(200);
+        assertThat(get("/api/outcomes/" + outcomeId + "/resource", admin).statusCode()).isEqualTo(200);
 
         HttpResponse<String> approved = post(
             "/api/admin/outcomes/reviews/" + outcomeId + "/decision",
@@ -122,7 +147,10 @@ class OutcomeIntegrationTest {
         assertThat(results).hasSize(1);
         assertThat(results.get(0).get("id").asText()).isEqualTo(String.valueOf(outcomeId));
         assertThat(results.get(0).get("locationId").asText()).isEqualTo(String.valueOf(projectId));
-        assertThat(results.get(0).get("thumbnail").asText()).isEqualTo("/img/record-cover.jpg");
+        assertThat(results.get(0).get("thumbnail").asText())
+            .isEqualTo("/api/outcomes/" + outcomeId + "/cover");
+        assertThat(results.get(0).get("url").asText())
+            .isEqualTo("/api/outcomes/" + outcomeId + "/resource");
         assertThat(results.get(0).get("date").asText()).isNotBlank();
 
         assertThat(get("/api/results/" + outcomeId, owner).statusCode()).isEqualTo(200);
@@ -147,10 +175,12 @@ class OutcomeIntegrationTest {
         long outcomeId = submitOutcome(owner, projectId, outcomePayload("待驳成果"));
 
         // 待审成果不可重新提交。
-        HttpResponse<String> resubmitPending = post(
+        HttpResponse<String> resubmitPending = postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes/" + outcomeId + "/resubmit",
             owner,
-            outcomePayload("待驳成果")
+            outcomePayload("待驳成果"),
+            null,
+            null
         );
         assertThat(resubmitPending.statusCode()).isEqualTo(409);
         assertThat(json(resubmitPending).get("error").asText()).isEqualTo("OUTCOME_NOT_RESUBMITTABLE");
@@ -175,17 +205,21 @@ class OutcomeIntegrationTest {
 
         // 被驳回后可重新提交，回到待审并清掉旧审核记录。
         Map<String, Object> edited = outcomePayload("修改后的成果");
-        edited.put("url", "/img/record-v2.jpg");
         edited.put("description", "补充清晰素材后的说明。");
-        HttpResponse<String> resubmitted = post(
+        String resourceUrl = json(get("/api/workspace/projects/" + projectId, owner))
+            .get("outcomes").get(0).get("url").asText();
+        HttpResponse<String> resubmitted = postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes/" + outcomeId + "/resubmit",
             owner,
-            edited
+            edited,
+            null,
+            null
         );
         assertThat(resubmitted.statusCode()).isEqualTo(200);
         assertThat(json(resubmitted).get("status").asText()).isEqualTo("pending");
         assertThat(json(resubmitted).get("title").asText()).isEqualTo("修改后的成果");
-        assertThat(json(resubmitted).get("url").asText()).isEqualTo("/img/record-v2.jpg");
+        assertThat(json(resubmitted).get("url").asText()).isEqualTo(resourceUrl);
+        assertThat(json(resubmitted).get("originalFileName").asText()).isEqualTo("record.png");
         assertThat(json(resubmitted).get("description").asText()).isEqualTo("补充清晰素材后的说明。");
         assertThat(json(resubmitted).get("reviewNote").isNull()).isTrue();
 
@@ -241,10 +275,12 @@ class OutcomeIntegrationTest {
 
         long projectId = createProject(owner, projectPayload());
 
-        HttpResponse<String> response = post(
+        HttpResponse<String> response = postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes",
             owner,
-            outcomePayload("草稿期成果")
+            outcomePayload("草稿期成果"),
+            image("draft.png"),
+            null
         );
         assertThat(response.statusCode()).isEqualTo(409);
         assertThat(json(response).get("error").asText()).isEqualTo("PROJECT_NOT_APPROVED");
@@ -285,24 +321,51 @@ class OutcomeIntegrationTest {
         assertThat(get("/api/admin/reviews/records", owner).statusCode()).isEqualTo(403);
 
         // 他人项目提交按 404 处理。
-        assertThat(post("/api/workspace/projects/" + projectId + "/outcomes", other, outcomePayload("x"))
+        assertThat(postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            other,
+            outcomePayload("x"),
+            image("other.png"),
+            null
+        )
             .statusCode()).isEqualTo(404);
 
-        // 危险协议与非法类型拦截。
-        Map<String, Object> badUrl = outcomePayload("非法链接");
-        badUrl.put("url", "javascript:alert(1)");
-        HttpResponse<String> badUrlResp = post("/api/workspace/projects/" + projectId + "/outcomes", owner, badUrl);
-        assertThat(badUrlResp.statusCode()).isEqualTo(400);
-        assertThat(json(badUrlResp).get("error").asText()).isEqualTo("INVALID_URL");
+        // 新成果必须有原文件，且后端按真实文件内容校验格式。
+        HttpResponse<String> missingFile = postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            owner,
+            outcomePayload("缺少文件"),
+            null,
+            null
+        );
+        assertThat(missingFile.statusCode()).isEqualTo(400);
+        assertThat(json(missingFile).get("error").asText()).isEqualTo("OUTCOME_RESOURCE_REQUIRED");
+
+        HttpResponse<String> fakeImage = postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            owner,
+            outcomePayload("伪装图片"),
+            textAsImage("fake.png"),
+            null
+        );
+        assertThat(fakeImage.statusCode()).isEqualTo(400);
+        assertThat(json(fakeImage).get("error").asText()).isEqualTo("INVALID_OUTCOME_FILE");
 
         Map<String, Object> badType = outcomePayload("非法类型");
         badType.put("type", "podcast");
-        HttpResponse<String> badTypeResp = post("/api/workspace/projects/" + projectId + "/outcomes", owner, badType);
+        HttpResponse<String> badTypeResp = postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            owner,
+            badType,
+            image("bad-type.png"),
+            null
+        );
         assertThat(badTypeResp.statusCode()).isEqualTo(400);
         assertThat(json(badTypeResp).get("error").asText()).isEqualTo("INVALID_OUTCOME_TYPE");
 
         // 无效裁决与不存在的成果。
         long outcomeId = submitOutcome(owner, projectId, outcomePayload("正常成果"));
+        assertThat(get("/api/outcomes/" + outcomeId + "/resource", other).statusCode()).isEqualTo(404);
         HttpResponse<String> badDecision = post(
             "/api/admin/outcomes/reviews/" + outcomeId + "/decision",
             admin,
@@ -311,6 +374,97 @@ class OutcomeIntegrationTest {
         assertThat(badDecision.statusCode()).isEqualTo(400);
         assertThat(json(badDecision).get("error").asText()).isEqualTo("INVALID_DECISION");
         assertThat(get("/api/admin/outcomes/reviews/999999", admin).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void articleAndVideoFilesUseControlledContentTypes() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+
+        Map<String, Object> article = outcomePayload("实践报告");
+        article.put("type", "article");
+        long articleId = json(postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            owner,
+            article,
+            pdf("report.pdf"),
+            null
+        )).get("id").asLong();
+        HttpResponse<String> pdfResponse = get("/api/outcomes/" + articleId + "/resource", owner);
+        assertThat(pdfResponse.statusCode()).isEqualTo(200);
+        assertThat(pdfResponse.headers().firstValue("Content-Type").orElse(""))
+            .startsWith("application/pdf");
+        assertThat(pdfResponse.headers().firstValue("Content-Disposition").orElse(""))
+            .startsWith("attachment");
+
+        Map<String, Object> video = outcomePayload("实践视频");
+        video.put("type", "video");
+        long videoId = json(postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            owner,
+            video,
+            mp4("practice.mp4"),
+            null
+        )).get("id").asLong();
+        HttpResponse<String> videoResponse = get("/api/outcomes/" + videoId + "/resource", owner);
+        assertThat(videoResponse.statusCode()).isEqualTo(200);
+        assertThat(videoResponse.headers().firstValue("Content-Type").orElse(""))
+            .startsWith("video/mp4");
+        assertThat(videoResponse.headers().firstValue("X-Content-Type-Options").orElse(""))
+            .isEqualTo("nosniff");
+        assertThat(getWithHeader(
+            "/api/outcomes/" + videoId + "/resource",
+            owner,
+            "Range",
+            "bytes=0-7"
+        ).statusCode()).isEqualTo(206);
+    }
+
+    @Test
+    void replacingAndRollingBackUploadsCleansPrivateFiles() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+
+        long outcomeId = submitOutcome(owner, projectId, outcomePayload("待替换成果"));
+        String previousKey = outcomes.findById(outcomeId).orElseThrow().getResourceStorageKey();
+        assertThat(Files.isRegularFile(privateUploadDir.resolve("outcomes").resolve(previousKey))).isTrue();
+        assertThat(post(
+            "/api/admin/outcomes/reviews/" + outcomeId + "/decision",
+            admin,
+            Map.of("decision", "rejected", "note", "请替换原图")
+        ).statusCode()).isEqualTo(200);
+
+        HttpResponse<String> replaced = postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes/" + outcomeId + "/resubmit",
+            owner,
+            outcomePayload("已替换成果"),
+            image("replacement.png"),
+            null
+        );
+        assertThat(replaced.statusCode()).isEqualTo(200);
+        String currentKey = outcomes.findById(outcomeId).orElseThrow().getResourceStorageKey();
+        assertThat(currentKey).isNotEqualTo(previousKey);
+        assertThat(Files.exists(privateUploadDir.resolve("outcomes").resolve(previousKey))).isFalse();
+        assertThat(Files.isRegularFile(privateUploadDir.resolve("outcomes").resolve(currentKey))).isTrue();
+
+        long before = fileCount();
+        HttpResponse<String> rolledBack = postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            owner,
+            outcomePayload("回滚成果"),
+            image("will-rollback.png"),
+            textAsImage("fake-cover.png")
+        );
+        assertThat(rolledBack.statusCode()).isEqualTo(400);
+        assertThat(fileCount()).isEqualTo(before);
     }
 
     @Test
@@ -387,14 +541,18 @@ class OutcomeIntegrationTest {
         Map<String, Object> payload = new HashMap<>();
         payload.put("title", title);
         payload.put("type", "image");
-        payload.put("url", "/img/record.jpg");
-        payload.put("cover", "/img/record-cover.jpg");
         payload.put("description", "实践过程影像记录。");
         return payload;
     }
 
     private long submitOutcome(String cookie, long projectId, Map<String, Object> payload) throws Exception {
-        HttpResponse<String> response = post("/api/workspace/projects/" + projectId + "/outcomes", cookie, payload);
+        HttpResponse<String> response = postOutcome(
+            "/api/workspace/projects/" + projectId + "/outcomes",
+            cookie,
+            payload,
+            image("record.png"),
+            null
+        );
         assertThat(response.statusCode()).isEqualTo(200);
         return json(response).get("id").asLong();
     }
@@ -469,6 +627,40 @@ class OutcomeIntegrationTest {
         builder = payload == null
             ? builder.POST(HttpRequest.BodyPublishers.noBody())
             : builder.POST(HttpRequest.BodyPublishers.ofString(writeJson(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> getWithHeader(
+        String path,
+        String cookie,
+        String name,
+        String value
+    ) throws Exception {
+        HttpRequest.Builder builder = request(path).header(name, value).GET();
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private long fileCount() throws Exception {
+        Path directory = privateUploadDir.resolve("outcomes");
+        if (!Files.isDirectory(directory)) return 0;
+        try (var paths = Files.list(directory)) {
+            return paths.filter(Files::isRegularFile).count();
+        }
+    }
+
+    private HttpResponse<String> postOutcome(
+        String path,
+        String cookie,
+        Object payload,
+        FilePart resource,
+        FilePart cover
+    ) throws Exception {
+        MultipartTestBody.Body body = MultipartTestBody.outcome(objectMapper, payload, resource, cover);
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, body.contentType())
+            .POST(body.publisher());
         if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }

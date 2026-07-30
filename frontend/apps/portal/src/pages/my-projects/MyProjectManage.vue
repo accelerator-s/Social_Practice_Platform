@@ -304,10 +304,10 @@ export default {
         this.actionError = this.$t("portal.myProjectManage.actionFailed");
       }
     },
-    async onResubmit(id, payload, done) {
+    async onResubmit(id, payload, done, onProgress) {
       this.actionError = "";
       try {
-        const updated = await resubmitOutcome(this.project.id, id, payload);
+        const updated = await resubmitOutcome(this.project.id, id, payload, onProgress);
         const outcome = this.project.outcomes.find((item) => item.id === id);
         if (outcome) Object.assign(outcome, updated);
         done();
@@ -316,10 +316,10 @@ export default {
         done(e);
       }
     },
-    async onSubmitOutcome(payload, done) {
+    async onSubmitOutcome(payload, done, onProgress) {
       this.actionError = "";
       try {
-        const created = await submitOutcome(this.project.id, payload);
+        const created = await submitOutcome(this.project.id, payload, onProgress);
         this.project.outcomes.unshift(created);
         done();
       } catch (e) {

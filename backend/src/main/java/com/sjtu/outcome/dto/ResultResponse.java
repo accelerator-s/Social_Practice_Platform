@@ -14,6 +14,10 @@ public record ResultResponse(
     String title,
     String thumbnail,
     String url,
+    String description,
+    String originalFileName,
+    String mediaType,
+    Long fileSize,
     String date
 ) {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
@@ -24,8 +28,12 @@ public record ResultResponse(
             String.valueOf(o.getProjectId()),
             o.getType().apiValue(),
             o.getTitle(),
-            o.getCover(),
-            o.getUrl(),
+            OutcomeMediaUrls.thumbnail(o),
+            OutcomeMediaUrls.resource(o),
+            o.getDescription(),
+            o.getResourceOriginalName(),
+            o.getResourceMediaType(),
+            o.getResourceSize(),
             date(o.getReviewedAt())
         );
     }

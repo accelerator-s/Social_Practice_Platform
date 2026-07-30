@@ -6,6 +6,7 @@ import com.sjtu.outcome.domain.OutcomeType;
 import com.sjtu.outcome.dto.OutcomeSubmitRequest;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.outcome.service.OutcomeFileStorageService.StoredFile;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.service.ProjectAccessService;
 import com.sjtu.support.exception.BusinessException;
@@ -13,45 +14,52 @@ import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import java.time.Instant;
-import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 // 项目成员提交 / 重新提交自己的成果，提交后进入待审状态。
 @Service
 public class WorkspaceOutcomeService {
 
-    // 只接受 http(s) 绝对地址或站内相对路径，挡掉 javascript: 之类可执行协议。
-    private static final Pattern SAFE_URL = Pattern.compile("^(https?://|/).+");
-
     private final OutcomeRepository outcomes;
     private final PermissionService permissions;
     private final ProjectAccessService access;
+    private final OutcomeFileStorageService files;
 
     public WorkspaceOutcomeService(
         OutcomeRepository outcomes,
         PermissionService permissions,
-        ProjectAccessService access
+        ProjectAccessService access,
+        OutcomeFileStorageService files
     ) {
         this.outcomes = outcomes;
         this.permissions = permissions;
         this.access = access;
+        this.files = files;
     }
 
     @Transactional
     public WorkspaceOutcomeResponse submit(
         AuthenticatedUser currentUser,
         Long projectId,
-        OutcomeSubmitRequest request
+        OutcomeSubmitRequest request,
+        MultipartFile resource,
+        MultipartFile cover
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.OUTCOME_CREATE_OWN);
         requireParticipant(currentUser, projectId);
         Outcome outcome = new Outcome();
         outcome.setProjectId(projectId);
         outcome.setSubmitterId(currentUser.id());
-        apply(outcome, request);
+        OutcomeType type = apply(outcome, request);
         outcome.setReviewStatus(OutcomeReviewStatus.PENDING);
+        outcomes.saveAndFlush(outcome);
+        replaceResource(outcome, type, resource, true);
+        replaceCover(outcome, cover);
         return WorkspaceOutcomeResponse.from(outcomes.save(outcome), currentUser.id());
     }
 
@@ -60,7 +68,9 @@ public class WorkspaceOutcomeService {
         AuthenticatedUser currentUser,
         Long projectId,
         Long outcomeId,
-        OutcomeSubmitRequest request
+        OutcomeSubmitRequest request,
+        MultipartFile resource,
+        MultipartFile cover
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.OUTCOME_CREATE_OWN);
         requireParticipant(currentUser, projectId);
@@ -75,7 +85,11 @@ public class WorkspaceOutcomeService {
             throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_NOT_RESUBMITTABLE",
                 "仅被驳回的成果可重新提交");
         }
-        apply(outcome, request);
+        OutcomeType previousType = outcome.getType();
+        OutcomeType type = apply(outcome, request);
+        boolean resourceRequired = outcome.getResourceStorageKey() == null || type != previousType;
+        replaceResource(outcome, type, resource, resourceRequired);
+        replaceCover(outcome, cover);
         outcome.setReviewStatus(OutcomeReviewStatus.PENDING);
         outcome.setSubmittedAt(Instant.now());
         outcome.setReviewedAt(null);
@@ -90,28 +104,73 @@ public class WorkspaceOutcomeService {
         return project;
     }
 
-    private void apply(Outcome outcome, OutcomeSubmitRequest request) {
+    private OutcomeType apply(Outcome outcome, OutcomeSubmitRequest request) {
         String title = request.title().trim();
-        String url = request.url().trim();
-        String cover = request.cover() == null ? "" : request.cover().trim();
         String description = request.description() == null ? "" : request.description().trim();
         OutcomeType type = OutcomeType.fromApi(request.type());
         if (type == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_OUTCOME_TYPE",
                 "无效的成果类型");
         }
-        if (title.length() > 120 || url.length() > 500 || cover.length() > 500 || description.length() > 2000) {
+        if (title.length() > 120 || description.length() > 2000) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_OUTCOME",
                 "成果信息过长");
         }
-        if (!SAFE_URL.matcher(url).matches() || (!cover.isEmpty() && !SAFE_URL.matcher(cover).matches())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_URL",
-                "链接格式不合法");
-        }
         outcome.setTitle(title);
         outcome.setType(type);
-        outcome.setUrl(url);
-        outcome.setCover(cover.isEmpty() ? null : cover);
         outcome.setDescription(description.isEmpty() ? null : description);
+        return type;
+    }
+
+    private void replaceResource(
+        Outcome outcome,
+        OutcomeType type,
+        MultipartFile resource,
+        boolean required
+    ) {
+        if (resource == null || resource.isEmpty()) {
+            if (required) {
+                throw new BusinessException(
+                    HttpStatus.BAD_REQUEST,
+                    "OUTCOME_RESOURCE_REQUIRED",
+                    "请选择与成果类型匹配的文件"
+                );
+            }
+            return;
+        }
+        String previous = outcome.getResourceStorageKey();
+        StoredFile stored = files.storeResource(outcome.getId(), type, resource);
+        outcome.setResourceStorageKey(stored.storageKey());
+        outcome.setResourceOriginalName(stored.originalName());
+        outcome.setResourceMediaType(stored.mediaType());
+        outcome.setResourceSize(stored.size());
+        outcome.setUrl(null);
+        scheduleReplacement(previous, stored.storageKey());
+    }
+
+    private void replaceCover(Outcome outcome, MultipartFile cover) {
+        if (cover == null || cover.isEmpty()) return;
+        String previous = outcome.getCoverStorageKey();
+        StoredFile stored = files.storeCover(outcome.getId(), cover);
+        outcome.setCoverStorageKey(stored.storageKey());
+        outcome.setCover(null);
+        scheduleReplacement(previous, stored.storageKey());
+    }
+
+    private void scheduleReplacement(String previous, String stored) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            files.delete(previous);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == TransactionSynchronization.STATUS_COMMITTED) {
+                    files.delete(previous);
+                } else {
+                    files.delete(stored);
+                }
+            }
+        });
     }
 }

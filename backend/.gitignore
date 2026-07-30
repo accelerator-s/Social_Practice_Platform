@@ -1,4 +1,5 @@
 target/
 .m2/
 uploads/
+private-uploads/
 .mvn/wrapper/maven-wrapper.jar

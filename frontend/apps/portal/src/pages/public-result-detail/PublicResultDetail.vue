@@ -16,10 +16,31 @@
         <p class="result-page__date">{{ $t("portal.publicResultDetail.publishedAt", { date: result.date }) }}</p>
 
         <BaseCard as="section" class="result-page__media" radius="8px">
-          <div class="result-page__thumb">
+          <div v-if="result.type === 'image'" class="result-page__image">
+            <img :src="result.url" :alt="result.title" />
+          </div>
+          <video
+            v-else-if="result.type === 'video'"
+            class="result-page__video"
+            :src="result.url"
+            :poster="result.thumbnail || undefined"
+            controls
+            preload="metadata"
+          ></video>
+          <div v-else class="result-page__thumb">
             <img :src="thumbImage" :alt="$t('portal.publicResultDetail.coverAlt', { title: result.title })" @error="onThumbError" />
           </div>
         </BaseCard>
+
+        <section v-if="result.description" class="result-page__description">
+          <h2>{{ $t("portal.publicResultDetail.description") }}</h2>
+          <p>{{ result.description }}</p>
+        </section>
+
+        <p v-if="result.originalFileName" class="result-page__file">
+          {{ result.originalFileName }}
+          <template v-if="result.fileSize"> · {{ formatSize(result.fileSize) }}</template>
+        </p>
 
         <div class="result-page__actions">
           <a class="result-page__src" :href="result.url" target="_blank" rel="noopener">
@@ -109,6 +130,10 @@ export default {
     onThumbError() {
       this.thumbFailed = true;
     },
+    formatSize(bytes) {
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    },
   },
 };
 </script>
@@ -147,6 +172,26 @@ export default {
   background-color: var(--placeholder);
   overflow: hidden;
 }
+.result-page__image {
+  display: flex;
+  min-height: 16rem;
+  max-height: 38rem;
+  align-items: center;
+  justify-content: center;
+  background: var(--placeholder);
+}
+.result-page__image img {
+  width: 100%;
+  max-height: 38rem;
+  display: block;
+  object-fit: contain;
+}
+.result-page__video {
+  width: 100%;
+  max-height: 38rem;
+  display: block;
+  background: #111;
+}
 .result-page__thumb img {
   position: absolute;
   inset: 0;
@@ -161,6 +206,14 @@ export default {
   flex-wrap: wrap;
   gap: 1rem;
 }
+.result-page__description {
+  margin-top: 1.8rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--border);
+}
+.result-page__description h2 { font-size: 1.05rem; }
+.result-page__description p { margin-top: 0.65rem; line-height: 1.75; white-space: pre-wrap; }
+.result-page__file { margin-top: 1rem; font-size: 0.78rem; color: var(--ink-secondary); overflow-wrap: anywhere; }
 .result-page__src {
   display: inline-flex;
 }

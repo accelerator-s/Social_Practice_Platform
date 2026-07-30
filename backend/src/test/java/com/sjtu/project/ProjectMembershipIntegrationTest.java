@@ -16,6 +16,7 @@ import com.sjtu.project.domain.ProjectMembershipRequestType;
 import com.sjtu.project.domain.ProjectMembershipStatus;
 import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.support.MultipartTestBody;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
 import com.sjtu.user.domain.UserStatus;
@@ -24,6 +25,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -31,18 +33,29 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class ProjectMembershipIntegrationTest {
 
     private static final String PASSWORD = "123456";
+
+    @TempDir
+    static Path privateUploadDir;
+
+    @DynamicPropertySource
+    static void uploadProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.upload.private-dir", () -> privateUploadDir.toString());
+    }
     private final HttpClient client = HttpClient.newHttpClient();
     private final ObjectMapper json = new ObjectMapper();
 
@@ -266,7 +279,7 @@ class ProjectMembershipIntegrationTest {
         long projectId = approvedProject(owner, admin);
         inviteAndAccept(owner, member, projectId, memberUser.getEmail());
 
-        HttpResponse<String> memberOutcome = post(
+        HttpResponse<String> memberOutcome = postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes",
             member,
             outcome("Member outcome")
@@ -274,7 +287,7 @@ class ProjectMembershipIntegrationTest {
         assertThat(memberOutcome.statusCode()).isEqualTo(200);
         long memberOutcomeId = body(memberOutcome).get("id").asLong();
 
-        HttpResponse<String> ownerOutcome = post(
+        HttpResponse<String> ownerOutcome = postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes",
             owner,
             outcome("Owner outcome")
@@ -292,12 +305,12 @@ class ProjectMembershipIntegrationTest {
             Map.of("decision", "rejected", "note", "Revise")
         ).statusCode()).isEqualTo(200);
 
-        assertThat(post(
+        assertThat(postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes/" + memberOutcomeId + "/resubmit",
             member,
             outcome("Member outcome revised")
         ).statusCode()).isEqualTo(200);
-        assertError(post(
+        assertError(postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes/" + ownerOutcomeId + "/resubmit",
             member,
             outcome("Owner outcome tampered")
@@ -451,9 +464,7 @@ class ProjectMembershipIntegrationTest {
     private Map<String, Object> outcome(String title) {
         return Map.of(
             "title", title,
-            "type", "article",
-            "url", "/outcomes/test",
-            "cover", "/outcomes/cover",
+            "type", "image",
             "description", "Test outcome"
         );
     }
@@ -530,6 +541,20 @@ class ProjectMembershipIntegrationTest {
         builder = payload == null
             ? builder.POST(HttpRequest.BodyPublishers.noBody())
             : builder.POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> postOutcome(String path, String cookie, Object payload) throws Exception {
+        MultipartTestBody.Body body = MultipartTestBody.outcome(
+            json,
+            payload,
+            MultipartTestBody.image("outcome.png"),
+            null
+        );
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, body.contentType())
+            .POST(body.publisher());
         if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }

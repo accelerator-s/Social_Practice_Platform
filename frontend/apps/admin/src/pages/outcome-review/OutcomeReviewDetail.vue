@@ -19,7 +19,18 @@
 
         <div class="ord__layout">
           <div class="ord__content">
-        <div class="ord__preview" :style="coverStyle">
+        <div v-if="outcome.type === 'image'" class="ord__preview">
+          <img :src="outcome.sourceUrl" :alt="outcome.title" />
+        </div>
+        <video
+          v-else-if="outcome.type === 'video'"
+          class="ord__video"
+          :src="outcome.sourceUrl"
+          :poster="outcome.cover || undefined"
+          controls
+          preload="metadata"
+        ></video>
+        <div v-else class="ord__preview" :style="coverStyle">
           <span v-if="!outcome.cover" class="ord__preview-empty">{{ $t("admin.outcomeReviewDetail.previewEmpty") }}</span>
         </div>
 
@@ -30,6 +41,14 @@
           <div v-if="outcome.sourceUrl">
             <dt>{{ $t("admin.outcomeReviewDetail.sourceUrl") }}</dt>
             <dd><a :href="outcome.sourceUrl" target="_blank" rel="noopener">{{ $t("admin.outcomeReviewDetail.viewSource") }}</a></dd>
+          </div>
+          <div v-if="outcome.originalFileName">
+            <dt>{{ $t("admin.outcomeReviewDetail.fileName") }}</dt>
+            <dd>{{ outcome.originalFileName }}</dd>
+          </div>
+          <div v-if="outcome.fileSize">
+            <dt>{{ $t("admin.outcomeReviewDetail.fileSize") }}</dt>
+            <dd>{{ formatSize(outcome.fileSize) }}</dd>
           </div>
         </dl>
 
@@ -56,7 +75,7 @@
           />
           <p v-if="error" class="ord__err">{{ error }}</p>
           <div class="ord__actions">
-            <BaseButton variant="solid" :loading="submitting" @click="decide('approved')">
+            <BaseButton variant="solid" :loading="submitting" @click="openApprovalConfirm">
               {{ $t("admin.outcomeReviewDetail.approve") }}
             </BaseButton>
             <BaseButton variant="outline" :loading="submitting" @click="decide('rejected')">
@@ -68,6 +87,29 @@
           </aside>
         </div>
       </template>
+
+    <BaseDialog
+      :open="showApprovalConfirm"
+      :title="$t('admin.outcomeReviewDetail.approveConfirmTitle')"
+      size="sm"
+      @close="closeApprovalConfirm"
+    >
+      <p class="ord__confirm-copy">
+        {{ $t("admin.outcomeReviewDetail.approveConfirmBody", { title: outcome ? outcome.title : "" }) }}
+      </p>
+      <p class="ord__confirm-warning">
+        {{ $t("admin.outcomeReviewDetail.approveConfirmWarning") }}
+      </p>
+      <p v-if="error" class="ord__err">{{ error }}</p>
+      <template #footer>
+        <BaseButton variant="outline" :disabled="submitting" @click="closeApprovalConfirm">
+          {{ $t("admin.outcomeReviewDetail.cancelConfirm") }}
+        </BaseButton>
+        <BaseButton variant="solid" :loading="submitting" @click="decide('approved')">
+          {{ $t("admin.outcomeReviewDetail.approveConfirmAction") }}
+        </BaseButton>
+      </template>
+    </BaseDialog>
 
     <BaseDialog :open="showResult" :title="resultTitle" size="sm" @close="onResultClose">
       {{ resultBody }}
@@ -110,6 +152,7 @@ export default {
       note: "",
       error: "",
       submitting: false,
+      showApprovalConfirm: false,
       showResult: false,
       resultTitle: "",
       resultBody: "",
@@ -141,6 +184,7 @@ export default {
       try {
         await submitOutcomeDecision({ id: this.outcome.id, decision, note: this.note });
         this.outcome.status = decision;
+        this.showApprovalConfirm = false;
         this.resultTitle =
           decision === "approved"
             ? this.$t("admin.outcomeReviewDetail.resultApproved")
@@ -156,8 +200,21 @@ export default {
         this.submitting = false;
       }
     },
+    openApprovalConfirm() {
+      this.error = "";
+      this.showApprovalConfirm = true;
+    },
+    closeApprovalConfirm() {
+      if (this.submitting) return;
+      this.showApprovalConfirm = false;
+      this.error = "";
+    },
     onResultClose() {
       this.showResult = false;
+    },
+    formatSize(bytes) {
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
     },
   },
 };
@@ -270,6 +327,28 @@ export default {
   margin: 0;
   font-size: 0.88rem;
   opacity: 0.7;
+}
+.ord__preview img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+.ord__video {
+  width: 100%;
+  max-height: 30rem;
+  margin-top: 1.4rem;
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #111;
+}
+.ord__confirm-copy { line-height: 1.7; }
+.ord__confirm-warning {
+  margin-top: 0.8rem;
+  color: var(--danger);
+  font-size: 0.86rem;
+  line-height: 1.6;
 }
 @media (max-width: 56rem) {
   .ord__main {

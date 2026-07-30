@@ -47,3 +47,41 @@ export async function http(path, { redirectOnUnauthorized = true, ...options } =
   }
   return res.json();
 }
+
+// 大文件成果上传使用 XHR 提供进度，其余错误与 fetch 数据层保持同一语义。
+export function uploadMultipart(
+  path,
+  { method = "POST", body, onProgress, redirectOnUnauthorized = true } = {}
+) {
+  if (typeof XMLHttpRequest === "undefined" || typeof onProgress !== "function") {
+    return http(path, { method, body, redirectOnUnauthorized });
+  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, path);
+    xhr.withCredentials = true;
+    xhr.responseType = "json";
+    xhr.upload.addEventListener("progress", (event) => {
+      if (!event.lengthComputable) return;
+      onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+    });
+    xhr.addEventListener("load", () => {
+      const bodyValue = xhr.response || null;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        resolve(bodyValue);
+        return;
+      }
+      if (xhr.status === 401 && redirectOnUnauthorized) onUnauthorized();
+      const error = new Error(
+        (bodyValue && bodyValue.message) || `API ${xhr.status} ${path}`
+      );
+      error.status = xhr.status;
+      error.body = bodyValue;
+      reject(error);
+    });
+    xhr.addEventListener("error", () => reject(new Error("网络连接失败，请稍后重试")));
+    xhr.addEventListener("abort", () => reject(new Error("上传已取消")));
+    xhr.send(body);
+  });
+}

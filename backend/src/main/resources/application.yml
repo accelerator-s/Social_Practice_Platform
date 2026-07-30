@@ -15,8 +15,8 @@ spring:
     enabled: true
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 6MB
+      max-file-size: 100MB
+      max-request-size: 106MB
   jpa:
     hibernate:
       ddl-auto: validate
@@ -46,6 +46,8 @@ spring:
 app:
   upload:
     dir: ${APP_UPLOAD_DIR:./uploads}
+    # 待审核成果不得放在 /uploads 公共静态目录中。
+    private-dir: ${APP_PRIVATE_UPLOAD_DIR:./private-uploads}
   auth:
     token-cookie-name: social-practice-auth-token
     cookie-secure: ${AUTH_COOKIE_SECURE:false}
@@ -146,6 +148,14 @@ app:
           max-attempts: ${APP_RATE_LIMIT_PROJECT_COVER_USER_MAX_ATTEMPTS:10}
           window: ${APP_RATE_LIMIT_PROJECT_COVER_USER_WINDOW:PT10M}
           lock-duration: ${APP_RATE_LIMIT_PROJECT_COVER_USER_LOCK_DURATION:PT10M}
+        outcome-upload-ip:
+          max-attempts: ${APP_RATE_LIMIT_OUTCOME_UPLOAD_IP_MAX_ATTEMPTS:30}
+          window: ${APP_RATE_LIMIT_OUTCOME_UPLOAD_IP_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_OUTCOME_UPLOAD_IP_LOCK_DURATION:PT10M}
+        outcome-upload-user:
+          max-attempts: ${APP_RATE_LIMIT_OUTCOME_UPLOAD_USER_MAX_ATTEMPTS:10}
+          window: ${APP_RATE_LIMIT_OUTCOME_UPLOAD_USER_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_OUTCOME_UPLOAD_USER_LOCK_DURATION:PT10M}
     login-protection:
       ip:
         max-attempts: ${APP_LOGIN_PROTECTION_IP_MAX_ATTEMPTS:30}

@@ -84,6 +84,10 @@
  * @property {string} title
  * @property {string} thumbnail
  * @property {string} url
+ * @property {string} description
+ * @property {string} originalFileName
+ * @property {string} mediaType
+ * @property {number} fileSize
  * @property {string} date
  */
 
@@ -190,6 +194,10 @@ export function createResult(raw = {}) {
     title: raw.title || "",
     thumbnail: raw.thumbnail || "",
     url: raw.url || "",
+    description: raw.description || "",
+    originalFileName: raw.originalFileName || "",
+    mediaType: raw.mediaType || "",
+    fileSize: typeof raw.fileSize === "number" ? raw.fileSize : 0,
     date: raw.date || "",
   };
 }

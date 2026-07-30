@@ -33,11 +33,27 @@ public class Outcome {
     @Column(nullable = false, length = 32)
     private OutcomeType type;
 
-    @Column(nullable = false, length = 500)
+    // Legacy link fields remain readable for rows created before file uploads were introduced.
+    @Column(length = 500)
     private String url;
 
     @Column(length = 500)
     private String cover;
+
+    @Column(name = "resource_storage_key", length = 255)
+    private String resourceStorageKey;
+
+    @Column(name = "resource_original_name", length = 255)
+    private String resourceOriginalName;
+
+    @Column(name = "resource_media_type", length = 100)
+    private String resourceMediaType;
+
+    @Column(name = "resource_size")
+    private Long resourceSize;
+
+    @Column(name = "cover_storage_key", length = 255)
+    private String coverStorageKey;
 
     @Column(length = 2000)
     private String description;
@@ -128,6 +144,46 @@ public class Outcome {
 
     public void setCover(String cover) {
         this.cover = cover;
+    }
+
+    public String getResourceStorageKey() {
+        return resourceStorageKey;
+    }
+
+    public void setResourceStorageKey(String resourceStorageKey) {
+        this.resourceStorageKey = resourceStorageKey;
+    }
+
+    public String getResourceOriginalName() {
+        return resourceOriginalName;
+    }
+
+    public void setResourceOriginalName(String resourceOriginalName) {
+        this.resourceOriginalName = resourceOriginalName;
+    }
+
+    public String getResourceMediaType() {
+        return resourceMediaType;
+    }
+
+    public void setResourceMediaType(String resourceMediaType) {
+        this.resourceMediaType = resourceMediaType;
+    }
+
+    public Long getResourceSize() {
+        return resourceSize;
+    }
+
+    public void setResourceSize(Long resourceSize) {
+        this.resourceSize = resourceSize;
+    }
+
+    public String getCoverStorageKey() {
+        return coverStorageKey;
+    }
+
+    public void setCoverStorageKey(String coverStorageKey) {
+        this.coverStorageKey = coverStorageKey;
     }
 
     public String getDescription() {

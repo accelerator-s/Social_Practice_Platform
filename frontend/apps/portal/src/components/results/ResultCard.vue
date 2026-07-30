@@ -1,11 +1,9 @@
 <template>
   <BaseCard
-    as="a"
+    as="router-link"
     interactive
     class="result-card"
-    :href="result.url"
-    target="_blank"
-    rel="noopener"
+    :to="$loc({ name: $routes.portal.results.detail, params: { resultId: result.id } })"
   >
     <div class="thumb" :style="thumbStyle">
       <BaseTag variant="solid" class="type">{{ typeLabel }}</BaseTag>

@@ -17,6 +17,9 @@ public record AdminOutcomeReviewResponse(
     String cover,
     String description,
     String sourceUrl,
+    String originalFileName,
+    String mediaType,
+    Long fileSize,
     String reviewNote
 ) {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
@@ -30,9 +33,12 @@ public record AdminOutcomeReviewResponse(
             submitterName,
             date(o.getSubmittedAt()),
             o.getReviewStatus().apiValue(),
-            o.getCover(),
+            OutcomeMediaUrls.thumbnail(o),
             o.getDescription(),
-            o.getUrl(),
+            OutcomeMediaUrls.resource(o),
+            o.getResourceOriginalName(),
+            o.getResourceMediaType(),
+            o.getResourceSize(),
             o.getReviewNote()
         );
     }

@@ -1,5 +1,5 @@
 // 我的项目工作台数据：走后端 /api/workspace/projects。
-import { apiPath, http } from "./http-client.js";
+import { apiPath, http, uploadMultipart } from "./http-client.js";
 
 export async function fetchMyProjects() {
   return http(apiPath("/workspace/projects"));
@@ -85,23 +85,37 @@ export async function decideApplication(projectId, applicationId, status) {
 /**
  * 提交一条成果（进入待审）。
  * @param {string} projectId
- * @param {{ title: string, type: string, url: string, cover?: string, description?: string }} payload
+ * @param {{ title: string, type: string, description?: string, resourceFile: File, coverFile?: File }} payload
  */
-export async function submitOutcome(projectId, payload) {
-  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/outcomes`), {
+export async function submitOutcome(projectId, payload, onProgress) {
+  return uploadMultipart(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/outcomes`), {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: outcomeForm(payload),
+    onProgress,
   });
 }
 
 /** 被驳回的成果重新送审。 */
-export async function resubmitOutcome(projectId, outcomeId, payload) {
-  return http(
+export async function resubmitOutcome(projectId, outcomeId, payload, onProgress) {
+  return uploadMultipart(
     apiPath(
       `/workspace/projects/${encodeURIComponent(projectId)}/outcomes/${encodeURIComponent(outcomeId)}/resubmit`
     ),
-    { method: "POST", body: JSON.stringify(payload) }
+    { method: "POST", body: outcomeForm(payload), onProgress }
   );
+}
+
+function outcomeForm(payload = {}) {
+  const form = new FormData();
+  const metadata = {
+    title: payload.title,
+    type: payload.type,
+    description: payload.description || "",
+  };
+  form.append("outcome", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+  if (payload.resourceFile) form.append("resource", payload.resourceFile);
+  if (payload.coverFile) form.append("cover", payload.coverFile);
+  return form;
 }
 
 /** 本项目下的活动列表（含名额占用数）。 */

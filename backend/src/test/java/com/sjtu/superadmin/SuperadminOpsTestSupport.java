@@ -15,6 +15,7 @@ import com.sjtu.superadmin.repository.GovernanceFlagRepository;
 import com.sjtu.superadmin.repository.OpsAlertRepository;
 import com.sjtu.superadmin.repository.RequestMetricBucketRepository;
 import com.sjtu.superadmin.repository.VisitStatRepository;
+import com.sjtu.support.MultipartTestBody;
 import com.sjtu.support.metrics.RequestMetricsCollector;
 import com.sjtu.support.security.SecurityRateLimitRepository;
 import com.sjtu.user.domain.Role;
@@ -25,15 +26,19 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 // 运维台测试的公共部分：库表清理、建号登录与 HTTP 工具。
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -41,6 +46,14 @@ import org.springframework.test.context.ActiveProfiles;
 abstract class SuperadminOpsTestSupport {
 
     static final String PASSWORD = "123456";
+
+    @TempDir
+    static Path privateUploadDir;
+
+    @DynamicPropertySource
+    static void uploadProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.upload.private-dir", () -> privateUploadDir.toString());
+    }
 
     final HttpClient client = HttpClient.newHttpClient();
     final ObjectMapper objectMapper = new ObjectMapper();
@@ -158,14 +171,16 @@ abstract class SuperadminOpsTestSupport {
     }
 
     long submitOutcome(String owner, long projectId, String title, String url) throws Exception {
-        HttpResponse<String> response = post(
+        String description = url != null && (url.startsWith("http://") || url.startsWith("https://"))
+            ? "实践过程影像记录：" + url
+            : "实践过程影像记录。";
+        HttpResponse<String> response = postOutcome(
             "/api/workspace/projects/" + projectId + "/outcomes",
             owner,
             Map.of(
                 "title", title,
                 "type", "image",
-                "url", url,
-                "description", "实践过程影像记录。"
+                "description", description
             )
         );
         assertThat(response.statusCode()).isEqualTo(200);
@@ -192,6 +207,20 @@ abstract class SuperadminOpsTestSupport {
         builder = payload == null
             ? builder.POST(HttpRequest.BodyPublishers.noBody())
             : builder.POST(HttpRequest.BodyPublishers.ofString(writeJson(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    HttpResponse<String> postOutcome(String path, String cookie, Object payload) throws Exception {
+        MultipartTestBody.Body body = MultipartTestBody.outcome(
+            objectMapper,
+            payload,
+            MultipartTestBody.image("outcome.png"),
+            null
+        );
+        HttpRequest.Builder builder = request(path)
+            .header(HttpHeaders.CONTENT_TYPE, body.contentType())
+            .POST(body.publisher());
         if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }

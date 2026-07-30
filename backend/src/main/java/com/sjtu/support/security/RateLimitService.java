@@ -228,6 +228,26 @@ public class RateLimitService {
         );
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkOutcomeUploadAllowed(String ip, Long userId) {
+        hitOrThrow(
+            "outcome-upload:ip:" + normalizeIp(ip),
+            accountActionLimits.outcomeUploadIp(),
+            "OUTCOME_UPLOAD_RATE_LIMITED",
+            "成果上传过于频繁，请稍后再试",
+            ip,
+            "ip"
+        );
+        hitOrThrow(
+            "outcome-upload:user:" + userId,
+            accountActionLimits.outcomeUploadUser(),
+            "OUTCOME_UPLOAD_RATE_LIMITED",
+            "成果上传过于频繁，请稍后再试",
+            ip,
+            "user"
+        );
+    }
+
     private boolean isExpired(SecurityRateLimit limit, RateLimitRule rule, Instant now) {
         return limit.getWindowStartedAt().plus(rule.window()).isBefore(now);
     }
