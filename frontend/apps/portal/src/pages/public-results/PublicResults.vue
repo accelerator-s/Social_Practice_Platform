@@ -5,7 +5,76 @@
       <h1 class="pub-results__title">{{ $t("portal.publicResults.title") }}</h1>
       <p class="pub-results__note">{{ $t("portal.publicResults.note") }}</p>
 
-      <div class="pub-results__filters" role="tablist">
+      <div class="pub-results__views" role="tablist" :aria-label="$t('portal.publicResults.viewLabel')">
+        <button
+          v-for="view in views"
+          :key="view.value"
+          type="button"
+          role="tab"
+          class="pub-results__view"
+          :class="{ 'is-active': view.value === viewMode }"
+          :aria-selected="view.value === viewMode ? 'true' : 'false'"
+          @click="setViewMode(view.value)"
+        >
+          {{ view.label }}
+        </button>
+      </div>
+
+      <section v-if="viewMode === 'project'" class="pub-results__project-browser">
+        <template v-if="!selectedProject">
+          <div class="pub-results__search">
+            <BaseIcon name="search" :size="18" />
+            <input
+              v-model.trim="projectQuery"
+              class="pub-results__search-input"
+              type="search"
+              :aria-label="$t('portal.publicResults.projectSearchLabel')"
+              :placeholder="$t('portal.publicResults.projectSearchPlaceholder')"
+            />
+          </div>
+
+          <BaseLoading v-if="projectsLoading" :text="$t('portal.common.loading')" />
+          <p v-else-if="projectsError" class="pub-results__error" role="alert">
+            {{ projectsError }}
+          </p>
+          <BaseEmpty
+            v-else-if="!matchingProjects.length"
+            :text="projectQuery
+              ? $t('portal.publicResults.noMatchingProjects')
+              : $t('portal.publicResults.noProjects')"
+            icon="search"
+          />
+          <ul v-else class="pub-results__project-list">
+            <li v-for="project in matchingProjects" :key="project.id">
+              <button type="button" class="pub-results__project-option" @click="selectProject(project)">
+                <span>
+                  <strong>{{ project.name }}</strong>
+                  <small>{{ projectPlace(project) }}</small>
+                </span>
+                <BaseIcon name="arrow-right" :size="17" />
+              </button>
+            </li>
+          </ul>
+        </template>
+
+        <div v-else class="pub-results__selected-project">
+          <div>
+            <p>{{ $t("portal.publicResults.projectResultsFor") }}</p>
+            <h2>{{ selectedProject.name }}</h2>
+            <span>
+              {{ projectPlace(selectedProject) }}
+              <template v-if="!projectResultsLoading && !projectResultsError">
+                · {{ $t("portal.publicResults.projectResultsCount", { n: projectResults.length }) }}
+              </template>
+            </span>
+          </div>
+          <BaseButton variant="outline" size="sm" :disabled="projectResultsLoading" @click="clearProject">
+            {{ $t("portal.publicResults.reselectProject") }}
+          </BaseButton>
+        </div>
+      </section>
+
+      <div v-if="canShowResults" class="pub-results__filters" role="tablist">
         <button
           v-for="f in filters"
           :key="f.value"
@@ -18,11 +87,21 @@
         </button>
       </div>
 
-      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
+      <BaseLoading v-if="currentLoading" :text="$t('portal.common.loading')" />
 
-      <BaseEmpty v-else-if="!filtered.length" :text="$t('portal.publicResults.empty')" icon="image" />
+      <p v-else-if="currentError" class="pub-results__error" role="alert">
+        {{ currentError }}
+      </p>
 
-      <template v-else>
+      <BaseEmpty
+        v-else-if="canShowResults && !filtered.length"
+        :text="viewMode === 'project'
+          ? $t('portal.publicResults.projectEmpty')
+          : $t('portal.publicResults.empty')"
+        icon="image"
+      />
+
+      <template v-else-if="canShowResults">
         <BaseGrid min="15rem" max-width="60rem">
           <ResultGalleryCard v-for="r in pageItems" :key="r.id" :result="r" />
         </BaseGrid>
@@ -38,10 +117,12 @@
 </template>
 
 <script>
-import { fetchAllResults } from "@shared/data/api.js";
+import { fetchAllResults, fetchLocations, fetchResults } from "@shared/data/api.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
+import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
+import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BasePagination from "@shared/components/ui/BasePagination.vue";
 import ResultGalleryCard from "../../components/results/ResultGalleryCard.vue";
@@ -53,31 +134,83 @@ const FILTERS = [
   { labelKey: "portal.publicResults.filterArticle", value: "article" },
 ];
 
+const VIEWS = [
+  { labelKey: "portal.publicResults.viewAll", value: "all" },
+  { labelKey: "portal.publicResults.viewByProject", value: "project" },
+];
+
 export default {
   name: "PublicResults",
   components: {
     HeadingSeparator,
+    BaseButton,
     BaseGrid,
     BaseEmpty,
+    BaseIcon,
     BaseLoading,
     BasePagination,
     ResultGalleryCard,
   },
   data() {
-    return { results: [], loading: true, type: "all", page: 1, pageSize: 6 };
+    return {
+      results: [],
+      loading: true,
+      resultsError: "",
+      type: "all",
+      page: 1,
+      pageSize: 6,
+      viewMode: "all",
+      projects: [],
+      projectsLoaded: false,
+      projectsLoading: false,
+      projectsError: "",
+      projectQuery: "",
+      selectedProject: null,
+      projectResults: [],
+      projectResultsLoading: false,
+      projectResultsError: "",
+      projectRequestId: 0,
+    };
   },
   computed: {
+    views() {
+      return VIEWS.map((view) => ({
+        value: view.value,
+        label: this.$t(view.labelKey),
+      }));
+    },
     filters() {
       return FILTERS.map((f) => ({ value: f.value, label: this.$t(f.labelKey) }));
     },
+    canShowResults() {
+      return this.viewMode === "all" || !!this.selectedProject;
+    },
+    currentResults() {
+      return this.viewMode === "project" ? this.projectResults : this.results;
+    },
+    currentLoading() {
+      return this.viewMode === "project" ? this.projectResultsLoading : this.loading;
+    },
+    currentError() {
+      return this.viewMode === "project" ? this.projectResultsError : this.resultsError;
+    },
     filtered() {
       return this.type === "all"
-        ? this.results
-        : this.results.filter((r) => r.type === this.type);
+        ? this.currentResults
+        : this.currentResults.filter((r) => r.type === this.type);
     },
     pageItems() {
       const start = (this.page - 1) * this.pageSize;
       return this.filtered.slice(start, start + this.pageSize);
+    },
+    matchingProjects() {
+      const query = this.projectQuery.toLocaleLowerCase();
+      if (!query) return this.projects;
+      return this.projects.filter((project) => [
+        project.name,
+        project.province,
+        project.city,
+      ].some((value) => String(value || "").toLocaleLowerCase().includes(query)));
     },
   },
   created() {
@@ -86,12 +219,75 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.results = await fetchAllResults();
-      this.loading = false;
+      this.resultsError = "";
+      try {
+        this.results = await fetchAllResults();
+      } catch (error) {
+        this.resultsError = error.message || this.$t("portal.publicResults.resultsLoadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
     setType(value) {
       this.type = value;
       this.page = 1;
+    },
+    setViewMode(value) {
+      if (this.viewMode === value) return;
+      this.viewMode = value;
+      this.type = "all";
+      this.page = 1;
+      if (value === "project") this.loadProjects();
+    },
+    async loadProjects() {
+      if (this.projectsLoaded || this.projectsLoading) return;
+      this.projectsLoading = true;
+      this.projectsError = "";
+      try {
+        const projects = await fetchLocations();
+        this.projects = projects.filter((project) => project.hasResults);
+        this.projectsLoaded = true;
+      } catch (error) {
+        this.projectsError = error.message || this.$t("portal.publicResults.projectsLoadFailed");
+      } finally {
+        this.projectsLoading = false;
+      }
+    },
+    async selectProject(project) {
+      const requestId = ++this.projectRequestId;
+      this.selectedProject = project;
+      this.projectResults = [];
+      this.projectResultsError = "";
+      this.projectResultsLoading = true;
+      this.type = "all";
+      this.page = 1;
+      try {
+        const results = await fetchResults(project.id);
+        if (requestId === this.projectRequestId) this.projectResults = results;
+      } catch (error) {
+        if (requestId === this.projectRequestId) {
+          this.projectResultsError = error.message
+            || this.$t("portal.publicResults.projectResultsLoadFailed");
+        }
+      } finally {
+        if (requestId === this.projectRequestId) this.projectResultsLoading = false;
+      }
+    },
+    clearProject() {
+      this.projectRequestId += 1;
+      this.selectedProject = null;
+      this.projectResults = [];
+      this.projectResultsError = "";
+      this.projectResultsLoading = false;
+      this.projectQuery = "";
+      this.type = "all";
+      this.page = 1;
+    },
+    projectPlace(project) {
+      const values = [project && project.province, project && project.city]
+        .filter(Boolean)
+        .filter((value, index, all) => all.indexOf(value) === index);
+      return values.join(" · ") || this.$t("portal.publicResults.placeUnknown");
     },
   },
 };
@@ -119,8 +315,110 @@ export default {
   font-size: 0.85rem;
   opacity: 0.6;
 }
-.pub-results__filters {
+.pub-results__views {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 1.8rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--placeholder);
+}
+.pub-results__view {
+  min-width: 7.5rem;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.pub-results__view.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px var(--shadow);
+}
+.pub-results__project-browser {
+  margin-top: 1.5rem;
+  max-width: 60rem;
+}
+.pub-results__search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-secondary);
+}
+.pub-results__search:focus-within {
+  border-color: var(--pencil);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent);
+}
+.pub-results__search-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.pub-results__search-input::placeholder { color: var(--ink-secondary); }
+.pub-results__project-list {
+  max-height: 22rem;
+  margin-top: 0.7rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  list-style: none;
+}
+.pub-results__project-list li + li { border-top: 1px solid var(--border); }
+.pub-results__project-option {
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.pub-results__project-option:hover,
+.pub-results__project-option:focus-visible {
+  outline: 0;
+  background: color-mix(in srgb, var(--pencil) 8%, transparent);
+}
+.pub-results__project-option > span { min-width: 0; }
+.pub-results__project-option strong,
+.pub-results__project-option small { display: block; }
+.pub-results__project-option strong { overflow-wrap: anywhere; font-size: 0.92rem; }
+.pub-results__project-option small { margin-top: 0.2rem; color: var(--ink-secondary); font-size: 0.75rem; }
+.pub-results__selected-project {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.pub-results__selected-project p,
+.pub-results__selected-project span { color: var(--ink-secondary); font-size: 0.76rem; }
+.pub-results__selected-project h2 { margin: 0.2rem 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.pub-results__error { margin-top: 1rem; color: var(--danger); font-size: 0.86rem; }
+.pub-results__filters {
+  margin-top: 1.5rem;
   margin-bottom: 1.5rem;
   display: flex;
   flex-wrap: wrap;
@@ -147,11 +445,16 @@ export default {
   border-color: var(--pencil);
 }
 @media (prefers-reduced-motion: reduce) {
-  .pub-results__filter {
+  .pub-results__filter,
+  .pub-results__view {
     transition: none;
   }
 }
 @media (max-width: 640px) {
+  .pub-results__main { padding-right: 1.1rem; padding-left: 1.1rem; }
+  .pub-results__views { display: grid; width: 100%; }
+  .pub-results__view { min-width: 0; }
+  .pub-results__selected-project { align-items: flex-start; flex-direction: column; }
   .pub-results__filters {
     margin-bottom: 1.1rem;
   }

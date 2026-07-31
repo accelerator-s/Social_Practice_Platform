@@ -88,12 +88,12 @@
 
         </BaseCard>
 
-        <BaseGrid v-if="stats" class="account__stats" min="11rem" gap="1.2rem">
+        <div v-if="stats" class="account__stats">
           <BaseCard v-for="s in statItems" :key="s.label" pad="md" radius="8px">
             <p class="account__stat-num">{{ s.value }}</p>
             <p class="account__stat-label">{{ s.label }}</p>
           </BaseCard>
-        </BaseGrid>
+        </div>
 
         <div v-if="consoleEntries.length" class="account__links">
           <BaseButton
@@ -115,7 +115,6 @@ import { fetchCurrentUser, fetchAccountStats, getRole, updateProfileField } from
 import { consoleEntriesFor } from "@shared/navigation/console-entries.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
-import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
@@ -144,7 +143,6 @@ export default {
   components: {
     HeadingSeparator,
     BaseCard,
-    BaseGrid,
     BaseTag,
     BaseButton,
     BaseIcon,
@@ -419,6 +417,9 @@ export default {
 }
 .account__stats {
   margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.2rem;
 }
 .account__stat-num {
   font-weight: 700;
@@ -436,6 +437,11 @@ export default {
   flex-wrap: wrap;
   gap: 1rem;
 }
+@media (max-width: 52rem) {
+  .account__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 36rem) {
   .account__main {
     padding: 4.5rem 1.1rem 3rem;
@@ -448,6 +454,9 @@ export default {
   }
   .account__editable {
     max-width: 100%;
+  }
+  .account__stats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
