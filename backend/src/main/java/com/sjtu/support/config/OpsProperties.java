@@ -10,6 +10,7 @@ public record OpsProperties(
     int p95Threshold,
     int p95MinRequests,
     int loginLockThreshold,
+    int uploadRejectThreshold,
     Duration refireWindow,
     Duration metricsRetention
 ) {

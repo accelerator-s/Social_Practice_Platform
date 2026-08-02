@@ -335,12 +335,18 @@ export default {
   color: color-mix(in srgb, var(--pencil) 72%, var(--ink));
   cursor: pointer;
   opacity: 0.72;
+  transition: color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease,
+    transform 0.16s ease;
 }
 .account__edit:hover,
 .account__edit:focus-visible {
   color: var(--pencil);
   background: color-mix(in srgb, var(--pencil) 12%, transparent);
   opacity: 1;
+  transform: scale(1.12) rotate(-5deg);
+}
+.account__edit:active {
+  transform: scale(0.92);
 }
 .account__edit:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--pencil) 45%, transparent);

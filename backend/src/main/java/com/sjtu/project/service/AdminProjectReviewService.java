@@ -183,7 +183,7 @@ public class AdminProjectReviewService {
         return AdminProjectReviewResponse.from(
             project,
             ownerName,
-            json.readObjectList(project.getContentJson()),
+            project.getContentMarkdown() == null ? "" : project.getContentMarkdown(),
             json.readStringList(project.getOutcomesPlanJson()),
             json.readObjectList(project.getScheduleJson())
         );

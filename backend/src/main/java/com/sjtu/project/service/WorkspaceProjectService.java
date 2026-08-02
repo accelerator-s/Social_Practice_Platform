@@ -15,6 +15,7 @@ import com.sjtu.project.domain.ProjectMembershipRequestType;
 import com.sjtu.project.domain.ProjectMembershipStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.domain.ProjectStage;
+import com.sjtu.project.dto.ContentImageResponse;
 import com.sjtu.project.dto.ProjectMemberResponse;
 import com.sjtu.project.dto.ProjectSaveRequest;
 import com.sjtu.project.dto.WorkspaceProjectResponse;
@@ -53,6 +54,7 @@ public class WorkspaceProjectService {
     private final ProjectAccessService access;
     private final ProjectMemberViewService memberViews;
     private final ProjectCoverStorageService coverStorage;
+    private final ProjectContentImageStorageService contentImageStorage;
 
     public WorkspaceProjectService(
         ProjectRepository projects,
@@ -64,7 +66,8 @@ public class WorkspaceProjectService {
         PermissionService permissions,
         ProjectAccessService access,
         ProjectMemberViewService memberViews,
-        ProjectCoverStorageService coverStorage
+        ProjectCoverStorageService coverStorage,
+        ProjectContentImageStorageService contentImageStorage
     ) {
         this.projects = projects;
         this.memberships = memberships;
@@ -76,6 +79,7 @@ public class WorkspaceProjectService {
         this.access = access;
         this.memberViews = memberViews;
         this.coverStorage = coverStorage;
+        this.contentImageStorage = contentImageStorage;
     }
 
     @Transactional(readOnly = true)
@@ -173,6 +177,26 @@ public class WorkspaceProjectService {
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_UPDATE_OWN);
         Project project = access.requireOwner(id, currentUser.id());
+        requireEditable(project);
+        applyRequest(project, request);
+        replaceCoverAfterCommit(project, cover);
+        return toResponse(currentUser, projects.save(project));
+    }
+
+    // 正文插图与正文编辑同权限、同状态限制：仅项目所有者在可编辑状态下上传。
+    @Transactional(readOnly = true)
+    public ContentImageResponse uploadContentImage(
+        AuthenticatedUser currentUser,
+        Long id,
+        MultipartFile image
+    ) {
+        permissions.requirePermission(currentUser, PermissionKeys.PROJECT_UPDATE_OWN);
+        Project project = access.requireOwner(id, currentUser.id());
+        requireEditable(project);
+        return new ContentImageResponse(contentImageStorage.store(project.getId(), image));
+    }
+
+    private void requireEditable(Project project) {
         if (project.getReviewStatus() == ProjectReviewStatus.SUBMITTED) {
             throw new BusinessException(
                 HttpStatus.CONFLICT,
@@ -187,9 +211,6 @@ public class WorkspaceProjectService {
                 "项目已发布，不可直接编辑"
             );
         }
-        applyRequest(project, request);
-        replaceCoverAfterCommit(project, cover);
-        return toResponse(currentUser, projects.save(project));
     }
 
     @Transactional
@@ -215,11 +236,12 @@ public class WorkspaceProjectService {
 
     // 申报材料齐全才允许送审；缺项不向前端罗列细节。
     private void requireComplete(Project project) {
-        boolean incomplete = isBlank(project.getSummary())
+        boolean incomplete = (project.getCategory() == 9 && isBlank(project.getCategoryName()))
+            || isBlank(project.getSummary())
             || isBlank(project.getProvince())
             || project.getCentroidLng() == null
             || project.getCentroidLat() == null
-            || json.readObjectList(project.getContentJson()).isEmpty()
+            || isBlank(project.getContentMarkdown())
             || json.readStringList(project.getOutcomesPlanJson()).isEmpty()
             || json.readObjectList(project.getScheduleJson()).isEmpty();
         if (incomplete) {
@@ -231,6 +253,10 @@ public class WorkspaceProjectService {
         return value == null || value.isBlank();
     }
 
+    private static String blankToNull(String value) {
+        return isBlank(value) ? null : value;
+    }
+
     private void applyRequest(Project project, ProjectSaveRequest request) {
         project.setName(request.name());
         project.setSummary(request.summary());
@@ -240,10 +266,16 @@ public class WorkspaceProjectService {
         project.setCityAdcode(request.cityAdcode());
         applyCentroid(project, request.centroid());
         project.setCategory(request.category() == null ? 0 : request.category());
-        project.setContentJson(json.write(request.content()));
+        project.setCategoryName(normalizeCategoryName(request.categoryName()));
+        project.setContentMarkdown(blankToNull(request.content()));
         project.setSchool(request.school());
         project.setScheduleJson(json.write(request.schedule()));
         project.setOutcomesPlanJson(json.write(request.outcomesPlan()));
+    }
+
+    private static String normalizeCategoryName(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim();
     }
 
     private void replaceCoverAfterCommit(Project project, MultipartFile cover) {
@@ -346,7 +378,7 @@ public class WorkspaceProjectService {
             .map(project -> WorkspaceProjectResponse.from(
                 project,
                 project.getOwnerId().equals(currentUser.id()) ? "owner" : "member",
-                json.readObjectList(project.getContentJson()),
+                project.getContentMarkdown() == null ? "" : project.getContentMarkdown(),
                 json.readObjectList(project.getScheduleJson()),
                 json.readStringList(project.getOutcomesPlanJson()),
                 membersByProject.getOrDefault(project.getId(), List.of()),

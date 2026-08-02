@@ -130,46 +130,42 @@ class ProjectIntegrationTest {
         assertThat(loc.get("summary").asText()).isNotBlank();
         assertThat(loc.get("centroid").get(0).asDouble()).isEqualTo(109.49);
         assertThat(loc.get("centroid").get(1).asDouble()).isEqualTo(36.59);
-        assertThat(loc.get("content")).hasSize(2);
+        assertThat(loc.get("content").asText()).contains("## 宝塔山", "![宝塔山合影](/img/tower.svg)");
 
         // 审核通过只进入项目库，尚未上首页地图，需管理员在首页地图配置里策展上图。
         assertThat(bodyList(get("/api/public/map/locations", null))).isEmpty();
     }
 
+    // 正文按 Markdown 原文存取，含 HTML 字面量也不改写；转义由前端渲染层负责。
     @Test
-    void publishedProjectContentAndHomepageTextAreSanitized() throws Exception {
+    void projectContentAndHomepageTextRoundTripAsRawMarkdown() throws Exception {
         createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
         createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
 
+        String markdown = "# 标题\n\n<script>alert(1)</script> 字面文本\n\n- 列表项";
         Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
-        payload.put("content", List.of(
-            Map.of("type", "block-highlight", "text", "<img src=x onerror=alert(1)>hi <b>ok</b>"),
-            Map.of("type", "block-column", "heading", "<span onclick=alert(1)>head</span>")
-        ));
+        payload.put("content", markdown);
         long id = createProject(student, payload);
         submitAndApprove(student, admin, id);
 
-        JsonNode published = json(get("/api/locations/" + id, student));
-        String text = published.get("content").get(0).get("text").asText();
-        String heading = published.get("content").get(1).get("heading").asText();
-        assertThat(text).contains("hi", "<b>ok</b>").doesNotContain("onerror", "<img");
-        assertThat(heading).contains("<span>head</span>").doesNotContain("onclick");
+        String published = json(get("/api/locations/" + id, student)).get("content").asText();
+        assertThat(published).isEqualTo(markdown);
 
         HttpResponse<String> config = put(
             "/api/admin/projects/published/" + id + "/config",
             admin,
             Map.of(
                 "onHomepage", true,
-                "display", Map.of("text", "<script>alert(1)</script><strong>safe</strong>")
+                "display", Map.of("text", "**首页覆盖** 文案")
             )
         );
         assertThat(config.statusCode()).isEqualTo(200);
 
         String homepageText = json(get("/api/public/map/locations", null))
-            .get(0).get("content").get(0).get("text").asText();
-        assertThat(homepageText).contains("<strong>safe</strong>").doesNotContain("script", "alert(1)");
+            .get(0).get("content").asText();
+        assertThat(homepageText).isEqualTo("**首页覆盖** 文案");
     }
 
     @Test
@@ -183,6 +179,26 @@ class ProjectIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(400);
         assertThat(json(response).get("error").asText()).isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
+    void customCategoryIsPreservedInWorkspaceAndPublicViews() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
+        payload.put("category", 9);
+        payload.put("categoryName", "非遗技艺调研");
+
+        long id = createProject(student, payload);
+        JsonNode workspace = json(get("/api/workspace/projects/" + id, student));
+        assertThat(workspace.get("category").asInt()).isEqualTo(9);
+        assertThat(workspace.get("categoryName").asText()).isEqualTo("非遗技艺调研");
+
+        submitAndApprove(student, admin, id);
+        JsonNode published = json(get("/api/locations/" + id, student));
+        assertThat(published.get("categoryName").asText()).isEqualTo("非遗技艺调研");
     }
 
     @Test
@@ -467,7 +483,7 @@ class ProjectIntegrationTest {
         assertThat(detail.get("centroid").get(0).asDouble()).isEqualTo(109.49);
         assertThat(detail.get("school").asText()).isEqualTo("交通大学");
         assertThat(detail.get("cover").isNull()).isTrue();
-        assertThat(detail.get("content")).hasSize(2);
+        assertThat(detail.get("content").asText()).contains("## 宝塔山");
         assertThat(detail.get("outcomesPlan")).hasSize(1);
         assertThat(detail.get("schedule")).hasSize(1);
         assertThat(detail.get("reviewStatus").asText()).isEqualTo("draft");
@@ -523,7 +539,7 @@ class ProjectIntegrationTest {
         assertThat(detail.get("city").asText()).isEqualTo("延安市");
         assertThat(detail.get("school").asText()).isEqualTo("交通大学");
         assertThat(detail.get("cover").isNull()).isTrue();
-        assertThat(detail.get("content")).hasSize(2);
+        assertThat(detail.get("content").asText()).contains("## 宝塔山");
         assertThat(detail.get("outcomesPlan")).hasSize(1);
         assertThat(detail.get("schedule")).hasSize(1);
         assertThat(detail.has("members")).isFalse();
@@ -551,10 +567,7 @@ class ProjectIntegrationTest {
             "province", "陕西省",
             "centroid", List.of(109.49, 36.59),
             "category", 0,
-            "content", List.of(
-                Map.of("type", "block-highlight", "text", "宝塔山"),
-                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "宝塔山合影")
-            ),
+            "content", "## 宝塔山\n\n走进革命旧址，聆听讲解。\n\n![宝塔山合影](/img/tower.svg)",
             "outcomesPlan", List.of("实践报告一份"),
             "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
         );

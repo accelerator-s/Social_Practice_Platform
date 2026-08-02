@@ -13,6 +13,7 @@ public record LocationResponse(
     Integer cityAdcode,
     List<Double> centroid,
     int category,
+    String categoryName,
     String pencilColor,
     String paperColor,
     Double cameraRotationY,
@@ -22,10 +23,10 @@ public record LocationResponse(
     boolean hasRegistration,
     boolean memberRecruitmentEnabled,
     String summary,
-    List<Object> content,
+    String content,
     String cover
 ) {
-    public static LocationResponse from(Project p, List<Object> content) {
+    public static LocationResponse from(Project p, String content) {
         return new LocationResponse(
             String.valueOf(p.getId()),
             p.getName(),
@@ -35,6 +36,7 @@ public record LocationResponse(
             p.getCityAdcode(),
             centroid(p),
             p.getCategory(),
+            p.getCategoryName(),
             p.getPencilColor(),
             p.getPaperColor(),
             p.getCameraRotationY(),
@@ -52,7 +54,7 @@ public record LocationResponse(
     // 首页地图投影：套用管理员策展的展示覆盖（标题/简介/封面/正文）。
     public static LocationResponse curated(
         Project p,
-        List<Object> content,
+        String content,
         String name,
         String summary,
         String cover
@@ -66,6 +68,7 @@ public record LocationResponse(
             p.getCityAdcode(),
             centroid(p),
             p.getCategory(),
+            p.getCategoryName(),
             p.getPencilColor(),
             p.getPaperColor(),
             p.getCameraRotationY(),

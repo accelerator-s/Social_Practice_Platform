@@ -229,6 +229,26 @@ public class RateLimitService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void checkContentImageUploadAllowed(String ip, Long userId) {
+        hitOrThrow(
+            "content-image-upload:ip:" + normalizeIp(ip),
+            accountActionLimits.contentImageIp(),
+            "CONTENT_IMAGE_RATE_LIMITED",
+            "正文图片上传过于频繁，请稍后再试",
+            ip,
+            "ip"
+        );
+        hitOrThrow(
+            "content-image-upload:user:" + userId,
+            accountActionLimits.contentImageUser(),
+            "CONTENT_IMAGE_RATE_LIMITED",
+            "正文图片上传过于频繁，请稍后再试",
+            ip,
+            "user"
+        );
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
     public void checkOutcomeUploadAllowed(String ip, Long userId) {
         hitOrThrow(
             "outcome-upload:ip:" + normalizeIp(ip),

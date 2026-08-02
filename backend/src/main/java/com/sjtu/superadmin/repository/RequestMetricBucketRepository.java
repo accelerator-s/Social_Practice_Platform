@@ -23,12 +23,12 @@ public interface RequestMetricBucketRepository extends JpaRepository<RequestMetr
 
     // 分钟粒度聚合后在服务层按小时汇总，避免依赖数据库的日期函数方言。
     @Query("""
-        select m.bucketStart, sum(m.requestCount)
+        select m.bucketStart, sum(m.requestCount), sum(m.errorCount)
         from RequestMetricBucket m
         where m.bucketStart >= :cutoff
         group by m.bucketStart
         """)
-    List<Object[]> sumRequestsGroupedByBucket(@Param("cutoff") Instant cutoff);
+    List<Object[]> sumRequestsAndErrorsGroupedByBucket(@Param("cutoff") Instant cutoff);
 
     @Query("""
         select m.path, sum(m.requestCount), sum(m.errorCount), max(m.p95Millis)

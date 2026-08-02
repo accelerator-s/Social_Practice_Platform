@@ -13,13 +13,14 @@ public record AdminProjectReviewResponse(
     String province,
     String city,
     int category,
+    String categoryName,
     String owner,
     String school,
     String cover,
     String submittedAt,
     String status,
     String intro,
-    List<Object> content,
+    String content,
     List<String> outcomesPlan,
     List<Object> schedule,
     String reviewNote
@@ -29,7 +30,7 @@ public record AdminProjectReviewResponse(
     public static AdminProjectReviewResponse from(
         Project p,
         String ownerName,
-        List<Object> content,
+        String content,
         List<String> outcomesPlan,
         List<Object> schedule
     ) {
@@ -39,6 +40,7 @@ public record AdminProjectReviewResponse(
             p.getProvince(),
             p.getCity(),
             p.getCategory(),
+            p.getCategoryName(),
             ownerName,
             p.getSchool(),
             p.getCover(),

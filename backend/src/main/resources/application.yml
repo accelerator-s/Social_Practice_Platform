@@ -78,6 +78,7 @@ app:
     p95-threshold: ${APP_OPS_P95_THRESHOLD:800}
     p95-min-requests: ${APP_OPS_P95_MIN_REQUESTS:30}
     login-lock-threshold: ${APP_OPS_LOGIN_LOCK_THRESHOLD:3}
+    upload-reject-threshold: ${APP_OPS_UPLOAD_REJECT_THRESHOLD:10}
     refire-window: ${APP_OPS_REFIRE_WINDOW:PT30M}
     metrics-retention: ${APP_OPS_METRICS_RETENTION:PT168H}
   bootstrap:
@@ -148,6 +149,14 @@ app:
           max-attempts: ${APP_RATE_LIMIT_PROJECT_COVER_USER_MAX_ATTEMPTS:10}
           window: ${APP_RATE_LIMIT_PROJECT_COVER_USER_WINDOW:PT10M}
           lock-duration: ${APP_RATE_LIMIT_PROJECT_COVER_USER_LOCK_DURATION:PT10M}
+        content-image-ip:
+          max-attempts: ${APP_RATE_LIMIT_CONTENT_IMAGE_IP_MAX_ATTEMPTS:30}
+          window: ${APP_RATE_LIMIT_CONTENT_IMAGE_IP_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_CONTENT_IMAGE_IP_LOCK_DURATION:PT10M}
+        content-image-user:
+          max-attempts: ${APP_RATE_LIMIT_CONTENT_IMAGE_USER_MAX_ATTEMPTS:15}
+          window: ${APP_RATE_LIMIT_CONTENT_IMAGE_USER_WINDOW:PT10M}
+          lock-duration: ${APP_RATE_LIMIT_CONTENT_IMAGE_USER_LOCK_DURATION:PT10M}
         outcome-upload-ip:
           max-attempts: ${APP_RATE_LIMIT_OUTCOME_UPLOAD_IP_MAX_ATTEMPTS:30}
           window: ${APP_RATE_LIMIT_OUTCOME_UPLOAD_IP_WINDOW:PT10M}

@@ -9,6 +9,10 @@
       <h1 class="auth-hero__title">{{ title }}</h1>
       <p class="auth-hero__subtitle">{{ subtitle }}</p>
 
+      <ul v-if="tags.length" class="auth-hero__tags">
+        <li v-for="tag in tags" :key="tag">{{ tag }}</li>
+      </ul>
+
       <ul class="auth-hero__features">
         <li v-for="feature in features" :key="feature.title">
           <svg class="auth-hero__icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -58,6 +62,7 @@ export default {
     title: { type: String, required: true },
     subtitle: { type: String, required: true },
     features: { type: Array, required: true },
+    tags: { type: Array, default: () => [] },
   },
   computed: {
     icons() {
@@ -65,8 +70,8 @@ export default {
     },
     bgStyle() {
       return {
-        "--auth-hero-light-image": `url(${import.meta.env.BASE_URL}img/auth-landscape.png)`,
-        "--auth-hero-dark-image": `url(${import.meta.env.BASE_URL}img/auth-landscape-dark.png)`,
+        "--auth-hero-light-image": `url(${import.meta.env.BASE_URL}img/auth-background-light.png)`,
+        "--auth-hero-dark-image": `url(${import.meta.env.BASE_URL}img/auth-background-dark.png)`,
       };
     },
   },
@@ -126,7 +131,8 @@ export default {
 .auth-hero__content {
   position: relative;
   z-index: 1;
-  padding: clamp(1.25rem, 4.7vh, 3.5rem) 1rem 2rem clamp(1rem, 1.2vw, 1.5rem);
+  padding: clamp(1.25rem, 4.7vh, 3.5rem) clamp(1rem, 2vw, 2.5rem) 2rem
+    clamp(1rem, 1.2vw, 1.5rem);
 }
 .auth-hero__title {
   font-size: clamp(2rem, 3.4vw, 3.25rem);
@@ -140,12 +146,37 @@ export default {
   line-height: 1.7;
   color: var(--ink-secondary);
 }
-.auth-hero__features {
+/* 标签胶囊走半透明底 + 描边，压在插画上也只是轻纱一层，不挡山水 */
+.auth-hero__tags {
   display: flex;
-  flex-direction: column;
-  gap: clamp(0.9rem, 2.75vh, 1.9rem);
+  flex-wrap: wrap;
+  gap: 0.6rem clamp(0.6rem, 1vw, 1rem);
+  margin-top: clamp(0.9rem, 2.2vh, 1.6rem);
+  list-style: none;
+}
+.auth-hero__tags li {
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: clamp(0.8rem, 0.95vw, 1rem);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.45);
+}
+:root[data-theme="dark"] .auth-hero__tags li {
+  color: var(--ink-secondary);
+  background: rgba(16, 20, 23, 0.42);
+}
+/* hero 栏加宽后特性改两列铺开，撑起越过中轴线的版面 */
+.auth-hero__features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 3vh, 2.1rem) clamp(1.25rem, 2.2vw, 2.5rem);
   margin-top: clamp(1.4rem, 3.4vh, 2.6rem);
   list-style: none;
+}
+/* 恰好 3 条时首条跨整行作主推，其余两条并排，避免 2+1 缺角 */
+.auth-hero__features li:first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
 }
 .auth-hero__features li {
   display: grid;

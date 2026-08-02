@@ -1,6 +1,6 @@
 <template>
   <AuthShell :hero="hero" :panel-aria="$t('auth.login.aria')">
-    <div class="auth-card">
+    <div class="auth-card auth-card--login">
       <h2 class="auth-card__title">{{ $t("auth.login.title") }}</h2>
       <p class="auth-card__hint">
         {{ $t("auth.login.registerPrompt") }}
@@ -120,7 +120,15 @@ export default {
             title: this.$t("auth.login.welcome.connect.title"),
             text: this.$t("auth.login.welcome.connect.text"),
           },
+          {
+            icon: "shield",
+            title: this.$t("auth.login.welcome.responsibility.title"),
+            text: this.$t("auth.login.welcome.responsibility.text"),
+          },
         ],
+        tags: ["rural", "eco", "culture", "community", "industry"].map((key) =>
+          this.$t(`auth.login.welcome.tags.${key}`)
+        ),
       };
     },
   },

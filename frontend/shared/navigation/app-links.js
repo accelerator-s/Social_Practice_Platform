@@ -43,6 +43,12 @@ function appUrl(appName, path = "/") {
 // 跨应用跳转表：调用点只传逻辑目标 + 语言，路径在此集中构造，不再散写 "/zh/..."。
 const CROSS_APP = {
   portalHome: (locale) => appUrl("portal", `/${locale}`),
+  portalProjects: (locale) => appUrl("portal", `/${locale}/projects`),
+  portalResults: (locale) => appUrl("portal", `/${locale}/results`),
+  workspaceProjects: (locale) => appUrl("portal", `/${locale}/workspace/projects`),
+  portalNotifications: (locale) => appUrl("portal", `/${locale}/notifications`),
+  portalAccount: (locale) => appUrl("portal", `/${locale}/account`),
+  portalPassword: (locale) => appUrl("portal", `/${locale}/account/password`),
   profileSetup: (locale) => appUrl("portal", `/${locale}/account/edit`),
   login: (locale) => appUrl("unauth", `/${locale}/login`),
   adminHome: (locale) => appUrl("admin", `/${locale}`),

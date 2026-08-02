@@ -43,18 +43,17 @@ export default {
   color: var(--ink-secondary);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s, border-color 0.2s, transform 0.16s ease;
 }
 .base-tabs__tab:hover {
   color: var(--pencil);
+  transform: translateY(-1px);
+}
+.base-tabs__tab:active {
+  transform: translateY(1px);
 }
 .base-tabs__tab.is-active {
   color: var(--pencil);
   border-bottom-color: var(--pencil);
-}
-@media (prefers-reduced-motion: reduce) {
-  .base-tabs__tab {
-    transition: none;
-  }
 }
 </style>

@@ -50,6 +50,8 @@ export default {
   border-radius: var(--radius-sm);
   letter-spacing: 0.02em;
   border: 1px solid transparent;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.16s ease,
+    opacity 0.18s ease;
 }
 /* 禁用态不用整体透明度压暗（会把文字对比度拖到可读线以下），改为各变体给足对比的灰化配色。 */
 .base-btn:disabled {
@@ -84,6 +86,10 @@ export default {
 }
 .base-btn--solid:not(:disabled):hover {
   opacity: 0.9;
+  transform: translateY(-1px);
+}
+.base-btn--solid:not(:disabled):active {
+  transform: translateY(1px);
 }
 .base-btn--solid:disabled {
   background-color: color-mix(in srgb, var(--pencil) 12%, var(--surface));
@@ -96,11 +102,15 @@ export default {
   background: transparent;
   border-color: var(--pencil);
   color: var(--pencil);
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, transform 0.16s ease;
 }
 .base-btn--outline:not(:disabled):hover {
   background: var(--pencil);
   color: var(--on-accent);
+  transform: translateY(-1px);
+}
+.base-btn--outline:not(:disabled):active {
+  transform: translateY(1px);
 }
 .base-btn--outline:disabled {
   border-color: color-mix(in srgb, var(--pencil) 40%, var(--border));
@@ -125,6 +135,9 @@ export default {
   transform: translateY(-2px);
   box-shadow: 0 0.8rem 2rem var(--shadow);
 }
+.base-btn--pill:not(:disabled):active {
+  transform: translateY(0) scale(0.98);
+}
 .base-btn--pill:disabled {
   border-color: color-mix(in srgb, var(--pencil) 40%, var(--border));
   color: color-mix(in srgb, var(--pencil) 55%, var(--ink));
@@ -140,11 +153,15 @@ export default {
   color: var(--ink);
   opacity: 0.8;
   border-radius: 6px;
-  transition: opacity 0.2s, background 0.2s;
+  transition: opacity 0.2s, background 0.2s, transform 0.16s ease;
 }
 .base-btn--icon:not(:disabled):hover {
   opacity: 1;
   background: var(--accent-soft);
+  transform: scale(1.06);
+}
+.base-btn--icon:not(:disabled):active {
+  transform: scale(0.94);
 }
 .base-btn--icon:disabled {
   opacity: 0.6;
@@ -155,12 +172,4 @@ export default {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .base-btn--pill {
-    transition: background 0.24s, color 0.24s;
-  }
-  .base-btn--pill:not(:disabled):hover {
-    transform: none;
-  }
-}
 </style>

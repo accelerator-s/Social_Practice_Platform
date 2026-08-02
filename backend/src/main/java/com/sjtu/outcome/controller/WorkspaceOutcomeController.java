@@ -3,6 +3,7 @@ package com.sjtu.outcome.controller;
 import com.sjtu.outcome.dto.OutcomeSubmitRequest;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.service.WorkspaceOutcomeService;
+import com.sjtu.superadmin.service.UploadAnomalyRecorder;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.RateLimitService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,10 +23,16 @@ public class WorkspaceOutcomeController {
 
     private final WorkspaceOutcomeService workspace;
     private final RateLimitService rateLimits;
+    private final UploadAnomalyRecorder anomalies;
 
-    public WorkspaceOutcomeController(WorkspaceOutcomeService workspace, RateLimitService rateLimits) {
+    public WorkspaceOutcomeController(
+        WorkspaceOutcomeService workspace,
+        RateLimitService rateLimits,
+        UploadAnomalyRecorder anomalies
+    ) {
         this.workspace = workspace;
         this.rateLimits = rateLimits;
+        this.anomalies = anomalies;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -37,8 +44,11 @@ public class WorkspaceOutcomeController {
         @RequestPart(value = "cover", required = false) MultipartFile cover,
         HttpServletRequest servletRequest
     ) {
-        rateLimits.checkOutcomeUploadAllowed(servletRequest.getRemoteAddr(), currentUser.id());
-        return workspace.submit(currentUser, projectId, request, resource, cover);
+        String ip = servletRequest.getRemoteAddr();
+        return anomalies.guard("outcome", currentUser.id(), currentUser.user().getName(), ip, () -> {
+            rateLimits.checkOutcomeUploadAllowed(ip, currentUser.id());
+            return workspace.submit(currentUser, projectId, request, resource, cover);
+        });
     }
 
     @PostMapping(value = "/{outcomeId}/resubmit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -51,7 +61,10 @@ public class WorkspaceOutcomeController {
         @RequestPart(value = "cover", required = false) MultipartFile cover,
         HttpServletRequest servletRequest
     ) {
-        rateLimits.checkOutcomeUploadAllowed(servletRequest.getRemoteAddr(), currentUser.id());
-        return workspace.resubmit(currentUser, projectId, outcomeId, request, resource, cover);
+        String ip = servletRequest.getRemoteAddr();
+        return anomalies.guard("outcome", currentUser.id(), currentUser.user().getName(), ip, () -> {
+            rateLimits.checkOutcomeUploadAllowed(ip, currentUser.id());
+            return workspace.resubmit(currentUser, projectId, outcomeId, request, resource, cover);
+        });
     }
 }

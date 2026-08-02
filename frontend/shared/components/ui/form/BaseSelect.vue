@@ -196,7 +196,13 @@ export default {
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.18s, box-shadow 0.18s;
+  transition: border-color 0.18s, box-shadow 0.18s, transform 0.16s ease;
+}
+.base-select:not(.is-disabled) .base-select__trigger:hover {
+  transform: translateY(-1px);
+}
+.base-select:not(.is-disabled) .base-select__trigger:active {
+  transform: translateY(1px);
 }
 .base-select__trigger:focus {
   outline: none;
@@ -283,15 +289,5 @@ export default {
 .select-drop-leave-to {
   opacity: 0;
   transform: translateY(-4px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .select-drop-enter-active,
-  .select-drop-leave-active {
-    transition: opacity 0.16s ease;
-  }
-  .select-drop-enter,
-  .select-drop-leave-to {
-    transform: none;
-  }
 }
 </style>

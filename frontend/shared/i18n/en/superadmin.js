@@ -41,6 +41,38 @@ export default {
         uptimeDays: "Uptime (days)",
         todayVisits: "Visits Today",
       },
+      charts: {
+        ranges: {
+          h24: "24h",
+          h48: "48h",
+          d7: "7 days",
+          d30: "30 days",
+          d60: "60 days",
+          d90: "90 days",
+          m6: "6 months",
+          m12: "12 months",
+        },
+        requestTrend: {
+          title: "Requests",
+          requests: "Requests",
+          errors: "Errors",
+        },
+        visitTrend: {
+          title: "Visits",
+          visits: "Visits",
+        },
+        userTrend: {
+          title: "New Users",
+          newUsers: "New users",
+        },
+        review: {
+          projects: "Project Reviews",
+          outcomes: "Outcome Reviews",
+          pending: "Pending",
+          approved: "Approved",
+          rejected: "Rejected",
+        },
+      },
     },
     users: {
       caption: "OPS · User Management",

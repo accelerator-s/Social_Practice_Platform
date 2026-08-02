@@ -46,13 +46,8 @@
 
         <section class="prd__section">
           <h2 class="prd__sec-title">{{ $t("admin.projectReviewDetail.contentTitle") }}</h2>
-          <!-- 与门户详情页同一套动态 block 渲染。 -->
-          <component
-            v-for="(block, i) in project.content"
-            :is="block.type"
-            :key="i"
-            :data="block"
-          />
+          <!-- 与门户详情页同一套 Markdown 渲染。 -->
+          <MarkdownView :source="project.content" />
         </section>
 
         <section class="prd__section">
@@ -67,7 +62,7 @@
           <ol class="prd__schedule">
             <li v-for="(s, i) in project.schedule" :key="i" class="prd__phase">
               <span>{{ s.phase }}</span>
-              <span class="prd__date">{{ s.date }}</span>
+              <span class="prd__date">{{ s.date }}<template v-if="s.endDate"> ~ {{ s.endDate }}</template></span>
             </li>
           </ol>
         </section>
@@ -111,10 +106,7 @@
 <script>
 import { fetchProjectReview, submitReviewDecision } from "@shared/data/review.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
-import BlockParagraph from "@shared/components/content-blocks/BlockParagraph.vue";
-import BlockColumn from "@shared/components/content-blocks/BlockColumn.vue";
-import BlockImage from "@shared/components/content-blocks/BlockImage.vue";
-import BlockHighlight from "@shared/components/content-blocks/BlockHighlight.vue";
+import MarkdownView from "@shared/components/markdown/MarkdownView.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
@@ -129,17 +121,19 @@ const CATEGORY_LABEL_KEYS = {
   0: "categoryRed",
   1: "categoryTeaching",
   2: "categoryEco",
+  3: "categoryTechnology",
+  4: "categoryCulture",
+  5: "categoryCommunity",
+  6: "categoryHealth",
+  7: "categoryLegal",
+  8: "categoryLabor",
 };
 
 export default {
   name: "ProjectReviewDetail",
   components: {
     HeadingSeparator,
-    // 组件名与 block.type 字符串一致，供 <component :is> 动态匹配。
-    "block-paragraph": BlockParagraph,
-    "block-column": BlockColumn,
-    "block-image": BlockImage,
-    "block-highlight": BlockHighlight,
+    MarkdownView,
     BaseBackLink,
     BaseButton,
     BaseDialog,
@@ -166,6 +160,7 @@ export default {
       return key ? this.$t(`admin.projectReviewDetail.${key}`) : "";
     },
     categoryLabel() {
+      if (this.project && this.project.categoryName) return this.project.categoryName;
       const key = CATEGORY_LABEL_KEYS[this.project && this.project.category];
       return this.$t(`admin.projectReviewDetail.${key || "categoryDefault"}`);
     },

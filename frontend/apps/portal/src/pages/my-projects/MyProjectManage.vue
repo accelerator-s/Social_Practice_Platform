@@ -395,12 +395,16 @@ export default {
   color: color-mix(in srgb, var(--ink) 70%, transparent);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s, border-color 0.2s, transform 0.16s ease;
   flex: 0 0 auto;
   white-space: nowrap;
 }
 .manage__tab:hover {
   color: var(--pencil);
+  transform: translateY(-1px);
+}
+.manage__tab:active {
+  transform: translateY(1px);
 }
 .manage__tab.is-active {
   color: var(--pencil);
@@ -430,11 +434,6 @@ export default {
   }
   .manage__panel {
     margin-top: 1.3rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .manage__tab {
-    transition: none;
   }
 }
 </style>

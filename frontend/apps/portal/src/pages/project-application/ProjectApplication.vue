@@ -258,7 +258,13 @@ export default {
   border-radius: var(--radius-sm);
   box-shadow: 0 0.7rem 1.8rem color-mix(in srgb, var(--shadow) 55%, transparent);
   cursor: pointer;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, transform 0.18s ease;
+}
+.item:not(.active):hover {
+  transform: translateX(3px);
+}
+.item:active {
+  transform: translateX(1px) scale(0.99);
 }
 .item.active {
   border-color: var(--pencil);

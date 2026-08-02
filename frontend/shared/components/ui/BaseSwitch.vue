@@ -48,12 +48,18 @@ export default {
   box-shadow: 0 1px 3px var(--shadow);
   transition: transform 0.18s;
 }
+.base-switch:not(:disabled):active .base-switch__thumb {
+  transform: scale(0.88);
+}
 .base-switch.is-checked {
   border-color: var(--pencil);
   background: var(--pencil);
 }
 .base-switch.is-checked .base-switch__thumb {
   transform: translateX(1.25rem);
+}
+.base-switch.is-checked:not(:disabled):active .base-switch__thumb {
+  transform: translateX(1.25rem) scale(0.88);
 }
 .base-switch:disabled {
   cursor: default;

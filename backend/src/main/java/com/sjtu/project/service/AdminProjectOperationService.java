@@ -39,7 +39,6 @@ public class AdminProjectOperationService {
     private final ProjectMembershipRepository memberships;
     private final UserRepository users;
     private final ProjectImages images;
-    private final ProjectJson json;
     private final PermissionService permissions;
     private final AuditLogService audit;
     private final NotificationService notifications;
@@ -49,7 +48,6 @@ public class AdminProjectOperationService {
         ProjectMembershipRepository memberships,
         UserRepository users,
         ProjectImages images,
-        ProjectJson json,
         PermissionService permissions,
         AuditLogService audit,
         NotificationService notifications
@@ -58,7 +56,6 @@ public class AdminProjectOperationService {
         this.memberships = memberships;
         this.users = users;
         this.images = images;
-        this.json = json;
         this.permissions = permissions;
         this.audit = audit;
         this.notifications = notifications;
@@ -182,24 +179,14 @@ public class AdminProjectOperationService {
         }
     }
 
+    // 展示编辑器的正文预填直接给整段 Markdown 原文，管理员在原文上删改。
     private PublishedProjectResponse toPublished(Project project, String ownerName) {
         return PublishedProjectResponse.from(
             project,
             ownerName,
-            firstParagraph(project.getContentJson()),
-            images.list(project.getContentJson())
+            project.getContentMarkdown(),
+            images.list(project.getContentMarkdown())
         );
-    }
-
-    // 展示编辑器的正文预填：取第一段正文块的文本，便于管理员在原文上改。
-    private String firstParagraph(String contentJson) {
-        for (Object block : json.readObjectList(contentJson)) {
-            if (block instanceof Map<?, ?> map && "block-paragraph".equals(map.get("type"))) {
-                Object text = map.get("text");
-                if (text != null && !String.valueOf(text).isBlank()) return String.valueOf(text);
-            }
-        }
-        return null;
     }
 
     private static String blankToNull(String value) {

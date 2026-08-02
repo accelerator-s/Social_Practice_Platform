@@ -15,17 +15,36 @@
       />
     </BaseFormItem>
 
-    <BaseFormItem :label="$t('portal.myProjectEdit.category')" for-id="declare-category">
+    <BaseFormItem
+      :label="$t('portal.myProjectEdit.category')"
+      :error="errors.category"
+      for-id="declare-category"
+    >
       <BaseSelect
         id="declare-category"
         :value="categoryValue"
         :options="categoryOptions"
-        @input="patch({ category: Number($event) })"
+        :invalid="!!errors.category"
+        @input="onCategoryChange"
+      />
+      <BaseInput
+        v-if="isCustomCategory"
+        id="declare-custom-category"
+        class="basic-form__custom-category"
+        :value="value.categoryName"
+        :placeholder="$t('portal.myProjectEdit.customCategoryPlaceholder')"
+        :invalid="!!errors.category"
+        @input="patch({ categoryName: $event })"
       />
     </BaseFormItem>
 
     <BaseFormItem :label="$t('portal.myProjectEdit.school')" for-id="declare-school">
-      <BaseInput id="declare-school" :value="value.school" @input="patch({ school: $event })" />
+      <BaseInput
+        id="declare-school"
+        :value="value.school"
+        :disabled="isCreate"
+        @input="patch({ school: $event })"
+      />
     </BaseFormItem>
 
     <BaseFormItem :label="$t('portal.myProjectEdit.cover')" for-id="declare-cover">
@@ -87,6 +106,7 @@ export default {
   props: {
     value: { type: Object, required: true },
     errors: { type: Object, default: () => ({}) },
+    isCreate: { type: Boolean, default: false },
   },
   data() {
     return {
@@ -97,13 +117,20 @@ export default {
   },
   computed: {
     categoryValue() {
-      return String(this.value.category == null ? 0 : this.value.category);
+      return this.isCustomCategory
+        ? "custom"
+        : String(this.value.category == null ? 0 : this.value.category);
+    },
+    isCustomCategory() {
+      return Number(this.value.category) === 9 || !!this.value.categoryName;
     },
     categoryOptions() {
       return [
-        { value: "0", label: this.$t("portal.projectCard.categoryRed") },
-        { value: "1", label: this.$t("portal.projectCard.categoryTeaching") },
-        { value: "2", label: this.$t("portal.projectCard.categoryEco") },
+        ...Array.from({ length: 9 }, (_, index) => ({
+          value: String(index),
+          label: this.$t(`portal.myProjectEdit.categoryOption${index}`),
+        })),
+        { value: "custom", label: this.$t("portal.myProjectEdit.categoryCustom") },
       ];
     },
     previewUrl() {
@@ -131,6 +158,13 @@ export default {
   methods: {
     patch(partial) {
       this.$emit("input", { ...this.value, ...partial });
+    },
+    onCategoryChange(selected) {
+      if (selected === "custom") {
+        this.patch({ category: 9, categoryName: this.value.categoryName || "" });
+        return;
+      }
+      this.patch({ category: Number(selected), categoryName: "" });
     },
     onLocation(loc) {
       this.patch({
@@ -180,6 +214,9 @@ export default {
   opacity: 0.6;
   line-height: 1.5;
 }
+.basic-form__custom-category {
+  margin-top: 0.65rem;
+}
 .cover-upload {
   display: grid;
   grid-template-columns: 9rem minmax(0, 1fr);
@@ -228,9 +265,19 @@ export default {
   padding: 0.45rem 0.75rem;
   border: 1px solid var(--pencil);
   border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--pencil);
   font-size: 0.85rem;
   cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
+}
+.cover-upload__button:hover {
+  background: var(--pencil);
+  color: var(--on-accent);
+  transform: translateY(-1px);
+}
+.cover-upload__button:active {
+  transform: translateY(1px);
 }
 .cover-upload__button:focus-within {
   outline: 2px solid var(--pencil);

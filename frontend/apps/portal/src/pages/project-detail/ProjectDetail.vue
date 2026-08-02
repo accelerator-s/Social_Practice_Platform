@@ -10,13 +10,7 @@
     </header>
 
     <article class="content">
-      <!-- 动态 block 渲染：block-paragraph/-column/-image/-highlight。 -->
-      <component
-        v-for="(block, i) in location.content"
-        :is="block.type"
-        :key="i"
-        :data="block"
-      />
+      <MarkdownView :source="location.content" />
     </article>
 
     <section v-if="activities.length" class="project-activities">
@@ -124,19 +118,12 @@ import {
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
-import BlockParagraph from "@shared/components/content-blocks/BlockParagraph.vue";
-import BlockColumn from "@shared/components/content-blocks/BlockColumn.vue";
-import BlockImage from "@shared/components/content-blocks/BlockImage.vue";
-import BlockHighlight from "@shared/components/content-blocks/BlockHighlight.vue";
+import MarkdownView from "@shared/components/markdown/MarkdownView.vue";
 
 export default {
   name: "ProjectDetail",
-  // 组件名与 block.type 字符串一致，供 <component :is> 动态匹配。
   components: {
-    "block-paragraph": BlockParagraph,
-    "block-column": BlockColumn,
-    "block-image": BlockImage,
-    "block-highlight": BlockHighlight,
+    MarkdownView,
     BaseBackLink,
     BaseButton,
     StatusTag,

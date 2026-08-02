@@ -126,6 +126,14 @@ button {
   cursor: pointer;
 }
 
+/* 密码掩码圆点默认间距过宽，负字距收拢；占位文字要还原，否则会被挤窄 */
+input[type="password"] {
+  letter-spacing: -0.25em;
+}
+input[type="password"]::placeholder {
+  letter-spacing: normal;
+}
+
 /* 滚动条统一在此定义（跟随 --ink 自动适配暗色），组件内不再各写一份。 */
 * {
   scrollbar-width: thin;

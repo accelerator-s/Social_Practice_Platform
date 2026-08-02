@@ -7,7 +7,6 @@ import com.sjtu.project.dto.LocationResponse;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.support.exception.BusinessException;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,24 +14,16 @@ import org.springframework.transaction.annotation.Transactional;
 // 公开项目库与首页地图：
 // - 项目库/详情：已发布（APPROVED）且在架（ONLINE）。
 // - 首页地图：在项目库基础上再要求管理员策展上图（onHomepage），并套用展示覆盖。
+// 正文为 Markdown 原文输出，渲染与转义由前端负责。
 @Service
 public class ProjectCatalogService {
 
     private final ProjectRepository projects;
-    private final ProjectJson json;
     private final ProjectImages images;
-    private final ContentSanitizer sanitizer;
 
-    public ProjectCatalogService(
-        ProjectRepository projects,
-        ProjectJson json,
-        ProjectImages images,
-        ContentSanitizer sanitizer
-    ) {
+    public ProjectCatalogService(ProjectRepository projects, ProjectImages images) {
         this.projects = projects;
-        this.json = json;
         this.images = images;
-        this.sanitizer = sanitizer;
     }
 
     @Transactional(readOnly = true)
@@ -62,20 +53,25 @@ public class ProjectCatalogService {
     }
 
     private LocationResponse toLocation(Project project) {
-        return LocationResponse.from(project, sanitizer.clean(json.readObjectList(project.getContentJson())));
+        return LocationResponse.from(project, nullToEmpty(project.getContentMarkdown()));
     }
 
     private LocationResponse toHomepageLocation(Project project) {
         String name = firstNonBlank(project.getDisplayTitle(), project.getName());
         String summary = firstNonBlank(project.getDisplaySummary(), project.getSummary());
         String cover = firstNonBlank(
-            images.srcOf(project.getContentJson(), project.getDisplayImageId()),
+            images.srcOf(project.getContentMarkdown(), project.getDisplayImageId()),
             project.getCover()
         );
-        List<Object> content = project.getDisplayText() != null && !project.getDisplayText().isBlank()
-            ? List.of(Map.of("type", "block-paragraph", "text", sanitizer.cleanText(project.getDisplayText())))
-            : sanitizer.clean(json.readObjectList(project.getContentJson()));
+        String content = firstNonBlank(
+            project.getDisplayText(),
+            nullToEmpty(project.getContentMarkdown())
+        );
         return LocationResponse.curated(project, content, name, summary, cover);
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private static String firstNonBlank(String preferred, String fallback) {

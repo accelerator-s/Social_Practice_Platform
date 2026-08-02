@@ -41,6 +41,38 @@ export default {
         uptimeDays: "已稳定运行（天）",
         todayVisits: "今日访问",
       },
+      charts: {
+        ranges: {
+          h24: "24 小时",
+          h48: "48 小时",
+          d7: "7 天",
+          d30: "30 天",
+          d60: "60 天",
+          d90: "90 天",
+          m6: "6 个月",
+          m12: "12 个月",
+        },
+        requestTrend: {
+          title: "请求趋势",
+          requests: "请求数",
+          errors: "错误数",
+        },
+        visitTrend: {
+          title: "访问趋势",
+          visits: "访问量",
+        },
+        userTrend: {
+          title: "新增用户",
+          newUsers: "新增用户",
+        },
+        review: {
+          projects: "项目审核分布",
+          outcomes: "成果审核分布",
+          pending: "待审核",
+          approved: "已通过",
+          rejected: "已驳回",
+        },
+      },
     },
     users: {
       caption: "OPS · 用户管理",

@@ -63,7 +63,7 @@ backend/
    │  │  └─ superadmin/                 # 管理员账号管理
    │  └─ resources/
    │     ├─ application.yml             # 主配置（test profile 用 H2 内存库）
-   │     └─ db/migration/               # Flyway 迁移 V1__auth_mvp … V7__activity_outcome_domain
+   │     └─ db/migration/               # Flyway 迁移 V1__auth_mvp … V20__project_content_markdown
    └─ test/                             # 按模块划分的集成测试（RANDOM_PORT + HttpClient 真实走 HTTP）
 ```
 
@@ -127,11 +127,14 @@ backend/
 | POST | `/api/workspace/projects` | 新建项目 |
 | PUT | `/api/workspace/projects/{id}` | 四步编辑保存 |
 | POST | `/api/workspace/projects/{id}/submit` | 送审 |
+| POST | `/api/workspace/projects/{id}/content-images` | 正文插图上传（multipart `image`，PNG/JPEG ≤5MB，重编码为 JPEG 后返回 `/uploads/project-content/` 公开 URL；仅负责人，审核中/已发布项目拒绝） |
 | GET / POST | `/api/workspace/projects/{projectId}/activities` | 活动列表 / 新建活动 |
 | PUT / DELETE | `/api/workspace/projects/{projectId}/activities/{activityId}` | 编辑 / 删除活动（已有报名不可删） |
 | PATCH | `/api/workspace/projects/{projectId}/applications/{applicationId}` | 报名审批（approved / rejected） |
 | POST | `/api/workspace/projects/{projectId}/outcomes` | 提交成果（进入待审） |
 | POST | `/api/workspace/projects/{projectId}/outcomes/{outcomeId}/resubmit` | 被驳回成果重新送审 |
+
+项目介绍正文（`content`）以 Markdown 原文字符串存取，后端不做 HTML 清洗，渲染与转义由前端 markdown-it（禁用原始 HTML）完成。头像、封面、正文插图与成果文件的图片上传共用一套安全管线：限字节读取、PNG/JPEG 魔数校验、限尺寸解码防解压炸弹、统一重编码、随机文件名原子落盘。正文插图上传按 IP（30 次/10 分钟）与用户（15 次/10 分钟）限流，配置见 `application.yml` 的 `app.account-action` 段。所有上传端点的异常拒绝（校验失败、超限、限流等）都会记入审计日志（action=`upload.rejected`），告警窗口内累计达到 `app.ops.upload-reject-threshold`（默认 10，环境变量 `APP_OPS_UPLOAD_REJECT_THRESHOLD`）时在运维告警中心触发 `upload-anomaly` 告警。
 
 ### 审核与运营 admin（角色 admin / superadmin）
 
@@ -157,6 +160,23 @@ backend/
 | --- | --- | --- |
 | GET / POST | `/api/superadmin/admins` | 管理员列表 / 新建 |
 | DELETE | `/api/superadmin/admins/{userId}` | 删除管理员 |
+
+### 运维台 superadmin（角色 superadmin）
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| GET | `/api/superadmin/overview` | 运维总览指标（在线数、请求量、告警、错误率等） |
+| GET | `/api/superadmin/overview/trends` | 总览图表数据（请求与错误、每日访问、逐月新增用户、项目/成果审核状态分布；查询参数 `hours`=24/48/168、`days`=30/60/90、`months`=6/12，缺省 24/30/6，非法值返回 400 `INVALID_RANGE`） |
+| GET | `/api/superadmin/users` | 用户列表（关键词 / 角色 / 状态筛选，分页） |
+| GET | `/api/superadmin/users/{userId}` | 用户详情 |
+| PUT | `/api/superadmin/users/{userId}/status` | 启用 / 禁用账号（禁用即终止会话） |
+| GET | `/api/superadmin/governance` | 行为异常检测（异常用户与内容） |
+| PUT | `/api/superadmin/governance/flags/{flagId}/dispose` | 处置异常标记 |
+| GET | `/api/superadmin/monitoring` | 流量监控（24 小时趋势 + 接口指标） |
+| GET | `/api/superadmin/alerts` | 告警列表 |
+| PUT | `/api/superadmin/alerts/{alertId}/status` | 告警确认 / 静默 |
+| GET | `/api/superadmin/audit-logs` | 操作日志（分页） |
+| GET | `/api/superadmin/stats` | 运行统计（累计规模 + 近 6 个月趋势） |
 
 ### 高德代理 amap（需登录）
 

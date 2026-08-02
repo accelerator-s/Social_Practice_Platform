@@ -149,11 +149,15 @@ export default {
   border-radius: 6px;
   padding: 0.2rem;
   display: inline-flex;
-  transition: opacity 0.2s, background 0.2s;
+  transition: opacity 0.2s, background 0.2s, transform 0.18s ease;
 }
 .base-dialog__close:hover {
   opacity: 1;
   background: var(--accent-soft);
+  transform: rotate(8deg) scale(1.05);
+}
+.base-dialog__close:active {
+  transform: rotate(0) scale(0.92);
 }
 .base-dialog__body {
   padding: 0.6rem 1.4rem 1.2rem;
@@ -184,17 +188,5 @@ export default {
 .dialog-leave-to .base-dialog__panel {
   opacity: 0;
   transform: translateY(10px) scale(0.96);
-}
-@media (prefers-reduced-motion: reduce) {
-  .dialog-enter-active,
-  .dialog-leave-active,
-  .dialog-enter-active .base-dialog__panel,
-  .dialog-leave-active .base-dialog__panel {
-    transition: opacity 0.24s ease;
-  }
-  .dialog-enter .base-dialog__panel,
-  .dialog-leave-to .base-dialog__panel {
-    transform: none;
-  }
 }
 </style>

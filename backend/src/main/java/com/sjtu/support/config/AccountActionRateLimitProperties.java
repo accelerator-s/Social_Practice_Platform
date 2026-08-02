@@ -10,6 +10,8 @@ public record AccountActionRateLimitProperties(
     RateLimitRule avatarUser,
     RateLimitRule projectCoverIp,
     RateLimitRule projectCoverUser,
+    RateLimitRule contentImageIp,
+    RateLimitRule contentImageUser,
     RateLimitRule outcomeUploadIp,
     RateLimitRule outcomeUploadUser
 ) {

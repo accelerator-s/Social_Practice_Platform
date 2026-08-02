@@ -36,6 +36,19 @@ public class AuditLogService {
         String targetLabel,
         String ip
     ) {
+        record(actorId, actorName, action, targetType, targetId, targetLabel, ip, null);
+    }
+
+    public void record(
+        Long actorId,
+        String actorName,
+        String action,
+        String targetType,
+        String targetId,
+        String targetLabel,
+        String ip,
+        String detail
+    ) {
         AuditLog log = new AuditLog();
         log.setActorId(actorId);
         log.setActorName(truncate(actorName, 80));
@@ -44,6 +57,7 @@ public class AuditLogService {
         log.setTargetId(truncate(targetId, 64));
         log.setTargetLabel(truncate(targetLabel, 200));
         log.setIp(truncate(ip, 64));
+        log.setDetail(truncate(detail, 500));
         logs.save(log);
     }
 

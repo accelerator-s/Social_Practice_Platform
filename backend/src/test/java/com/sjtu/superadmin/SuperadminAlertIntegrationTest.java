@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sjtu.superadmin.domain.AlertLevel;
 import com.sjtu.superadmin.domain.AlertStatus;
+import com.sjtu.superadmin.domain.AuditLog;
 import com.sjtu.superadmin.domain.OpsAlert;
 import com.sjtu.superadmin.domain.RequestMetricBucket;
 import com.sjtu.superadmin.service.AlertRuleService;
+import com.sjtu.superadmin.service.UploadAnomalyRecorder;
 import com.sjtu.support.security.SecurityRateLimit;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
@@ -169,6 +171,38 @@ class SuperadminAlertIntegrationTest extends SuperadminOpsTestSupport {
         OpsAlert latency = opsAlerts.findByDedupeKey("alert:p95:/api/results").orElseThrow();
         assertThat(latency.getLevel()).isEqualTo(AlertLevel.WARNING);
         assertThat(latency.getTitle()).contains("/api/results");
+    }
+
+    @Test
+    void uploadAnomalyRuleFiresFromRejectedAudits() {
+        // 阈值 3（application-test.yml），先差一条不触发，补齐后触发。
+        insertUploadRejected("INVALID_AVATAR");
+        insertUploadRejected("AVATAR_TOO_LARGE");
+        alertRules.evaluateOnce();
+        assertThat(opsAlerts.findByDedupeKey("alert:upload-anomaly")).isEmpty();
+
+        insertUploadRejected("CONTENT_IMAGE_RATE_LIMITED");
+        alertRules.evaluateOnce();
+        OpsAlert alert = opsAlerts.findByDedupeKey("alert:upload-anomaly").orElseThrow();
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.FIRING);
+        assertThat(alert.getLevel()).isEqualTo(AlertLevel.WARNING);
+        assertThat(alert.getSource()).isEqualTo("upload-guard");
+        assertThat(alert.getTitle()).contains("上传被拒 3 次");
+
+        // 幂等：再评估不重复建告警。
+        alertRules.evaluateOnce();
+        assertThat(opsAlerts.count()).isEqualTo(1);
+    }
+
+    private void insertUploadRejected(String errorCode) {
+        AuditLog log = new AuditLog();
+        log.setActorId(1L);
+        log.setActorName("学生");
+        log.setAction(UploadAnomalyRecorder.ACTION);
+        log.setTargetType("upload");
+        log.setTargetId("avatar");
+        log.setDetail(errorCode);
+        auditLogs.save(log);
     }
 
     private OpsAlert insertAlert(AlertStatus status, String dedupeKey, Instant firedAt) {

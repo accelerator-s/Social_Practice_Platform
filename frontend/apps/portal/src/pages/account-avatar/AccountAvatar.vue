@@ -249,10 +249,15 @@ export default {
   color: var(--danger);
   box-shadow: 0 2px 6px var(--shadow);
   cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
 }
 .avatar-page__remove:not(:disabled):hover {
   background: var(--danger);
   color: var(--surface);
+  transform: scale(1.08) rotate(5deg);
+}
+.avatar-page__remove:not(:disabled):active {
+  transform: scale(0.92);
 }
 .avatar-page__remove:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--danger) 52%, transparent);
@@ -313,11 +318,12 @@ export default {
   color: var(--pencil);
   font-size: 0.82rem;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, transform 0.16s ease;
 }
 .avatar-page__file-label:hover {
   background: var(--pencil);
   color: var(--on-accent);
+  transform: translateY(-1px);
 }
 .avatar-page__file:focus-visible + .avatar-page__file-label {
   outline: 2px solid color-mix(in srgb, var(--pencil) 45%, transparent);

@@ -417,7 +417,6 @@ export default {
 .outcomes__title { font-size: 0.98rem; }
 .outcomes__meta { font-size: 0.76rem; color: var(--ink-secondary); overflow-wrap: anywhere; }
 .outcomes__review-note { margin-top: 0.35rem; font-size: 0.8rem; color: var(--danger); }
-@media (prefers-reduced-motion: reduce) { .outcomes__progress-track span { transition: none; } }
 @media (max-width: 48rem) {
   .outcomes__form-row { grid-template-columns: 1fr; }
   .file-picker { align-items: flex-start; flex-direction: column; }

@@ -12,6 +12,7 @@
 
     <BaseFormItem :label="$t('admin.mapConfig.displayText')">
       <BaseTextarea v-model="text" :rows="4" :placeholder="$t('admin.mapConfig.fallbackHint')" @input="emitChange" />
+      <p class="pde__hint">{{ $t("common.markdown.hint") }}</p>
     </BaseFormItem>
 
     <div class="pde__images">
@@ -81,6 +82,11 @@ export default {
   padding-top: 1rem;
   border-top: 1px solid var(--border);
 }
+.pde__hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  opacity: 0.6;
+}
 .pde__images-title {
   font-size: 0.85rem;
   letter-spacing: 0.05em;
@@ -130,10 +136,5 @@ export default {
   background: var(--pencil);
   color: var(--on-accent);
   font-size: 0.8rem;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pde__tile {
-    transition: none;
-  }
 }
 </style>

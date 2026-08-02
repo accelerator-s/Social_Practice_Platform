@@ -29,8 +29,9 @@ function declarationBody(payload = {}) {
     cityAdcode: payload.cityAdcode ?? null,
     centroid: payload.centroid,
     category: payload.category ?? 0,
+    categoryName: payload.categoryName || "",
     school: payload.school,
-    content: payload.content || [],
+    content: typeof payload.content === "string" ? payload.content : "",
     outcomesPlan: payload.outcomesPlan || [],
     schedule: payload.schedule || [],
   };
@@ -58,6 +59,20 @@ export async function saveMyProject(payload = {}) {
     "PUT",
     payload
   );
+}
+
+/**
+ * 上传正文插图，返回 { url }，由编辑器写入 Markdown 图片语法。
+ * @param {string} projectId
+ * @param {File} file
+ */
+export async function uploadContentImage(projectId, file) {
+  const form = new FormData();
+  form.append("image", file);
+  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/content-images`), {
+    method: "POST",
+    body: form,
+  });
 }
 
 /** 草稿或被驳回的项目送审。 */

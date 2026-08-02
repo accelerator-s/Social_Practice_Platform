@@ -11,7 +11,7 @@
         <span class="schedule__dot" aria-hidden="true"></span>
         <div class="schedule__body">
           <span class="schedule__phase">{{ s.phase }}</span>
-          <span class="schedule__date">{{ s.date }}</span>
+          <span class="schedule__date">{{ s.date }}<template v-if="s.endDate"> ~ {{ s.endDate }}</template></span>
         </div>
         <StatusTag :status="s.done ? 'completed' : 'ongoing'" />
       </li>

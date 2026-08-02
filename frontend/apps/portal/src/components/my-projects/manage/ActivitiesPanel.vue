@@ -431,6 +431,13 @@ export default {
   font: inherit;
   font-size: 0.84rem;
   cursor: pointer;
+  transition: transform 0.16s ease;
+}
+.acts__registrations-toggle:hover {
+  transform: translateX(2px);
+}
+.acts__registrations-toggle:active {
+  transform: translateX(0);
 }
 .acts__registration-list {
   display: flex;

@@ -74,9 +74,4 @@ export default {
 .sa-table tbody tr {
   transition: background-color 0.18s ease;
 }
-@media (prefers-reduced-motion: reduce) {
-  .sa-table tbody tr {
-    transition: none;
-  }
-}
 </style>

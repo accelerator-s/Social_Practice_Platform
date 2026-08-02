@@ -12,6 +12,7 @@ class SuperadminOpsAccessTest extends SuperadminOpsTestSupport {
 
     private static final List<String> READ_ENDPOINTS = List.of(
         "/api/superadmin/overview",
+        "/api/superadmin/overview/trends",
         "/api/superadmin/governance",
         "/api/superadmin/monitoring",
         "/api/superadmin/alerts",

@@ -138,13 +138,13 @@ export default {
   padding: 4.8rem 2rem 4rem;
 }
 .password-page__back {
+  margin-top: 1.75rem;
   margin-left: 0.1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 .password-page__stage {
-  width: min(100%, 32rem);
+  width: min(100%, 28rem);
   margin: 0 auto;
-  transform: translateY(4.2rem);
 }
 .password-page__header {
   display: flex;
@@ -186,9 +186,6 @@ export default {
 @media (max-width: 48rem) {
   .password-page__main {
     padding-top: 4.4rem;
-  }
-  .password-page__stage {
-    transform: none;
   }
   .password-page__back {
     margin-bottom: 0.9rem;

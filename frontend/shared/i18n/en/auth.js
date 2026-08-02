@@ -22,6 +22,17 @@ export default {
           title: "Connect with more partners",
           text: "Team up with like-minded partners and unite knowing with doing",
         },
+        responsibility: {
+          title: "Put social responsibility into action",
+          text: "Step into real communities and grow by serving society",
+        },
+        tags: {
+          rural: "Rural education",
+          eco: "Eco-protection",
+          culture: "Cultural heritage",
+          community: "Community service",
+          industry: "Field research",
+        },
       },
       registerPrompt: "No account yet?",
       registerLink: "Register now!",
@@ -58,6 +69,16 @@ export default {
           title: "Connect with more partners",
           text: "Team up with like-minded partners and unite knowing with doing",
         },
+        verify: {
+          title: "Quick email activation",
+          text: "Verify with your campus email to activate your account",
+        },
+        tags: {
+          map: "Practice map",
+          apply: "Project application",
+          outcome: "Outcome showcase",
+          team: "Team collaboration",
+        },
       },
       email: "Email",
       emailPlaceholder: "jaccount@sjtu.edu.cn",
@@ -77,19 +98,23 @@ export default {
     reset: {
       aria: "Reset password",
       welcome: {
-        title: "Don't worry, you'll be right back",
-        subtitle: "Three quick steps to sign back in",
+        title: "Let's get you back in",
+        subtitle: "Three quick steps to reset your password",
         email: {
           title: "Enter your registered email",
-          text: "We'll email the code to your campus inbox",
+          text: "We'll email you a reset code",
         },
         code: {
           title: "Enter the code",
-          text: "Check your inbox and fill in the 6-digit code",
+          text: "Type in the 6-digit code",
         },
         password: {
           title: "Set a new password",
-          text: "At least 8 characters, then just sign in again",
+          text: "Use 8+ characters, then sign in",
+        },
+        tip: {
+          title: "Security tip",
+          text: "Keep your new password safe",
         },
       },
       title: "Reset Password",

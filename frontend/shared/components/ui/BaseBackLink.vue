@@ -3,11 +3,11 @@
      不传 to 时渲染按钮并透传 click（跨应用跳转等场景）。 -->
 <template>
   <router-link v-if="to" class="base-back-link" :to="to">
-    <BaseIcon name="arrow-left" :size="16" />
+    <BaseIcon name="arrow-left" :size="18" />
     <span><slot /></span>
   </router-link>
   <button v-else class="base-back-link" type="button" @click="$emit('click')">
-    <BaseIcon name="arrow-left" :size="16" />
+    <BaseIcon name="arrow-left" :size="18" />
     <span><slot /></span>
   </button>
 </template>
@@ -31,22 +31,29 @@ export default {
   width: max-content;
   align-items: center;
   gap: 0.35rem;
+  margin-top: 0.75rem;
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.9rem;
-  color: var(--ink-secondary);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--pencil);
   text-decoration: none;
   cursor: pointer;
-  transition: color 0.18s;
+  transition: color 0.18s ease, transform 0.18s ease;
 }
 .base-back-link:hover {
-  color: var(--pencil);
+  color: color-mix(in srgb, var(--pencil) 78%, var(--ink));
+  transform: translateX(-0.2rem);
 }
-@media (prefers-reduced-motion: reduce) {
-  .base-back-link {
-    transition: none;
-  }
+.base-back-link span {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 0.18s ease;
+}
+.base-back-link:hover span {
+  text-decoration-color: currentColor;
 }
 </style>

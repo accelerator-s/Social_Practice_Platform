@@ -1,5 +1,11 @@
 <template>
-  <div class="auth-page" :class="{ 'auth-page--compact': compact }">
+  <div
+    class="auth-page"
+    :class="{
+      'auth-page--compact': compact,
+      'auth-page--center-panel': centerPanel,
+    }"
+  >
     <header class="auth-topbar">
       <div class="auth-topbar__brand">
         <img :src="logoUrl" alt="" />
@@ -19,7 +25,12 @@
     </header>
 
     <main class="auth-page__main">
-      <AuthHero :title="hero.title" :subtitle="hero.subtitle" :features="hero.features" />
+      <AuthHero
+        :title="hero.title"
+        :subtitle="hero.subtitle"
+        :features="hero.features"
+        :tags="hero.tags"
+      />
 
       <section class="auth-panel" :aria-label="panelAria">
         <slot />
@@ -42,6 +53,7 @@ export default {
     hero: { type: Object, required: true },
     panelAria: { type: String, required: true },
     compact: { type: Boolean, default: false },
+    centerPanel: { type: Boolean, default: false },
   },
   data() {
     return {
@@ -124,11 +136,15 @@ export default {
   background: transparent;
   color: var(--ink);
   opacity: 0.8;
-  transition: opacity 0.2s, background 0.2s;
+  transition: opacity 0.2s, background 0.2s, transform 0.18s ease;
 }
 .auth-topbar__theme:hover {
   opacity: 1;
   background: var(--accent-soft);
+  transform: rotate(8deg) scale(1.05);
+}
+.auth-topbar__theme:active {
+  transform: rotate(0) scale(0.94);
 }
 .auth-page__main {
   position: relative;
@@ -136,9 +152,10 @@ export default {
   min-height: 0;
   overflow: hidden;
   display: grid;
-  /* 栏宽按设计稿比例取视宽百分比，外侧 1fr 弹性留白 */
+  /* 栏宽按视宽百分比取值，外侧 1fr 弹性留白；hero 栏压过中轴线，
+     卡片栏收窄并整体让到 50vw 插画右侧，避免盖住山水 */
   grid-template-columns:
-    minmax(0, 1fr) minmax(0, 33vw) minmax(0, 51vw) minmax(0, 1fr);
+    minmax(0, 1fr) minmax(0, 52vw) minmax(0, 38vw) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 .auth-hero {
@@ -181,6 +198,16 @@ export default {
 @media (max-width: 60rem) and (max-height: 52rem) {
   .auth-page--compact .auth-panel {
     padding-top: 0;
+  }
+}
+
+@media (min-width: 60.001rem) {
+  .auth-page--center-panel .auth-panel {
+    justify-content: center;
+    justify-content: safe center;
+    padding-top: clamp(1.25rem, 4vh, 3rem);
+    /* 下方多留少量空间，让找回密码卡片在视觉中心上方一点 */
+    padding-bottom: clamp(7.25rem, 17vh, 11rem);
   }
 }
 

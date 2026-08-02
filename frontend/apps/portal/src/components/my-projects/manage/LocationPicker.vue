@@ -193,7 +193,7 @@ export default {
 .picker__search-row {
   display: flex;
   align-items: stretch;
-  gap: 0.5rem;
+  gap: 0.8rem;
   margin-bottom: 0.6rem;
 }
 .picker__search {
@@ -214,18 +214,22 @@ export default {
 .picker__search-button {
   flex: 0 0 auto;
   min-width: 4.4rem;
-  padding: 0.6rem 0.9rem;
+  padding: 0.45rem 0.9rem;
   border: 1px solid var(--pencil);
   border-radius: var(--radius-sm);
   background: var(--pencil);
   color: var(--on-accent);
   font: inherit;
+  font-size: 0.9rem;
   cursor: pointer;
   transition: opacity 0.2s, transform 0.2s;
 }
 .picker__search-button:hover:not(:disabled) {
   opacity: 0.86;
   transform: translateY(-1px);
+}
+.picker__search-button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .picker__search-button:disabled {
   cursor: wait;

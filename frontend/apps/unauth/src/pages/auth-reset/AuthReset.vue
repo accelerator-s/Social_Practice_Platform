@@ -1,5 +1,5 @@
 <template>
-  <AuthShell compact :hero="hero" :panel-aria="$t('auth.reset.aria')">
+  <AuthShell compact center-panel :hero="hero" :panel-aria="$t('auth.reset.aria')">
     <div class="auth-card auth-card--register">
       <h2 class="auth-card__title">{{ $t("auth.reset.title") }}</h2>
       <p class="auth-card__hint">
@@ -178,6 +178,11 @@ export default {
             title: this.$t("auth.reset.welcome.password.title"),
             text: this.$t("auth.reset.welcome.password.text"),
           },
+          {
+            icon: "clipboard",
+            title: this.$t("auth.reset.welcome.tip.title"),
+            text: this.$t("auth.reset.welcome.tip.text"),
+          },
         ],
       };
     },
@@ -253,5 +258,9 @@ export default {
   height: clamp(2.7rem, 4.6vh, 3rem);
   margin-top: clamp(0.2rem, 1.6vh, 0.9rem);
   font-size: clamp(0.95rem, 1.15vw, 1.15rem);
+}
+/* 本页卡片较矮，步骤列表整体下移，与右侧卡片重心对齐 */
+.auth-page >>> .auth-hero__features {
+  margin-top: clamp(1.8rem, 8vh, 4.5rem);
 }
 </style>

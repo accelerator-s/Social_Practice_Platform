@@ -340,6 +340,9 @@ export default {
   transform: translateY(-2px);
   box-shadow: 0 0.8rem 2rem var(--shadow);
 }
+.enter-cta:active {
+  transform: translateY(0) scale(0.98);
+}
 .hint {
   position: absolute;
   z-index: 1;

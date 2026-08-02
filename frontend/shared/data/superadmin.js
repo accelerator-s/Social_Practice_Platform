@@ -7,6 +7,11 @@ export async function fetchOverview() {
   return http(apiPath("/superadmin/overview"));
 }
 
+export async function fetchOverviewTrends({ hours = 24, days = 30, months = 6 } = {}) {
+  const params = new URLSearchParams({ hours: String(hours), days: String(days), months: String(months) });
+  return http(apiPath(`/superadmin/overview/trends?${params.toString()}`));
+}
+
 export async function fetchUsers({ query = "", role = "", status = "", page = 0, size = 20 } = {}) {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (query) params.set("query", query);

@@ -59,10 +59,20 @@ export default {
   font: inherit;
   line-height: 1;
   opacity: 0.85;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.18s ease;
 }
 .lang-toggle:hover {
   opacity: 1;
+  transform: translateY(-1px);
+}
+.lang-toggle:active {
+  transform: translateY(1px);
+}
+.lang-toggle >>> svg {
+  transition: transform 0.22s ease;
+}
+.lang-toggle:hover >>> svg {
+  transform: rotate(12deg);
 }
 .lang-toggle__code {
   font-size: 0.8rem;

@@ -164,7 +164,7 @@ abstract class SuperadminOpsTestSupport {
             "province", "云南省",
             "centroid", List.of(102.71, 25.05),
             "category", 0,
-            "content", List.of(Map.of("type", "block-highlight", "text", "支教点")),
+            "content", "支教点概况与课程安排。",
             "outcomesPlan", List.of("实践报告一份"),
             "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
         );

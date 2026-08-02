@@ -1,48 +1,85 @@
-<!-- 控制台通用壳：顶栏 + 左侧分组选项卡 + 内容插槽。admin 与 superadmin 复用。
-     顶栏放品牌、（可选）控制台切换、语言、返回平台、主题、退出；
-     左侧按 navGroups 渲染分组导航，窄屏折叠为抽屉。 -->
+<!-- 控制台通用壳：顶栏保留门户主导航，左侧导航仅管理当前控制台。 -->
 <template>
   <div class="console">
 
-    <header class="console__topbar">
-      <button
-        class="console__icon-btn console__hamburger"
-        type="button"
-        :aria-label="drawerOpen ? $t('common.menu.close') : $t('common.menu.open')"
-        @click="drawerOpen = !drawerOpen"
+    <BaseTopbar class="console__topbar">
+      <a class="console__brand base-topbar__brand" :href="portalUrls.home">
+        {{ $t("common.brand") }}
+      </a>
+
+      <nav
+        class="console__portal-links base-topbar__primary"
+        :aria-label="$t('common.console.portalNav')"
       >
-        <BaseIcon :name="drawerOpen ? 'close' : 'menu'" :size="22" />
-      </button>
+        <a v-for="item in portalNav" :key="item.key" :href="item.url">
+          {{ $t(item.key) }}
+        </a>
+      </nav>
 
-      <router-link class="console__brand" :to="$loc({ name: homeName })">
-        {{ $t(brandKey) }}
-      </router-link>
+      <div class="console__actions base-topbar__actions">
+        <LanguageToggle class="console__language" />
+        <TopbarNotificationLink :href="portalUrls.notifications" />
 
-      <div class="console__actions">
-        <a
-          v-if="consoleSwitch"
-          class="console__link"
-          :href="switchUrl"
-        >{{ $t(consoleSwitch.key) }}</a>
-        <LanguageToggle />
-        <a class="console__link" :href="portalUrl">{{ $t("common.console.backToPortal") }}</a>
+        <div
+          class="base-topbar__account"
+          @mouseenter="accountMenuOpen = true"
+          @mouseleave="accountMenuOpen = false"
+        >
+          <button
+            class="base-topbar__icon-action"
+            type="button"
+            :aria-label="$t('common.account.menu')"
+            :aria-expanded="accountMenuOpen ? 'true' : 'false'"
+            @click="accountMenuOpen = !accountMenuOpen"
+          >
+            <BaseIcon name="user-circle" :size="22" />
+          </button>
+          <transition name="topbar-menu">
+            <div v-if="accountMenuOpen" class="base-topbar__menu">
+              <a class="base-topbar__menu-item" :href="portalUrls.account">
+                {{ $t("common.account.profile") }}
+              </a>
+              <a
+                v-if="consoleSwitch"
+                class="base-topbar__menu-item"
+                :href="switchUrl"
+              >{{ $t(consoleSwitch.key) }}</a>
+              <a class="base-topbar__menu-item" :href="portalUrls.password">
+                {{ $t("common.account.changePassword") }}
+              </a>
+              <button class="base-topbar__menu-item" type="button" @click="onLogout">
+                {{ $t("common.account.logout") }}
+              </button>
+            </div>
+          </transition>
+        </div>
+
         <button
-          class="console__icon-btn"
+          class="base-topbar__icon-action"
           type="button"
           :aria-label="isDark ? $t('common.theme.toLight') : $t('common.theme.toDark')"
           @click="onToggleTheme"
         >
-          <BaseIcon :name="isDark ? 'sun' : 'moon'" :size="20" />
+          <BaseIcon :name="isDark ? 'sun' : 'moon'" :size="22" />
         </button>
-        <button class="console__logout" type="button" @click="onLogout">
-          {{ $t("common.account.logout") }}
+
+        <button
+          class="console__hamburger base-topbar__icon-action"
+          type="button"
+          :aria-label="drawerOpen ? $t('common.menu.close') : $t('common.menu.open')"
+          @click="drawerOpen = !drawerOpen"
+        >
+          <BaseIcon :name="drawerOpen ? 'close' : 'menu'" :size="24" />
         </button>
       </div>
-    </header>
+    </BaseTopbar>
 
     <div class="console__body">
       <aside class="console__sidebar" :aria-label="$t('common.console.nav')">
         <nav class="console__nav">
+          <router-link class="console__identity" :to="$loc({ name: homeName })">
+            {{ $t(brandKey) }}
+          </router-link>
           <div v-for="group in navGroups" :key="group.caption" class="console__group">
             <p class="console__group-caption">{{ $t(group.caption) }}</p>
             <router-link
@@ -66,6 +103,20 @@
     <transition name="console-drawer">
       <div v-if="drawerOpen" class="console__drawer" @click.self="drawerOpen = false">
         <nav class="console__drawer-panel">
+          <div class="console__group">
+            <p class="console__group-caption">{{ $t("common.console.portalNav") }}</p>
+            <a
+              v-for="item in portalNav"
+              :key="item.key"
+              class="console__navlink"
+              :href="item.url"
+            >{{ $t(item.key) }}</a>
+          </div>
+          <router-link
+            class="console__identity"
+            :to="$loc({ name: homeName })"
+            @click.native="drawerOpen = false"
+          >{{ $t(brandKey) }}</router-link>
           <div v-for="group in navGroups" :key="group.caption" class="console__group">
             <p class="console__group-caption">{{ $t(group.caption) }}</p>
             <router-link
@@ -88,13 +139,15 @@
 <script>
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import LanguageToggle from "@shared/components/ui/LanguageToggle.vue";
+import BaseTopbar from "@shared/components/navigation/BaseTopbar.vue";
+import TopbarNotificationLink from "@shared/components/navigation/TopbarNotificationLink.vue";
 import { crossAppUrl, goToAppRoute } from "@shared/navigation/app-links.js";
 import { logout } from "@shared/data/account.js";
 import { getTheme, toggleTheme, onThemeChange } from "@shared/theme.js";
 
 export default {
   name: "ConsoleShell",
-  components: { BaseIcon, LanguageToggle },
+  components: { BaseIcon, LanguageToggle, BaseTopbar, TopbarNotificationLink },
   props: {
     // 品牌文案 i18n 键。
     brandKey: { type: String, required: true },
@@ -106,14 +159,35 @@ export default {
     consoleSwitch: { type: Object, default: null },
   },
   data() {
-    return { isDark: getTheme() === "dark", drawerOpen: false };
+    return {
+      isDark: getTheme() === "dark",
+      drawerOpen: false,
+      accountMenuOpen: false,
+    };
   },
   computed: {
     locale() {
       return this.$route.params.locale;
     },
-    portalUrl() {
-      return crossAppUrl("portalHome", { locale: this.locale });
+    portalUrls() {
+      const options = { locale: this.locale };
+      return {
+        home: crossAppUrl("portalHome", options),
+        projects: crossAppUrl("portalProjects", options),
+        results: crossAppUrl("portalResults", options),
+        workspace: crossAppUrl("workspaceProjects", options),
+        notifications: crossAppUrl("portalNotifications", options),
+        account: crossAppUrl("portalAccount", options),
+        password: crossAppUrl("portalPassword", options),
+      };
+    },
+    portalNav() {
+      return [
+        { key: "nav.home", url: this.portalUrls.home },
+        { key: "nav.library", url: this.portalUrls.projects },
+        { key: "nav.results", url: this.portalUrls.results },
+        { key: "nav.myProjects", url: this.portalUrls.workspace },
+      ];
     },
     switchUrl() {
       return this.consoleSwitch
@@ -124,6 +198,7 @@ export default {
   watch: {
     $route() {
       this.drawerOpen = false;
+      this.accountMenuOpen = false;
     },
   },
   mounted() {
@@ -161,75 +236,32 @@ export default {
   position: relative;
   z-index: 10;
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  height: 64px;
-  padding: 0 1.6rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
 }
 .console__brand {
-  font-weight: 700;
-  font-size: 1.2rem;
-  letter-spacing: 0.05em;
-  color: var(--ink);
-  white-space: nowrap;
-  margin-right: auto;
   /* 窄屏英文标题较长时截断，避免把右侧操作挤出屏幕被裁切。 */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.console__actions {
+.console__portal-links {
   display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  flex-shrink: 0;
+  align-self: stretch;
+  gap: 0.4rem;
 }
-.console__link {
-  font-size: 0.82rem;
-  opacity: 0.75;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.console__link:hover {
-  opacity: 1;
-  color: var(--pencil);
-}
-.console__icon-btn {
+.console__portal-links a {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  opacity: 0.8;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: opacity 0.2s, background 0.2s;
+  height: 100%;
+  padding: 0 0.8rem;
+  color: var(--ink-secondary);
+  font-size: 0.95rem;
+  transition: color 0.2s;
 }
-.console__icon-btn:hover {
-  opacity: 1;
-  background: var(--accent-soft);
-}
-.console__logout {
-  font-family: inherit;
-  font-size: 0.82rem;
-  padding: 0.4rem 0.85rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color 0.2s, border-color 0.2s;
-}
-.console__logout:hover {
+.console__portal-links a:hover {
   color: var(--pencil);
-  border-color: var(--pencil);
+}
+.console__actions {
+  flex-shrink: 0;
 }
 .console__hamburger {
   display: none;
@@ -252,6 +284,17 @@ export default {
 }
 .console__group + .console__group {
   margin-top: 1.4rem;
+}
+.console__identity {
+  display: block;
+  margin: 0 0.6rem 1.4rem;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.console__identity:hover,
+.console__identity.router-link-exact-active {
+  color: var(--pencil);
 }
 .console__group-caption {
   font-size: 0.72rem;
@@ -317,16 +360,24 @@ export default {
   .console__sidebar {
     display: none;
   }
-  .console__link {
+  .console__portal-links {
     display: none;
   }
   /* 窄屏收紧顶栏内边距与操作间距，给标题与右侧按钮留出更多横向空间。 */
   .console__topbar {
     gap: 0.5rem;
-    padding: 0.8rem 1rem;
   }
   .console__actions {
     gap: 0.5rem;
+  }
+}
+
+@media (max-width: 36rem) {
+  .console__language {
+    display: none;
+  }
+  .console__brand {
+    max-width: calc(100vw - 12rem);
   }
 }
 </style>

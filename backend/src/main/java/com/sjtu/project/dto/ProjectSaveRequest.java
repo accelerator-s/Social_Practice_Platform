@@ -25,7 +25,11 @@ public record ProjectSaveRequest(
     List<Double> centroid,
     Integer category,
 
-    List<Object> content,
+    @Size(max = 60, message = "自定义分类名称过长")
+    String categoryName,
+
+    @Size(max = 100000, message = "项目正文过长")
+    String content,
 
     @Size(max = 120, message = "学校名称过长")
     String school,

@@ -1,6 +1,6 @@
 <template>
   <AuthShell compact :hero="hero" :panel-aria="$t('auth.register.aria')">
-    <div class="auth-card auth-card--register">
+    <div class="auth-card auth-card--register auth-card--signup">
       <h2 class="auth-card__title">
         {{ step === "form" ? $t("auth.register.titleForm") : $t("auth.register.titleVerify") }}
       </h2>
@@ -184,7 +184,15 @@ export default {
             title: this.$t("auth.register.welcome.connect.title"),
             text: this.$t("auth.register.welcome.connect.text"),
           },
+          {
+            icon: "mail",
+            title: this.$t("auth.register.welcome.verify.title"),
+            text: this.$t("auth.register.welcome.verify.text"),
+          },
         ],
+        tags: ["map", "apply", "outcome", "team"].map((key) =>
+          this.$t(`auth.register.welcome.tags.${key}`)
+        ),
       };
     },
   },

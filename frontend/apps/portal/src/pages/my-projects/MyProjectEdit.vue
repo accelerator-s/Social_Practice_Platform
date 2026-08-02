@@ -1,8 +1,12 @@
 <template>
   <div class="edit">
     <main class="edit__main">
-      <BaseBackLink class="edit__back" :to="$loc(backRoute)">
-        {{ $t(isCreate ? "portal.myProjectEdit.backToList" : "portal.myProjectEdit.back") }}
+      <BaseBackLink v-if="isCreate" class="edit__back" :to="$loc(backRoute)">
+        {{ $t("portal.myProjectEdit.backToList") }}
+      </BaseBackLink>
+      <!-- 编辑模式返回前先自动保存，走按钮而非直接跳转。 -->
+      <BaseBackLink v-else class="edit__back" @click="onBack">
+        {{ $t("portal.myProjectEdit.back") }}
       </BaseBackLink>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
@@ -14,10 +18,9 @@
       <BaseEmpty v-else-if="!canEdit" :text="$t('portal.myProjectEdit.noPermission')" icon="alert" />
 
       <template v-else>
-        <HeadingSeparator
-          class="edit__eyebrow"
-          :caption="$t(isCreate ? 'portal.myProjectEdit.createCaption' : 'portal.myProjectEdit.caption')"
-        />
+        <h1 class="edit__title">
+          {{ $t(isCreate ? "portal.myProjectEdit.createCaption" : "portal.myProjectEdit.caption") }}
+        </h1>
 
         <!-- 驳回意见是业务数据，直接展示给负责人以便修改后再送审。 -->
         <p v-if="rejectedNote" class="edit__rejected">
@@ -30,10 +33,16 @@
             :key="s.value"
             class="edit__step"
             :class="{ 'is-active': i === stepIndex, 'is-done': i < stepIndex }"
-            @click="goStep(i)"
           >
-            <span class="edit__step-num">{{ i + 1 }}</span>
-            <span class="edit__step-label">{{ s.label }}</span>
+            <span class="edit__step-main" @click="goStep(i)">
+              <span class="edit__step-circle">
+                <BaseIcon v-if="i < stepIndex" name="check" :size="14" />
+                <template v-else>{{ i + 1 }}</template>
+              </span>
+              <span v-if="i < stepIndex" class="edit__step-num">{{ i + 1 }}</span>
+              <span class="edit__step-label">{{ s.label }}</span>
+            </span>
+            <span class="edit__step-line" aria-hidden="true"></span>
           </li>
         </ol>
 
@@ -42,6 +51,7 @@
             v-show="step === 'basic'"
             :value="form"
             :errors="fieldErrors"
+            :is-create="isCreate"
             @input="onPatch"
           />
           <template v-if="!isCreate">
@@ -49,6 +59,7 @@
               v-show="step === 'content'"
               :value="form"
               :errors="fieldErrors"
+              :project-id="project && project.id"
               @input="onPatch"
             />
             <OutcomesPlanForm
@@ -66,41 +77,49 @@
           </template>
         </section>
 
-        <p v-if="saved" class="edit__ok">{{ $t("portal.myProjectEdit.saved") }}</p>
         <p v-if="error" class="edit__err">{{ error }}</p>
 
-        <div class="edit__actions">
-          <BaseButton v-if="isCreate" :loading="saving" @click="onCreate">
+        <div v-if="isCreate" class="edit__actions">
+          <BaseButton :loading="saving" @click="onCreate">
             {{ $t("portal.myProjectEdit.create") }}
           </BaseButton>
-          <template v-else>
-            <BaseButton :loading="saving" @click="onSaveStep">
-              {{ $t("portal.myProjectEdit.saveStep") }}
-            </BaseButton>
-            <BaseButton
-              v-if="step === 'schedule'"
-              variant="outline"
-              :loading="submitting"
-              @click="onSubmitForReview"
-            >
-              {{ $t("portal.myProjectEdit.saveAndSubmit") }}
-            </BaseButton>
-          </template>
         </div>
 
-        <div v-if="!isCreate" class="edit__nav">
-          <BaseButton variant="outline" size="sm" :disabled="stepIndex === 0" @click="goStep(stepIndex - 1)">
-            {{ $t("portal.myProjectEdit.prev") }}
-          </BaseButton>
-          <BaseButton
-            variant="outline"
-            size="sm"
-            :disabled="stepIndex === steps.length - 1"
-            @click="goStep(stepIndex + 1)"
-          >
-            {{ $t("portal.myProjectEdit.next") }}
-          </BaseButton>
-        </div>
+        <template v-else>
+          <div class="edit__nav">
+            <div class="edit__nav-side">
+              <BaseButton
+                v-if="stepIndex > 0"
+                variant="outline"
+                size="sm"
+                :disabled="saving || submitting"
+                @click="goStep(stepIndex - 1)"
+              >
+                {{ $t("portal.myProjectEdit.prev") }}
+              </BaseButton>
+            </div>
+            <div class="edit__nav-side edit__nav-side--end">
+              <BaseButton
+                v-if="stepIndex < steps.length - 1"
+                variant="outline"
+                size="sm"
+                :disabled="saving"
+                @click="goStep(stepIndex + 1)"
+              >
+                {{ $t("portal.myProjectEdit.next") }}
+              </BaseButton>
+              <BaseButton
+                v-else
+                class="edit__submit-button"
+                size="sm"
+                :loading="submitting"
+                @click="onSubmitForReview"
+              >
+                {{ $t("portal.myProjectEdit.submit") }}
+              </BaseButton>
+            </div>
+          </div>
+        </template>
       </template>
     </main>
   </div>
@@ -113,10 +132,10 @@ import {
   saveMyProject,
   submitProject,
 } from "@shared/data/my-projects.js";
-import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
+import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BasicInfoForm from "../../components/my-projects/declare/BasicInfoForm.vue";
 import ContentForm from "../../components/my-projects/declare/ContentForm.vue";
@@ -131,12 +150,14 @@ const STEPS = [
 ];
 
 const EDITABLE_STATUS = ["draft", "rejected"];
+const DEFAULT_SCHOOL = "上海交通大学";
 
 function emptyForm() {
   return {
     name: "",
     category: 0,
-    school: "",
+    categoryName: "",
+    school: DEFAULT_SCHOOL,
     cover: "",
     coverFile: null,
     centroid: null,
@@ -145,7 +166,7 @@ function emptyForm() {
     city: "",
     cityAdcode: null,
     summary: "",
-    content: [],
+    content: "",
     outcomesPlan: [],
     schedule: [],
   };
@@ -154,10 +175,10 @@ function emptyForm() {
 export default {
   name: "MyProjectEdit",
   components: {
-    HeadingSeparator,
     BaseBackLink,
     BaseButton,
     BaseEmpty,
+    BaseIcon,
     BaseLoading,
     BasicInfoForm,
     ContentForm,
@@ -173,7 +194,6 @@ export default {
       fieldErrors: {},
       saving: false,
       submitting: false,
-      saved: false,
       error: "",
     };
   },
@@ -218,7 +238,6 @@ export default {
       this.form = emptyForm();
       this.stepIndex = 0;
       this.fieldErrors = {};
-      this.saved = false;
       this.error = "";
       this.load();
     },
@@ -238,6 +257,7 @@ export default {
           this.form = {
             name: p.name || "",
             category: p.category == null ? 0 : p.category,
+            categoryName: p.categoryName || "",
             school: p.school || "",
             cover: p.cover || "",
             coverFile: null,
@@ -247,7 +267,7 @@ export default {
             city: p.city || "",
             cityAdcode: p.cityAdcode == null ? null : p.cityAdcode,
             summary: p.summary || "",
-            content: (p.content || []).map((b) => ({ ...b })),
+            content: p.content || "",
             outcomesPlan: (p.outcomesPlan || []).slice(),
             schedule: (p.schedule || []).map((s) => ({ ...s })),
           };
@@ -270,17 +290,40 @@ export default {
     onPatch(partial) {
       this.form = { ...this.form, ...partial };
     },
-    goStep(i) {
-      if (i < 0 || i >= this.steps.length) return;
+    // 切步即保存：保存失败留在原步并显示错误，表单数据仍在内存不丢。
+    async goStep(i) {
+      if (i < 0 || i >= this.steps.length || i === this.stepIndex) return;
+      if (this.saving) return;
+      if (!(await this.autoSave())) return;
       this.stepIndex = i;
-      this.saved = false;
-      this.error = "";
       this.fieldErrors = {};
+    },
+    async autoSave() {
+      if (this.isCreate || !this.project || !this.canEdit) return true;
+      if (this.step === "basic" && !this.validateBasic()) return false;
+      this.saving = true;
+      this.error = "";
+      try {
+        await this.saveSnapshot();
+        return true;
+      } catch (e) {
+        this.error = e.message || this.$t("portal.myProjectEdit.saveFailed");
+        return false;
+      } finally {
+        this.saving = false;
+      }
+    },
+    async onBack() {
+      if (!(await this.autoSave())) return;
+      this.$router.push(this.$loc(this.backRoute));
     },
     validateBasic() {
       const errors = {};
       if (!String(this.form.name || "").trim()) {
         errors.name = this.$t("portal.myProjectEdit.nameRequired");
+      }
+      if (Number(this.form.category) === 9 && !String(this.form.categoryName || "").trim()) {
+        errors.category = this.$t("portal.myProjectEdit.customCategoryRequired");
       }
       this.fieldErrors = errors;
       return Object.keys(errors).length === 0;
@@ -291,12 +334,15 @@ export default {
       if (!String(f.name || "").trim()) {
         return 0;
       }
+      if (Number(f.category) === 9 && !String(f.categoryName || "").trim()) {
+        return 0;
+      }
       if (!f.province || !Array.isArray(f.centroid) || f.centroid.length !== 2) {
         return 0;
       }
-      if (!String(f.summary || "").trim() || !f.content.length) return 1;
+      if (!String(f.summary || "").trim() || !String(f.content || "").trim()) return 1;
       if (!f.outcomesPlan.some((s) => String(s || "").trim())) return 2;
-      if (!f.schedule.some((s) => String(s.phase || "").trim() && s.date)) return 3;
+      if (!f.schedule.some((s) => String(s.phase || "").trim() && s.date && s.endDate)) return 3;
       return -1;
     },
     async onCreate() {
@@ -304,7 +350,7 @@ export default {
       this.saving = true;
       this.error = "";
       try {
-        const created = await createProject({ ...this.form });
+        const created = await createProject({ ...this.form, school: DEFAULT_SCHOOL });
         await this.$router.push(
           this.$loc({
             name: this.$routes.workspace.projects.edit,
@@ -327,26 +373,14 @@ export default {
       };
       return this.project;
     },
-    async onSaveStep() {
-      if (this.step === "basic" && !this.validateBasic()) return;
-      this.saving = true;
-      this.saved = false;
-      this.error = "";
-      try {
-        await this.saveSnapshot();
-        this.saved = true;
-      } catch (e) {
-        this.error = e.message || this.$t("portal.myProjectEdit.saveFailed");
-      } finally {
-        this.saving = false;
-      }
-    },
     async onSubmitForReview() {
       const missing = this.incompleteStepIndex();
       if (missing >= 0) {
-        this.goStep(missing);
+        // 只提示缺哪一步，不替用户切换页面。
         if (missing === 0 && (!this.form.province || !Array.isArray(this.form.centroid) || this.form.centroid.length !== 2)) {
           this.fieldErrors = { location: this.$t("portal.myProjectEdit.locationRequired") };
+        } else if (missing === 0 && Number(this.form.category) === 9 && !String(this.form.categoryName || "").trim()) {
+          this.fieldErrors = { category: this.$t("portal.myProjectEdit.customCategoryRequired") };
         }
         this.error = this.$t("portal.myProjectEdit.incompleteStep", {
           step: this.steps[missing].label,
@@ -354,7 +388,6 @@ export default {
         return;
       }
       this.submitting = true;
-      this.saved = false;
       this.error = "";
       try {
         await this.saveSnapshot();
@@ -390,9 +423,12 @@ export default {
 .edit__back {
   margin-bottom: 0.8rem;
 }
-.edit__eyebrow >>> .small-heading {
-  font-size: 1rem;
-  letter-spacing: 0.14em;
+.edit__title {
+  margin: 1rem 0 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
 }
 .edit__rejected {
   margin-top: 1.2rem;
@@ -404,53 +440,99 @@ export default {
   line-height: 1.6;
 }
 .edit__steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
-  list-style: none;
-  margin-top: 1.6rem;
-  padding-bottom: 1.2rem;
-  border-bottom: 1px solid var(--border);
-}
-.edit__step {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  opacity: 0.55;
-  transition: opacity 0.2s;
+  list-style: none;
+  margin-top: 2rem;
+  padding: 0 0 1rem;
+}
+.edit__step {
+  flex: 1;
+  display: flex;
+  align-items: center;
   min-width: 0;
 }
-.edit__step.is-active,
-.edit__step.is-done {
-  opacity: 1;
+.edit__step-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  white-space: nowrap;
 }
-.edit__step-num {
+.edit__step-main:hover .edit__step-circle {
+  border-color: var(--pencil);
+  color: var(--pencil);
+}
+.edit__step.is-active .edit__step-main:hover .edit__step-circle {
+  color: var(--on-accent);
+}
+.edit__step-main:hover .edit__step-label {
+  color: var(--pencil);
+}
+/* 当前步下方的绿色粗线，稍微越过文字末端更接近视觉稿。 */
+.edit__step.is-active .edit__step-main::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: -1.4rem;
+  bottom: -0.85rem;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--pencil);
+}
+.edit__step-circle {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.9rem;
+  height: 1.9rem;
   border-radius: 999px;
-  border: 1px solid var(--pencil);
-  font-size: 0.8rem;
+  border: 1.5px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.edit__step.is-done .edit__step-circle {
+  border-color: var(--pencil);
   color: var(--pencil);
 }
-.edit__step.is-active .edit__step-num {
+.edit__step.is-active .edit__step-circle {
   background: var(--pencil);
+  border-color: var(--pencil);
   color: var(--on-accent);
 }
+.edit__step-num {
+  font-size: 0.95rem;
+  color: var(--ink);
+}
 .edit__step-label {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   line-height: 1.35;
+  color: var(--ink-secondary);
+}
+.edit__step.is-done .edit__step-label,
+.edit__step.is-active .edit__step-label {
+  color: var(--ink);
+}
+.edit__step-line {
+  flex: 1;
+  height: 1.5px;
+  margin: 0 0.9rem;
+  background: var(--border);
+  min-width: 1rem;
+}
+.edit__step.is-done .edit__step-line {
+  background: var(--pencil);
 }
 .edit__panel {
-  margin-top: 1.6rem;
-}
-.edit__ok {
-  margin-top: 1rem;
-  font-size: 0.85rem;
-  color: var(--ok);
+  margin-top: 1.4rem;
+  padding: 1.8rem 2rem 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .edit__err {
   margin-top: 1rem;
@@ -462,32 +544,58 @@ export default {
   gap: 0.8rem;
   margin-top: 1.4rem;
 }
+/* 与「上一步」outline 小号按钮取齐：补上 solid 小号少掉的竖向内边距，宽度对齐三字按钮。 */
+.edit__nav .edit__submit-button.base-btn--sm {
+  min-width: 4.7rem;
+  padding-block: 0.45rem;
+}
 .edit__nav {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 0.8rem;
   margin-top: 2rem;
 }
+.edit__nav-side {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.edit__nav-side--end {
+  justify-content: flex-end;
+}
 @media (max-width: 48rem) {
   .edit__steps {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem 0.8rem;
+    padding-bottom: 0.4rem;
+  }
+  .edit__step-line {
+    display: none;
+  }
+  .edit__step.is-active .edit__step-main::after {
+    right: 0;
+    bottom: -0.45rem;
+    height: 3px;
   }
 }
 @media (max-width: 36rem) {
   .edit__main {
     padding: 4rem 1.1rem 3rem;
   }
-  .edit__steps {
-    gap: 0.65rem 0.8rem;
+  .edit__panel {
+    padding: 1.2rem 1rem 1.4rem;
   }
   .edit__actions {
     align-items: stretch;
     flex-direction: column;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .edit__step {
-    transition: none;
+  .edit__nav {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .edit__nav-side >>> .base-btn {
+    width: 100%;
   }
 }
 </style>

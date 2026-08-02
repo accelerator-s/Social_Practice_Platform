@@ -45,7 +45,7 @@ public class SuperadminMonitoringService {
         ZonedDateTime currentHour = ZonedDateTime.now(ZONE).truncatedTo(ChronoUnit.HOURS);
         ZonedDateTime firstHour = currentHour.minusHours(23);
         Map<ZonedDateTime, Long> byHour = new HashMap<>();
-        for (Object[] row : metrics.sumRequestsGroupedByBucket(firstHour.toInstant())) {
+        for (Object[] row : metrics.sumRequestsAndErrorsGroupedByBucket(firstHour.toInstant())) {
             Instant bucketStart = (Instant) row[0];
             long count = ((Number) row[1]).longValue();
             ZonedDateTime hour = bucketStart.atZone(ZONE).truncatedTo(ChronoUnit.HOURS);

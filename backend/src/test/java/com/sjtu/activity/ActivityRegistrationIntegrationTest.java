@@ -578,10 +578,7 @@ class ActivityRegistrationIntegrationTest {
             "province", "陕西省",
             "centroid", List.of(109.49, 36.59),
             "category", 0,
-            "content", List.of(
-                Map.of("type", "block-highlight", "text", "宝塔山"),
-                Map.of("type", "block-image", "url", "/img/tower.svg", "heading", "宝塔山合影")
-            ),
+            "content", "## 宝塔山\n\n![宝塔山合影](/img/tower.svg)",
             "outcomesPlan", List.of("实践报告一份"),
             "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
         );

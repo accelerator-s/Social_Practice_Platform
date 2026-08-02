@@ -38,6 +38,12 @@ const CATEGORY_KEYS = [
   "portal.projectCard.categoryRed",
   "portal.projectCard.categoryTeaching",
   "portal.projectCard.categoryEco",
+  "portal.projectCard.categoryTechnology",
+  "portal.projectCard.categoryCulture",
+  "portal.projectCard.categoryCommunity",
+  "portal.projectCard.categoryHealth",
+  "portal.projectCard.categoryLegal",
+  "portal.projectCard.categoryLabor",
 ];
 const CATEGORY_COLORS = ["#A84A4A", "#B8956C", "#2F5942"];
 
@@ -64,6 +70,7 @@ export default {
   },
   computed: {
     categoryLabel() {
+      if (this.location.categoryName) return this.location.categoryName;
       const key = CATEGORY_KEYS[this.location.category];
       return key ? this.$t(key) : this.$t("portal.projectCard.categoryDefault");
     },

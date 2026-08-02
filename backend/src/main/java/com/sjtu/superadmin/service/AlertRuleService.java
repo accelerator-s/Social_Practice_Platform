@@ -3,6 +3,7 @@ package com.sjtu.superadmin.service;
 import com.sjtu.superadmin.domain.AlertLevel;
 import com.sjtu.superadmin.domain.AlertStatus;
 import com.sjtu.superadmin.domain.OpsAlert;
+import com.sjtu.superadmin.repository.AuditLogRepository;
 import com.sjtu.superadmin.repository.OpsAlertRepository;
 import com.sjtu.superadmin.repository.RequestMetricBucketRepository;
 import com.sjtu.support.config.OpsProperties;
@@ -25,19 +26,22 @@ public class AlertRuleService {
     private final SecurityRateLimitRepository rateLimits;
     private final OpsProperties properties;
     private final AuditLogService audit;
+    private final AuditLogRepository auditLogs;
 
     public AlertRuleService(
         OpsAlertRepository alerts,
         RequestMetricBucketRepository metrics,
         SecurityRateLimitRepository rateLimits,
         OpsProperties properties,
-        AuditLogService audit
+        AuditLogService audit,
+        AuditLogRepository auditLogs
     ) {
         this.alerts = alerts;
         this.metrics = metrics;
         this.rateLimits = rateLimits;
         this.properties = properties;
         this.audit = audit;
+        this.auditLogs = auditLogs;
     }
 
     @Transactional
@@ -47,6 +51,7 @@ public class AlertRuleService {
         evaluateErrorRate(cutoff);
         evaluateEndpointLatency(cutoff);
         evaluateLoginLocks(now);
+        evaluateUploadAnomalies(cutoff);
     }
 
     private void evaluateErrorRate(Instant cutoff) {
@@ -83,6 +88,16 @@ public class AlertRuleService {
                 "当前有 " + locked + " 个账号因登录失败被锁定",
                 "login-protection",
                 "alert:login-locks");
+        }
+    }
+
+    private void evaluateUploadAnomalies(Instant cutoff) {
+        long rejected = auditLogs.countByActionAndCreatedAtAfter(UploadAnomalyRecorder.ACTION, cutoff);
+        if (rejected >= properties.uploadRejectThreshold()) {
+            fire(AlertLevel.WARNING,
+                "时间窗内文件上传被拒 " + rejected + " 次，可能存在异常上传行为",
+                "upload-guard",
+                "alert:upload-anomaly");
         }
     }
 

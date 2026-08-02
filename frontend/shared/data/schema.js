@@ -3,16 +3,7 @@
 // 这些结构既是前端 3D 地图 / 页面的数据契约，也是「管理面板 + 后端路由」
 // 写入与返回的数据形状，后端按相同形状返回 JSON（见 api.js）。
 //
-// content 块用于项目详情页富文本渲染。
-
-/**
- * @typedef {Object} Block
- * @property {"block-paragraph"|"block-column"|"block-image"|"block-highlight"} type
- * @property {string} [text]     段落 / 高亮 / 列文本（可含 HTML）
- * @property {string} [heading]  block-column 的小标题（可含 HTML）
- * @property {string} [url]      block-image 的图片地址
- * @property {"left"|"right"|"full"} [layout]
- */
+// content 为 Markdown 原文，详情页经 shared/markdown/render.js 渲染。
 
 /**
  * 地点 / 项目。province 必须与 GeoJSON feature 的 properties.name 完全一致，
@@ -34,7 +25,7 @@
  * @property {boolean} hasResults       是否有成果库
  * @property {boolean} hasRegistration  是否开放活动报名
  * @property {string} summary           项目库卡片简介
- * @property {Block[]} content          详情页内容块
+ * @property {string} content           详情页正文（Markdown 原文）
  * @property {string} [cover]           封面图地址
  */
 
@@ -91,13 +82,6 @@
  * @property {string} date
  */
 
-const VALID_BLOCK_TYPES = [
-  "block-paragraph",
-  "block-column",
-  "block-image",
-  "block-highlight",
-];
-
 /**
  * 用默认值补全一个 Location，缺字段不会让 3D 引擎 / 页面崩溃。
  * @param {Partial<Location>} raw
@@ -113,6 +97,7 @@ export function createLocation(raw = {}) {
     cityAdcode: raw.cityAdcode,
     centroid: Array.isArray(raw.centroid) ? raw.centroid : [104, 35],
     category: typeof raw.category === "number" ? raw.category : 0,
+    categoryName: typeof raw.categoryName === "string" ? raw.categoryName : "",
     pencilColor: raw.pencilColor,
     paperColor: raw.paperColor,
     cameraRotationY: raw.cameraRotationY ?? 0,
@@ -122,14 +107,9 @@ export function createLocation(raw = {}) {
     hasRegistration: !!raw.hasRegistration,
     memberRecruitmentEnabled: !!raw.memberRecruitmentEnabled,
     summary: raw.summary || "",
-    content: Array.isArray(raw.content) ? raw.content.filter(isValidBlock) : [],
+    content: typeof raw.content === "string" ? raw.content : "",
     cover: raw.cover,
   };
-}
-
-/** @param {any} b @returns {boolean} */
-export function isValidBlock(b) {
-  return !!b && VALID_BLOCK_TYPES.includes(b.type);
 }
 
 /**

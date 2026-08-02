@@ -8,6 +8,7 @@ import com.sjtu.account.dto.AccountSetupRequest;
 import com.sjtu.account.dto.AccountSetupPreviewResponse;
 import com.sjtu.account.service.AccountService;
 import com.sjtu.auth.dto.OkResponse;
+import com.sjtu.superadmin.service.UploadAnomalyRecorder;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.user.dto.UserResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,9 +31,11 @@ import org.springframework.web.multipart.MultipartFile;
 public class AccountController {
 
     private final AccountService accountService;
+    private final UploadAnomalyRecorder anomalies;
 
-    public AccountController(AccountService accountService) {
+    public AccountController(AccountService accountService, UploadAnomalyRecorder anomalies) {
         this.accountService = accountService;
+        this.anomalies = anomalies;
     }
 
     @GetMapping("/me")
@@ -86,7 +89,9 @@ public class AccountController {
         @RequestPart("file") MultipartFile file,
         HttpServletRequest servletRequest
     ) {
-        return accountService.updateAvatar(currentUser, file, servletRequest);
+        return anomalies.guard("avatar", currentUser.id(), currentUser.user().getName(),
+            servletRequest.getRemoteAddr(),
+            () -> accountService.updateAvatar(currentUser, file, servletRequest));
     }
 
     @DeleteMapping("/avatar")

@@ -41,5 +41,6 @@ app:
     p95-threshold: 800
     p95-min-requests: 30
     login-lock-threshold: 3
+    upload-reject-threshold: 3
     refire-window: PT30M
     metrics-retention: PT168H

@@ -102,11 +102,15 @@ export default {
   background-color: var(--surface);
   color: var(--ink-secondary);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.16s ease;
 }
 .base-pagination__page:not(.is-current):not(.is-gap):hover {
   border-color: var(--pencil);
   color: var(--pencil);
+  transform: translateY(-1px);
+}
+.base-pagination__page:not(.is-gap):active {
+  transform: translateY(1px);
 }
 .base-pagination__page.is-current {
   background-color: var(--pencil);
@@ -116,10 +120,5 @@ export default {
 .base-pagination__page.is-gap {
   border-color: transparent;
   cursor: default;
-}
-@media (prefers-reduced-motion: reduce) {
-  .base-pagination__page {
-    transition: none;
-  }
 }
 </style>

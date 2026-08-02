@@ -22,6 +22,17 @@ export default {
           title: "连接更多伙伴",
           text: "与志同道合的伙伴一起，知行合一",
         },
+        responsibility: {
+          title: "践行社会责任",
+          text: "深入真实场景，在服务社会中增长才干",
+        },
+        tags: {
+          rural: "乡村教育",
+          eco: "生态环保",
+          culture: "文化传承",
+          community: "社区服务",
+          industry: "产业调研",
+        },
       },
       registerPrompt: "还没有账号？",
       registerLink: "立即注册！",
@@ -58,6 +69,16 @@ export default {
           title: "连接更多伙伴",
           text: "与志同道合的伙伴一起，知行合一",
         },
+        verify: {
+          title: "邮箱快捷激活",
+          text: "SJTU邮箱验证，快速完成账号激活",
+        },
+        tags: {
+          map: "实践地图",
+          apply: "项目申报",
+          outcome: "成果展示",
+          team: "团队协作",
+        },
       },
       email: "邮箱",
       emailPlaceholder: "jaccount@sjtu.edu.cn",
@@ -78,7 +99,7 @@ export default {
       aria: "找回密码",
       welcome: {
         title: "别担心，马上回来",
-        subtitle: "按下面三步操作，几分钟就能重新登录",
+        subtitle: "按下面几步操作，几分钟就能重新登录",
         email: {
           title: "填写注册邮箱",
           text: "验证码会发送到你注册时用的交大邮箱",
@@ -90,6 +111,10 @@ export default {
         password: {
           title: "设置新密码",
           text: "至少 8 位，设置完成后重新登录即可",
+        },
+        tip: {
+          title: "安全小贴士",
+          text: "重置成功后请用新密码登录，并妥善保管",
         },
       },
       title: "找回密码",

@@ -1,5 +1,4 @@
-<!-- 加载旋转环 —— 纯 CSS keyframes，色用 var(--pencil)。新增组件（现无）。
-     prefers-reduced-motion 下停转、改静态环。 -->
+<!-- 加载旋转环 —— 纯 CSS keyframes，色用 var(--pencil)。 -->
 <template>
   <span
     class="base-spinner"
@@ -34,11 +33,6 @@ export default {
 @keyframes base-spinner-rotate {
   to {
     transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .base-spinner {
-    animation: none;
   }
 }
 </style>

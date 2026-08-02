@@ -405,7 +405,7 @@ class ProjectMembershipIntegrationTest {
             "province", "Shanghai",
             "centroid", List.of(121.47, 31.23),
             "category", 0,
-            "content", List.of(Map.of("type", "block-paragraph", "text", "Membership test content.")),
+            "content", "Membership test content.",
             "outcomesPlan", List.of("Report"),
             "schedule", List.of(Map.of("phase", "Survey", "date", "2026-08-01"))
         ));

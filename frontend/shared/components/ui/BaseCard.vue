@@ -59,12 +59,4 @@ export default {
   transform: translateY(-4px);
   box-shadow: 0 8px 24px var(--shadow);
 }
-@media (prefers-reduced-motion: reduce) {
-  .base-card.is-interactive {
-    transition: none;
-  }
-  .base-card.is-interactive:hover {
-    transform: none;
-  }
-}
 </style>

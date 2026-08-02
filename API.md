@@ -86,6 +86,8 @@ admin 全部业务路由标 `meta.requiresAuth` 且 `roles: ["admin", "superadmi
 | GET | `/superadmin/:locale/stats` | `superadmin.stats` | 运行统计 |
 | GET | `/superadmin/*` | - | 重定向到 `/superadmin/:locale`（偏好语言） |
 
+运维总览页在指标卡片下方含请求、访问、新增用户三张可切换时间范围的趋势图与审核状态分布环图，数据来自 `GET /api/superadmin/overview/trends`（接口文档见 `backend/README.md`）。
+
 ## 参数
 
 | 参数 | 说明 |

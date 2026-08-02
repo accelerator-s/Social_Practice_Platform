@@ -1,11 +1,16 @@
 <template>
   <div class="ws-dash">
     <main class="ws-dash__main">
-      <HeadingSeparator :caption="$t('portal.myProjects.caption')" />
-      <div class="ws-dash__heading">
-        <h1 class="ws-dash__title">{{ $t("portal.myProjects.title") }}</h1>
-        <BaseButton size="sm" @click="openCreate">+ {{ $t("portal.myProjects.create") }}</BaseButton>
-      </div>
+      <header class="ws-dash__header">
+        <div>
+          <HeadingSeparator :caption="$t('portal.myProjects.caption')" />
+          <h1 class="ws-dash__title">{{ $t("portal.myProjects.title") }}</h1>
+        </div>
+        <BaseButton class="ws-dash__create" size="md" @click="openCreate">
+          <span class="ws-dash__create-icon" aria-hidden="true">+</span>
+          {{ $t("portal.myProjects.create") }}
+        </BaseButton>
+      </header>
       <p v-if="actionError" class="ws-dash__error">{{ actionError }}</p>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
@@ -187,17 +192,31 @@ export default {
   margin: 0 auto;
   padding: 4.5rem 2rem 4rem;
 }
+.ws-dash__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
 .ws-dash__title {
   font-weight: 700;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   margin-top: 0.6rem;
 }
-.ws-dash__heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+.ws-dash__create {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  padding-inline: 1.4rem;
+  border-radius: var(--radius-sm);
+  border-color: color-mix(in srgb, var(--pencil) 95%, var(--surface));
+  background-color: color-mix(in srgb, var(--pencil) 95%, var(--surface));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ws-dash__create-icon {
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
 }
 .ws-dash__note {
   margin-top: 0.6rem;
@@ -293,8 +312,13 @@ export default {
   .ws-dash__main {
     padding: 4rem 1.1rem 3rem;
   }
-  .ws-dash__heading {
-    align-items: flex-start;
+  .ws-dash__header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .ws-dash__create {
+    width: 100%;
   }
   .ws-dash__title {
     font-size: 2rem;

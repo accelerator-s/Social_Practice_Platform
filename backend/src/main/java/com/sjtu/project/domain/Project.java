@@ -48,6 +48,9 @@ public class Project {
     @Column(nullable = false)
     private int category;
 
+    @Column(name = "category_name", length = 60)
+    private String categoryName;
+
     @Column(name = "pencil_color", length = 16)
     private String pencilColor;
 
@@ -66,8 +69,8 @@ public class Project {
     @Column(length = 300)
     private String cover;
 
-    @Column(name = "content_json", columnDefinition = "longtext")
-    private String contentJson;
+    @Column(name = "content_markdown", columnDefinition = "longtext")
+    private String contentMarkdown;
 
     @Column(name = "owner_id", nullable = false)
     private Long ownerId;
@@ -229,6 +232,14 @@ public class Project {
         this.category = category;
     }
 
+    public String getCategoryName() {
+        return categoryName;
+    }
+
+    public void setCategoryName(String categoryName) {
+        this.categoryName = categoryName;
+    }
+
     public String getPencilColor() {
         return pencilColor;
     }
@@ -277,12 +288,12 @@ public class Project {
         this.cover = cover;
     }
 
-    public String getContentJson() {
-        return contentJson;
+    public String getContentMarkdown() {
+        return contentMarkdown;
     }
 
-    public void setContentJson(String contentJson) {
-        this.contentJson = contentJson;
+    public void setContentMarkdown(String contentMarkdown) {
+        this.contentMarkdown = contentMarkdown;
     }
 
     public Long getOwnerId() {
