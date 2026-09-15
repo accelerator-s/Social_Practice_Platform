@@ -17,7 +17,7 @@
     </div>
     <div class="body">
       <h3 class="name">{{ location.name }}</h3>
-      <p class="province">{{ location.province }}</p>
+      <p class="province">{{ locationLine }}</p>
       <p class="summary">{{ location.summary }}</p>
     </div>
   </BaseCard>
@@ -31,6 +31,7 @@ import {
   isActivityPlaceholder,
 } from "@shared/data/media.js";
 import { getTheme, onThemeChange } from "@shared/theme.js";
+import { locationLineLabel } from "@shared/data/schema.js";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 
@@ -69,6 +70,9 @@ export default {
     if (this._offTheme) this._offTheme();
   },
   computed: {
+    locationLine() {
+      return locationLineLabel(this.location.locations, (key, params) => this.$t(key, params));
+    },
     categoryLabel() {
       if (this.location.categoryName) return this.location.categoryName;
       const key = CATEGORY_KEYS[this.location.category];

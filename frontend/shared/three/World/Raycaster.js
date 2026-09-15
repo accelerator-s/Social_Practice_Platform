@@ -1,4 +1,4 @@
-// 指针拾取 —— 提供 on(enter/leave/click) 事件模式。
+// 指针拾取：提供 on(enter/leave/click) 事件模式。
 // 命中目标来自各 Marker.interactiveMeshes（userData.marker）；城市针为可点目标。
 import * as THREE from "three";
 import EventEmitter from "../core/EventEmitter.js";

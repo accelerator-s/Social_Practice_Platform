@@ -1,4 +1,4 @@
-/* 全局基样式 —— 全屏沉浸布局与 --vh 移动端视口修正。 */
+/* --vh 用于修正移动端视口高度。 */
 
 /* 变量字体单文件承担 100-900 全字重;笔触字体仅供首页 hero 与地图标签。 */
 @font-face {
@@ -20,10 +20,14 @@
   font-display: swap;
 }
 
-/* 主题变量 —— 亮色（默认）。中性浅灰底 + 白卡 + 绿强调。
+/* 默认亮色主题：浅灰底、白色卡片、绿色强调。
    --paper 同时是 3D 场景背景（canvas alpha:true，body 背景透出）。 */
 :root {
+  color-scheme: light;
   --vh: 1vh;
+  --topbar-height: 4rem;
+  --page-heading-gap: 1rem;
+  --page-content-top: calc(var(--topbar-height) + var(--page-heading-gap));
   --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --paper: #f5f6f7; /* 页面底 / 3D 背景 */
   --ink: #1f2329; /* 主文字 / 地图边界 */
@@ -39,7 +43,7 @@
   --on-accent: #ffffff; /* 强调底上的文字 */
   --radius-sm: 8px; /* 输入框/按钮圆角 */
   --radius-md: 12px; /* 内容卡/对话框圆角 */
-  /* 地图主题色（被 App.vue 读出传给 Three） */
+  /* AppShell 读取这些颜色并传给地图场景。 */
   --map-fill: #e3e7e4; /* 无活动省份的中性淡底面 */
   --map-border: #15803d; /* 省界线 */
   --map-particle: #4d9d6d; /* 半透明粒子 */
@@ -48,11 +52,12 @@
   --map-activity-high: #14532d; /* 有活动省份：高热度填充 */
   --map-activity-alpha: 0.94; /* 有活动省份面填充强度 */
   --map-inactive-alpha: 0.1; /* 无活动省份淡底面 */
-  --map-pulse: #f2b53c; /* 针脚呼吸灯，区别于省份填充 */
+  --map-pulse: #4d9d6d; /* 针脚呼吸灯，随主题绿系 */
 }
 
 /* 暗色：中性深底，反相文字，柔和强调。 */
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --paper: #14171a;
   --ink: #e6e9ec;
   --ink-secondary: #9aa3ad;
@@ -73,7 +78,7 @@
   --map-activity-high: #1c5b38;
   --map-activity-alpha: 0.88;
   --map-inactive-alpha: 0.12;
-  --map-pulse: #f5c95c;
+  --map-pulse: #7fd3a0;
 }
 
 * {
@@ -121,6 +126,10 @@ a {
   border-radius: 2px;
 }
 
+input, textarea, select {
+  font: inherit;
+}
+
 button {
   font-family: inherit;
   cursor: pointer;
@@ -157,11 +166,14 @@ input[type="password"]::placeholder {
 }
 
 /* 移动端：内容页收紧左右内边距，顶部留出菜单空间。
-   .page 是各内容页根容器（scoped 样式定义 6rem 2rem 内边距）。 */
+   .page 内容页在窄屏保留左右留白。 */
 @media (max-width: 48rem) {
   .page {
     padding-left: 1.1rem !important;
     padding-right: 1.1rem !important;
-    padding-top: 4.5rem !important;
+
   }
 }
+
+/* 长标题和邮箱在窄卡片内换行，保留完整内容。 */
+h1, h2, h3, p, dt, dd { overflow-wrap: anywhere; }

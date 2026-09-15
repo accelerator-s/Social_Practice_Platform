@@ -41,10 +41,6 @@ const AMAP_KEY = import.meta.env.VITE_AMAP_KEY || "";
 
 export default {
   name: "LocationPicker",
-  props: {
-    centroid: { type: Array, default: null },
-    province: { type: String, default: "" },
-  },
   data() {
     return {
       keyword: "",
@@ -52,9 +48,7 @@ export default {
       searching: false,
       autoComplete: null,
       placeSearch: null,
-      current: this.centroid && this.centroid.length === 2
-        ? { lng: this.centroid[0], lat: this.centroid[1], province: this.province }
-        : null,
+      current: null,
     };
   },
   computed: {
@@ -103,15 +97,11 @@ export default {
           version: "2.0",
           plugins: ["AMap.AutoComplete", "AMap.PlaceSearch", "AMap.Geocoder"],
         });
+        if (this._isBeingDestroyed || this._isDestroyed) return;
         this.AMap = AMap;
-        const center = this.current ? [this.current.lng, this.current.lat] : [105, 35];
-        this.map = new AMap.Map(this.$refs.map, {
-          zoom: this.current ? 11 : 4,
-          center,
-        });
+        this.map = new AMap.Map(this.$refs.map, { zoom: 4, center: [105, 35] });
         this.geocoder = new AMap.Geocoder();
         this.map.on("click", (e) => this.locate(e.lnglat.getLng(), e.lnglat.getLat()));
-        if (this.current) this.placeMarker(this.current.lng, this.current.lat);
         this.setupSearch(AMap);
       } catch (e) {
         this.error = this.$t("portal.myProjectEdit.mapLoadFailed");
@@ -184,6 +174,17 @@ export default {
         this.current = { lng, lat, province };
         this.$emit("change", { centroid: [lng, lat], province, address, adcode, city, cityAdcode });
       });
+    },
+    // 供父组件在「添加地点」后清空当前选点，继续选下一个。
+    clear() {
+      this.current = null;
+      this.keyword = "";
+      this.error = "";
+      if (this.marker && this.map) {
+        this.map.remove(this.marker);
+        this.marker = null;
+      }
+      if (this.map) this.map.setZoomAndCenter(4, [105, 35]);
     },
   },
 };

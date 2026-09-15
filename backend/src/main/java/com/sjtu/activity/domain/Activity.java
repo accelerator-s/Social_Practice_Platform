@@ -40,6 +40,10 @@ public class Activity {
     @Column(length = 2000)
     private String description;
 
+    // 绑定的项目地点下标，逗号分隔（如 "0,2"）。
+    @Column(name = "location_seqs", length = 120)
+    private String locationSeqs;
+
     @Column(name = "archived_at")
     private Instant archivedAt;
 
@@ -119,6 +123,14 @@ public class Activity {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getLocationSeqs() {
+        return locationSeqs;
+    }
+
+    public void setLocationSeqs(String locationSeqs) {
+        this.locationSeqs = locationSeqs;
     }
 
     public Instant getArchivedAt() {

@@ -9,22 +9,22 @@ export default {
       title: "账号登录",
       welcome: {
         title: "欢迎回来",
-        subtitle: "登录后，继续你的实践之旅",
+        subtitle: "登录后查看项目、报名活动或管理团队",
         explore: {
-          title: "探索优质项目",
+          title: "查找实践项目",
           text: "发现乡村教育、生态环保等实践项目",
         },
         record: {
           title: "记录实践成果",
-          text: "提交你的行动与收获，留下成长足迹",
+          text: "提交实践报告、影像和其他成果",
         },
         connect: {
-          title: "连接更多伙伴",
-          text: "与志同道合的伙伴一起，知行合一",
+          title: "加入实践团队",
+          text: "加入感兴趣的项目，与团队一起开展实践",
         },
         responsibility: {
           title: "践行社会责任",
-          text: "深入真实场景，在服务社会中增长才干",
+          text: "走进乡村和社区，参与调研与服务",
         },
         tags: {
           rural: "乡村教育",
@@ -35,7 +35,7 @@ export default {
         },
       },
       registerPrompt: "还没有账号？",
-      registerLink: "立即注册！",
+      registerLink: "注册账号",
       accountLabel: "账号",
       accountPlaceholder: "请输入 jaccount 或邮箱",
       passwordLabel: "密码",
@@ -52,26 +52,26 @@ export default {
       aria: "注册",
       titleForm: "注册",
       titleVerify: "验证邮箱",
-      subtitleForm: "请使用交大邮箱完成注册流程。",
+      subtitleForm: "请使用交大邮箱注册。",
       subtitleVerify: "验证码已发送至 {email}。",
       welcome: {
         title: "欢迎加入知行山海",
-        subtitle: "在实践中学习，在探索中成长",
+        subtitle: "用交大邮箱注册，参加社会实践",
         explore: {
-          title: "发现优质项目",
-          text: "汇聚丰富实践项目，拓展视野与边界",
+          title: "查找实践项目",
+          text: "查看各地实践项目，了解活动安排",
         },
         record: {
           title: "记录实践成果",
-          text: "沉淀成长点滴，见证每一次进步",
+          text: "整理实践报告、照片和视频，提交审核",
         },
         connect: {
-          title: "连接更多伙伴",
-          text: "与志同道合的伙伴一起，知行合一",
+          title: "加入实践团队",
+          text: "加入感兴趣的项目，与团队一起开展实践",
         },
         verify: {
-          title: "邮箱快捷激活",
-          text: "SJTU邮箱验证，快速完成账号激活",
+          title: "验证交大邮箱",
+          text: "填写邮件中的验证码，完成注册",
         },
         tags: {
           map: "实践地图",
@@ -98,8 +98,8 @@ export default {
     reset: {
       aria: "找回密码",
       welcome: {
-        title: "别担心，马上回来",
-        subtitle: "按下面几步操作，几分钟就能重新登录",
+        title: "找回账号密码",
+        subtitle: "验证注册邮箱后，即可设置新密码",
         email: {
           title: "填写注册邮箱",
           text: "验证码会发送到你注册时用的交大邮箱",
@@ -130,7 +130,7 @@ export default {
       resetSubmit: "重置密码",
       codeError: "请输入 6 位数字验证码",
       passwordMismatch: "两次输入的新密码不一致",
-      resetFailed: "重置失败，请重新发起流程",
+      resetFailed: "重置失败，请重新发送验证码",
       back: "返回登录",
       failed: "发送失败，请重试",
     },

@@ -4,12 +4,15 @@ import com.sjtu.project.domain.Project;
 import com.sjtu.notification.domain.NotificationType;
 import com.sjtu.notification.service.NotificationService;
 import com.sjtu.notification.service.NotificationTemplates;
+import com.sjtu.project.domain.ProjectLocation;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.dto.AdminProjectReviewResponse;
 import com.sjtu.project.dto.AdminReviewStatsResponse;
+import com.sjtu.project.dto.ProjectLocationDto;
 import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.dto.ReviewDecisionRequest;
+import com.sjtu.project.repository.ProjectLocationRepository;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.superadmin.domain.FlagStatus;
 import com.sjtu.superadmin.repository.GovernanceFlagRepository;
@@ -41,6 +44,7 @@ public class AdminProjectReviewService {
     );
 
     private final ProjectRepository projects;
+    private final ProjectLocationRepository locations;
     private final OutcomeRepository outcomes;
     private final UserRepository users;
     private final ProjectJson json;
@@ -51,6 +55,7 @@ public class AdminProjectReviewService {
 
     public AdminProjectReviewService(
         ProjectRepository projects,
+        ProjectLocationRepository locations,
         OutcomeRepository outcomes,
         UserRepository users,
         ProjectJson json,
@@ -60,6 +65,7 @@ public class AdminProjectReviewService {
         AuditLogService audit
     ) {
         this.projects = projects;
+        this.locations = locations;
         this.outcomes = outcomes;
         this.users = users;
         this.json = json;
@@ -79,7 +85,7 @@ public class AdminProjectReviewService {
     public AdminProjectReviewResponse getReview(AuthenticatedUser currentUser, Long id) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_REVIEW);
         Project project = load(id);
-        return toResponse(project, ownerName(project.getOwnerId()));
+        return toResponse(project, locationsOf(project), ownerName(project.getOwnerId()));
     }
 
     @Transactional
@@ -130,7 +136,7 @@ public class AdminProjectReviewService {
             saved.getName(),
             ip
         );
-        return toResponse(saved, ownerName(saved.getOwnerId()));
+        return toResponse(saved, locationsOf(saved), ownerName(saved.getOwnerId()));
     }
 
     @Transactional(readOnly = true)
@@ -158,8 +164,13 @@ public class AdminProjectReviewService {
 
     private List<AdminProjectReviewResponse> mapAll(List<Project> list) {
         Map<Long, String> names = ownerNames(list);
+        Map<Long, List<ProjectLocationDto>> locationsByProject = locationsFor(list);
         return list.stream()
-            .map(p -> toResponse(p, names.get(p.getOwnerId())))
+            .map(p -> toResponse(
+                p,
+                locationsByProject.getOrDefault(p.getId(), List.of()),
+                names.get(p.getOwnerId())
+            ))
             .toList();
     }
 
@@ -179,14 +190,33 @@ public class AdminProjectReviewService {
         return note.trim();
     }
 
-    private AdminProjectReviewResponse toResponse(Project project, String ownerName) {
+    private AdminProjectReviewResponse toResponse(
+        Project project,
+        List<ProjectLocationDto> projectLocations,
+        String ownerName
+    ) {
         return AdminProjectReviewResponse.from(
             project,
+            projectLocations,
             ownerName,
             project.getContentMarkdown() == null ? "" : project.getContentMarkdown(),
             json.readStringList(project.getOutcomesPlanJson()),
             json.readObjectList(project.getScheduleJson())
         );
+    }
+
+    private List<ProjectLocationDto> locationsOf(Project project) {
+        return ProjectLocationDto.list(locations.findByProjectIdOrderBySeqAsc(project.getId()));
+    }
+
+    private Map<Long, List<ProjectLocationDto>> locationsFor(List<Project> list) {
+        if (list.isEmpty()) return Map.of();
+        List<Long> ids = list.stream().map(Project::getId).toList();
+        return locations.findByProjectIdInOrderByProjectIdAscSeqAsc(ids).stream()
+            .collect(Collectors.groupingBy(
+                ProjectLocation::getProjectId,
+                Collectors.mapping(ProjectLocationDto::from, Collectors.toList())
+            ));
     }
 
     private String ownerName(Long ownerId) {

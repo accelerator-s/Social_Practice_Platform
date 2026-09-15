@@ -8,6 +8,7 @@ import com.sjtu.support.config.RegisterRateLimitProperties;
 import com.sjtu.support.exception.BusinessException;
 import java.time.Instant;
 import java.util.Locale;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -22,6 +23,7 @@ public class RateLimitService {
     private final AccountActionRateLimitProperties accountActionLimits;
     private final SecurityRateLimitRepository limits;
     private final SecurityAuditLogger auditLogger;
+    private final ApplicationEventPublisher events;
 
     public RateLimitService(
         RegisterRateLimitProperties registerLimits,
@@ -29,7 +31,8 @@ public class RateLimitService {
         LoginProtectionProperties loginLimits,
         AccountActionRateLimitProperties accountActionLimits,
         SecurityRateLimitRepository limits,
-        SecurityAuditLogger auditLogger
+        SecurityAuditLogger auditLogger,
+        ApplicationEventPublisher events
     ) {
         this.registerLimits = registerLimits;
         this.emailVerificationLimits = emailVerificationLimits;
@@ -37,6 +40,7 @@ public class RateLimitService {
         this.accountActionLimits = accountActionLimits;
         this.limits = limits;
         this.auditLogger = auditLogger;
+        this.events = events;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
@@ -66,7 +70,11 @@ public class RateLimitService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordLoginFailure(String ip, String account) {
         recordFailure("login:ip:" + normalizeIp(ip), loginLimits.ip());
-        recordFailure("login:email:" + normalize(account), loginLimits.email());
+        String normalizedAccount = normalize(account);
+        SecurityRateLimit accountLimit = recordFailure("login:email:" + normalizedAccount, loginLimits.email());
+        if (accountLimit != null) {
+            events.publishEvent(new LoginAccountLockedEvent(normalizedAccount, accountLimit.getLockedUntil()));
+        }
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -132,10 +140,10 @@ public class RateLimitService {
         limits.save(limit);
     }
 
-    private void recordFailure(String key, RateLimitRule rule) {
+    private SecurityRateLimit recordFailure(String key, RateLimitRule rule) {
         Instant now = Instant.now();
         SecurityRateLimit limit = limitForUpdate(key, now);
-        if (isLocked(limit, now)) return;
+        if (isLocked(limit, now)) return null;
 
         if (isExpired(limit, rule, now)) {
             limit.setRequestCount(1);
@@ -145,10 +153,12 @@ public class RateLimitService {
             limit.setRequestCount(limit.getRequestCount() + 1);
         }
 
-        if (limit.getRequestCount() >= rule.maxAttempts()) {
+        boolean newlyLocked = limit.getRequestCount() >= rule.maxAttempts();
+        if (newlyLocked) {
             limit.setLockedUntil(now.plus(rule.lockDuration()));
         }
-        limits.save(limit);
+        SecurityRateLimit saved = limits.save(limit);
+        return newlyLocked ? saved : null;
     }
 
     private void ensureNotLocked(String key, String error, String message) {
@@ -162,18 +172,6 @@ public class RateLimitService {
         limits.insertIfMissing(key, now, now);
         return limits.findByRateKeyForUpdate(key)
             .orElseThrow(() -> new IllegalStateException("Rate limit row was not created: " + key));
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
-    public void checkProfileSetupPreviewAllowed(String ip) {
-        hitOrThrow(
-            "profile-setup-preview:ip:" + normalizeIp(ip),
-            accountActionLimits.setupPreviewIp(),
-            "PROFILE_SETUP_RATE_LIMITED",
-            "资料设置请求过于频繁，请稍后再试",
-            ip,
-            "ip"
-        );
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)

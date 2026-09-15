@@ -2,10 +2,9 @@ package com.sjtu.auth.dto;
 
 public record VerifyEmailResponse(
     boolean ok,
-    boolean emailVerified,
-    String setupCode
+    boolean emailVerified
 ) {
-    public static VerifyEmailResponse success(String setupCode) {
-        return new VerifyEmailResponse(true, true, setupCode);
+    public static VerifyEmailResponse success() {
+        return new VerifyEmailResponse(true, true);
     }
 }

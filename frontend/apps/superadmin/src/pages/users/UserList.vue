@@ -172,7 +172,7 @@ export default {
 </script>
 
 <style scoped>
-.usr__main { max-width: 64rem; margin: 0 auto; padding: 2.4rem 2rem 4rem; }
+.usr__main { max-width: 64rem; margin: 0 auto; padding: var(--page-heading-gap) 2rem 4rem; }
 .usr__title { font-weight: 700; font-size: 2.2rem; margin-top: 0.6rem; }
 .usr__note { margin: 0.6rem 0 1.4rem; font-size: 0.85rem; opacity: 0.65; line-height: 1.6; }
 .usr__filters { display: grid; grid-template-columns: minmax(12rem, 1fr) 10rem 10rem auto; gap: 0.6rem; margin-bottom: 1.2rem; }
@@ -184,5 +184,5 @@ export default {
 .usr__pager { display: flex; justify-content: center; align-items: center; gap: 0.8rem; margin-top: 1.3rem; font-size: 0.82rem; }
 .usr__reason { margin-top: 0.8rem; resize: vertical; }
 .usr__error { color: var(--danger); font-size: 0.84rem; margin: 0.6rem 0; }
-@media (max-width: 48rem) { .usr__main { padding: 2rem 1rem 3rem; } .usr__filters { grid-template-columns: 1fr 1fr; } .usr__filters input { grid-column: 1 / -1; } }
+@media (max-width: 48rem) { .usr__main { padding: var(--page-heading-gap) 1rem 3rem; } .usr__filters { grid-template-columns: 1fr 1fr; } .usr__filters input { grid-column: 1 / -1; } }
 </style>

@@ -146,7 +146,7 @@ class OutcomeIntegrationTest {
         JsonNode results = json(get("/api/results", owner));
         assertThat(results).hasSize(1);
         assertThat(results.get(0).get("id").asText()).isEqualTo(String.valueOf(outcomeId));
-        assertThat(results.get(0).get("locationId").asText()).isEqualTo(String.valueOf(projectId));
+        assertThat(results.get(0).get("projectId").asText()).isEqualTo(String.valueOf(projectId));
         assertThat(results.get(0).get("thumbnail").asText())
             .isEqualTo("/api/outcomes/" + outcomeId + "/cover");
         assertThat(results.get(0).get("url").asText())
@@ -570,12 +570,19 @@ class OutcomeIntegrationTest {
         return Map.of(
             "name", "满满项目",
             "summary", "走进革命圣地开展红色教育实践。",
-            "province", "陕西省",
-            "centroid", List.of(109.49, 36.59),
+            "locations", List.of(Map.of(
+                "province", "陕西省",
+                "centroid", List.of(109.49, 36.59)
+            )),
             "category", 0,
             "content", "## 宝塔山\n\n![宝塔山合影](/img/tower.svg)",
             "outcomesPlan", List.of("实践报告一份"),
-            "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
+            "schedule", List.of(Map.of(
+                "phase", "前期调研",
+                "date", "2026-08-01",
+                "endDate", "2026-08-01",
+                "locations", List.of(0)
+            ))
         );
     }
 

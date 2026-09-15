@@ -1,15 +1,15 @@
 import { resolveLocale } from "@shared/router/locale-path.js";
 import { rememberLocale } from "@shared/i18n/locale.js";
 import { crossAppUrl } from "@shared/navigation/app-links.js";
-import { isAuthenticated } from "@shared/data/account.js";
+import { isAuthenticated, needsProfileCompletion } from "@shared/data/account.js";
 import { ROUTE } from "@shared/router/route-names.js";
 
 // 统一的路由前置守卫：语言校验 → 登录校验 → 角色校验。
-// getRole 读取当前用户角色；onForbidden 可选，越权时的落点：
+// getRole 读取当前角色；onForbidden 指定无权限时跳转的页面：
 // 缺省走 portal 本地 403；控制台（admin/superadmin）无本地 403，注入跨应用回落。
 export function registerGuards(
   router,
-  { i18n, getRole = () => null, resolveCurrentUser, onForbidden } = {}
+  { i18n, getRole = () => null, resolveCurrentUser, onForbidden, profileSetupRouteName } = {}
 ) {
   let currentUserPromise = null;
 
@@ -43,9 +43,10 @@ export function registerGuards(
     rememberLocale(locale);
 
     const requiresUser = Boolean(to.meta.requiresAuth || to.meta.roles) && resolveCurrentUser;
+    let currentUser = null;
     if (requiresUser) {
       try {
-        await refreshCurrentUser();
+        currentUser = await refreshCurrentUser();
       } catch (error) {
         // fetchCurrentUser handles 401 by clearing the role cache and redirecting to login.
         // Other failures fail closed and leave the current route in place.
@@ -55,8 +56,17 @@ export function registerGuards(
     }
 
     if (to.meta.requiresAuth && !isAuthenticated()) {
-      window.location.assign(crossAppUrl("login", { locale }));
+      window.location.assign(crossAppUrl("login", { locale, returnTo: to.fullPath }));
       next(false);
+      return;
+    }
+
+    if (
+      profileSetupRouteName
+      && to.name !== profileSetupRouteName
+      && needsProfileCompletion(currentUser)
+    ) {
+      next({ name: profileSetupRouteName, params: { locale }, query: { returnTo: to.fullPath }, replace: true });
       return;
     }
 

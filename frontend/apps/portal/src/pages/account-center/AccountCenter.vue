@@ -244,7 +244,7 @@ export default {
   z-index: 1;
   max-width: 64rem;
   margin: 0 auto;
-  padding: 4.5rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
 .account__title {
   font-weight: 700;
@@ -289,6 +289,8 @@ export default {
 }
 .account__id {
   grid-area: id;
+  min-width: 0;
+  max-width: 100%;
 }
 .account__name-row {
   display: flex;
@@ -319,7 +321,8 @@ export default {
 .account__fields dd {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 .account__edit {
   flex: 0 0 auto;
@@ -370,7 +373,7 @@ export default {
 .account__fields {
   grid-area: fields;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: 1rem;
   padding-top: 1.35rem;
   border-top: 1px solid var(--border);
@@ -450,11 +453,11 @@ export default {
 }
 @media (max-width: 36rem) {
   .account__main {
-    padding: 4.5rem 1.1rem 3rem;
+    padding: var(--page-content-top) 1.1rem 3rem;
   }
   .account__profile {
     padding: 1.25rem !important;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "avatar" "id" "fields";
     justify-items: start;
   }

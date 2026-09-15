@@ -61,6 +61,30 @@ export async function disposeGovernanceFlag(flagId) {
   });
 }
 
+export async function unlockLoginFromGovernance(flagId) {
+  return http(apiPath(`/superadmin/governance/flags/${encodeURIComponent(flagId)}/unlock-login`), {
+    method: "PUT",
+  });
+}
+
+export async function allowlistGovernanceUser(flagId) {
+  return http(apiPath(`/superadmin/governance/flags/${encodeURIComponent(flagId)}/allowlist`), {
+    method: "PUT",
+  });
+}
+
+export async function removeGovernanceUserAllowlist(flagId) {
+  return http(apiPath(`/superadmin/governance/flags/${encodeURIComponent(flagId)}/remove-allowlist`), {
+    method: "PUT",
+  });
+}
+
+export async function disableGovernanceUser(flagId) {
+  return http(apiPath(`/superadmin/governance/flags/${encodeURIComponent(flagId)}/disable-user`), {
+    method: "PUT",
+  });
+}
+
 export async function fetchMonitoring() {
   return http(apiPath("/superadmin/monitoring"));
 }
@@ -73,6 +97,12 @@ export async function updateAlertStatus(alertId, status) {
   return http(apiPath(`/superadmin/alerts/${encodeURIComponent(alertId)}/status`), {
     method: "PUT",
     body: JSON.stringify({ status }),
+  });
+}
+
+export async function unlockLoginFromAlert(alertId) {
+  return http(apiPath(`/superadmin/alerts/${encodeURIComponent(alertId)}/unlock-login`), {
+    method: "PUT",
   });
 }
 

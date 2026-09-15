@@ -1,12 +1,13 @@
 <template>
   <div class="outcomes">
     <div v-if="canManage" class="outcomes__toolbar">
-      <BaseButton variant="outline" size="sm" @click="toggleForm">
+      <BaseButton variant="outline" size="sm" :disabled="submitting" @click="toggleForm">
         {{ $t("portal.outcomesPanel.submit") }}
       </BaseButton>
     </div>
 
     <form v-if="showForm" class="outcomes__form" novalidate @submit.prevent="onSubmit">
+      <fieldset :disabled="submitting" class="outcomes__fields">
       <div class="outcomes__form-row">
         <BaseFormItem stacked :label="$t('portal.outcomesPanel.fieldTitle')" required for-id="out-title">
           <BaseInput id="out-title" v-model="form.title" maxlength="120" />
@@ -89,6 +90,7 @@
           {{ $t("portal.outcomesPanel.cancel") }}
         </BaseButton>
       </div>
+      </fieldset>
     </form>
 
     <BaseEmpty v-if="!outcomes.length" :text="$t('portal.outcomesPanel.empty')" icon="image" />
@@ -104,10 +106,12 @@
           <span v-if="outcome.reviewNote" class="outcomes__review-note">{{ outcome.reviewNote }}</span>
         </div>
         <StatusTag :status="outcome.status" />
+        <a v-if="outcome.url" class="text-link" :href="outcome.url" target="_blank" rel="noopener">{{ $t("portal.outcomesPanel.viewFile") }}</a>
         <BaseButton
           v-if="canManage && outcome.canResubmit"
           variant="outline"
           size="sm"
+          :disabled="submitting"
           @click="startResubmit(outcome)"
         >
           {{ $t("portal.outcomesPanel.resubmit") }}
@@ -211,6 +215,7 @@ export default {
         : this.$t("portal.outcomesPanel.typeDefault");
     },
     toggleForm() {
+      if (this.submitting) return;
       if (this.showForm && !this.editingOutcomeId) {
         this.closeForm();
         return;
@@ -219,6 +224,7 @@ export default {
       this.showForm = true;
     },
     startResubmit(outcome) {
+      if (this.submitting) return;
       this.resetForm();
       this.showForm = true;
       this.editingOutcomeId = outcome.id;
@@ -233,6 +239,7 @@ export default {
       };
     },
     closeForm() {
+      if (this.submitting) return;
       this.resetForm();
       this.showForm = false;
     },
@@ -255,6 +262,7 @@ export default {
     onResourceChange(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      this.clearResource();
       const config = TYPE_CONFIG[this.form.type];
       if (!config || !this.validResourceType(file, this.form.type)) {
         event.target.value = "";
@@ -282,6 +290,8 @@ export default {
     onCoverChange(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      this.form.coverFile = null;
+      this.revokeCoverPreview();
       const valid = ["image/png", "image/jpeg", ""].includes(file.type)
         && hasExtension(file, [".png", ".jpg", ".jpeg"]);
       if (!valid) {
@@ -305,6 +315,7 @@ export default {
       this.localCoverPreview = "";
     },
     onSubmit() {
+      if (this.submitting) return;
       if (!this.form.title.trim() || !this.form.type) {
         this.formError = this.$t("portal.outcomesPanel.requiredHint");
         return;
@@ -342,6 +353,7 @@ export default {
 </script>
 
 <style scoped>
+.outcomes__fields { border: 0; min-width: 0; }
 .outcomes__toolbar { display: flex; justify-content: flex-end; margin-bottom: 0.8rem; }
 .outcomes__form {
   display: flex;

@@ -18,7 +18,7 @@
             <div class="pm__row">
               <div class="pm__id">
                 <span class="pm__name">{{ p.name }}</span>
-                <span class="pm__owner">{{ p.owner }} · {{ p.province }}</span>
+                <span class="pm__owner">{{ p.owner }} · {{ locationLine(p) }}</span>
               </div>
               <BaseTag :variant="p.status === 'online' ? 'surface' : 'solid'">
                 {{ p.status === "online" ? $t("admin.manage.statusOnline") : $t("admin.manage.statusOffline") }}
@@ -52,6 +52,7 @@
 
 <script>
 import { fetchManagedProjects, setManagedProjectStatus } from "@shared/data/admin.js";
+import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -86,6 +87,9 @@ export default {
     this.load();
   },
   methods: {
+    locationLine(p) {
+      return locationLineLabel(p.locations, (key, params) => this.$t(key, params));
+    },
     async load() {
       this.loading = true;
       this.loadError = "";
@@ -129,7 +133,7 @@ export default {
 .pm__main {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .pm__title {
   font-weight: 700;
@@ -176,7 +180,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .pm__main {
-    padding: 2rem 1rem 3rem;
+    padding: var(--page-heading-gap) 1rem 3rem;
   }
   .pm__id {
     flex-basis: 100%;

@@ -7,7 +7,7 @@
 
       <div class="avatar-page__stage">
         <header class="avatar-page__header">
-          <div class="avatar-page__heading">{{ $t("portal.accountAvatar.heading") }}</div>
+          <h1 class="avatar-page__heading">{{ $t("portal.accountAvatar.heading") }}</h1>
         </header>
 
         <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
@@ -196,16 +196,13 @@ export default {
   position: relative;
   z-index: 1;
   min-height: 100%;
-  padding: 4.8rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
-.avatar-page__back {
-  margin-left: 0.1rem;
-  margin-bottom: 1rem;
-}
+
 .avatar-page__stage {
   width: min(100%, 30rem);
   margin: 0 auto;
-  transform: translateY(3rem);
+
 }
 .avatar-page__header {
   display: flex;
@@ -224,13 +221,14 @@ export default {
   display: flex;
   justify-content: center;
   position: relative;
-  width: 8rem;
+  width: min(100%, 8rem);
   margin: 0 auto;
 }
 .avatar-page__img,
 .avatar-page__fallback {
-  width: 8rem;
-  height: 8rem;
+  width: min(100%, 8rem);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 999px;
 }
 .avatar-page__remove {
@@ -361,7 +359,7 @@ export default {
 }
 @media (max-width: 48rem) {
   .avatar-page__main {
-    padding-top: 4.4rem;
+    padding-top: var(--page-content-top);
   }
   .avatar-page__stage {
     transform: none;

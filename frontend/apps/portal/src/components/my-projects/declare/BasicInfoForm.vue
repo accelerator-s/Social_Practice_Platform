@@ -83,12 +83,35 @@
       required
       :error="errors.location"
     >
+      <ul v-if="locations.length" class="basic-form__locations">
+        <li v-for="(loc, i) in locations" :key="i" class="basic-form__location">
+          <span class="basic-form__location-text">{{ locationLabel(loc) }}</span>
+          <button
+            type="button"
+            class="basic-form__location-remove"
+            @click="removeLocation(i)"
+          >
+            {{ $t("portal.myProjectEdit.removeLocation") }}
+          </button>
+        </li>
+      </ul>
+      <p v-else class="basic-form__hint">{{ $t("portal.myProjectEdit.locationsEmpty") }}</p>
+
       <p class="basic-form__hint">{{ $t("portal.myProjectEdit.locationHint") }}</p>
-      <LocationPicker
-        :centroid="value.centroid"
-        :province="value.province"
-        @change="onLocation"
-      />
+      <LocationPicker ref="picker" @change="pendingLocation = $event" />
+      <div class="basic-form__location-actions">
+        <button
+          type="button"
+          class="basic-form__location-add"
+          :disabled="!pendingLocation || atLocationLimit"
+          @click="addLocation"
+        >
+          {{ $t("portal.myProjectEdit.addLocation") }}
+        </button>
+        <span v-if="atLocationLimit" class="basic-form__hint">
+          {{ $t("portal.myProjectEdit.locationLimit", { max: maxLocations }) }}
+        </span>
+      </div>
     </BaseFormItem>
   </div>
 </template>
@@ -113,9 +136,17 @@ export default {
       localPreview: "",
       previewFailed: false,
       coverError: "",
+      pendingLocation: null,
+      maxLocations: 10,
     };
   },
   computed: {
+    locations() {
+      return Array.isArray(this.value.locations) ? this.value.locations : [];
+    },
+    atLocationLimit() {
+      return this.locations.length >= this.maxLocations;
+    },
     categoryValue() {
       return this.isCustomCategory
         ? "custom"
@@ -166,14 +197,31 @@ export default {
       }
       this.patch({ category: Number(selected), categoryName: "" });
     },
-    onLocation(loc) {
+    locationLabel(loc) {
+      const base = loc.city || loc.province || "";
+      return [base, loc.address].filter(Boolean).join(" · ");
+    },
+    addLocation() {
+      const loc = this.pendingLocation;
+      if (!loc || this.atLocationLimit) return;
       this.patch({
-        centroid: loc.centroid,
-        province: loc.province,
-        adcode: loc.adcode,
-        city: loc.city,
-        cityAdcode: loc.cityAdcode,
+        locations: [
+          ...this.locations,
+          {
+            province: loc.province,
+            adcode: loc.adcode,
+            city: loc.city,
+            cityAdcode: loc.cityAdcode,
+            address: loc.address || "",
+            centroid: loc.centroid,
+          },
+        ],
       });
+      this.pendingLocation = null;
+      if (this.$refs.picker) this.$refs.picker.clear();
+    },
+    removeLocation(index) {
+      this.patch({ locations: this.locations.filter((_, i) => i !== index) });
     },
     onCoverChange(event) {
       this.coverError = "";
@@ -216,6 +264,78 @@ export default {
 }
 .basic-form__custom-category {
   margin-top: 0.65rem;
+}
+.basic-form__locations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+  list-style: none;
+}
+.basic-form__location {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: 0.85rem;
+}
+.basic-form__location-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.basic-form__location-remove {
+  flex: none;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+.basic-form__location-remove:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.basic-form__location-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+}
+.basic-form__location-add {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--pencil);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--pencil);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
+}
+.basic-form__location-add:hover:not(:disabled) {
+  background: var(--pencil);
+  color: var(--on-accent);
+  transform: translateY(-1px);
+}
+.basic-form__location-add:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.basic-form__location-add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .cover-upload {
   display: grid;

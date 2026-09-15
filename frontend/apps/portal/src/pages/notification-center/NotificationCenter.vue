@@ -34,7 +34,7 @@
               pad="md"
               radius="12px"
               interactive
-              @click.native="openNotification(n)"
+              @click="openNotification(n)"
             >
               <div class="notice__row">
                 <BaseTag variant="chip">{{ typeLabel(n.type) }}</BaseTag>
@@ -59,6 +59,7 @@
 <script>
 import {
   fetchNotifications,
+  fetchUnreadCount,
   markNotificationRead,
   markAllNotificationsRead,
 } from "@shared/data/account.js";
@@ -117,6 +118,7 @@ export default {
   data() {
     return {
       list: [],
+      totalUnread: 0,
       loading: true,
       loadError: "",
       actionError: "",
@@ -129,7 +131,7 @@ export default {
   },
   computed: {
     unreadCount() {
-      return this.list.filter((n) => !n.read).length;
+      return this.totalUnread;
     },
   },
   created() {
@@ -143,7 +145,8 @@ export default {
       this.nextCursor = null;
       this.hasMore = false;
       try {
-        const result = await fetchNotifications();
+        const [result, unread] = await Promise.all([fetchNotifications(), fetchUnreadCount()]);
+        this.totalUnread = unread;
         this.list = result.items;
         this.nextCursor = result.nextCursor;
         this.hasMore = result.hasMore;
@@ -177,6 +180,7 @@ export default {
       try {
         await markNotificationRead(n.id);
         n.read = true;
+        this.totalUnread = Math.max(0, this.totalUnread - 1);
         window.dispatchEvent(new CustomEvent("social-practice-notifications-updated"));
         return true;
       } catch (e) {
@@ -192,6 +196,7 @@ export default {
       this.markingAll = true;
       try {
         await markAllNotificationsRead();
+        this.totalUnread = 0;
         this.list.forEach((n) => {
           n.read = true;
         });
@@ -203,7 +208,7 @@ export default {
       }
     },
     async openNotification(n) {
-      if (!(await this.markRead(n))) return;
+      this.markRead(n);
       const location = this.notificationLocation(n);
       if (location) this.$router.push(this.$loc(location)).catch(() => {});
     },
@@ -248,7 +253,7 @@ export default {
   z-index: 1;
   max-width: 56rem;
   margin: 0 auto;
-  padding: 4.5rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
 .notice__head {
   display: flex;
@@ -329,7 +334,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .notice__main {
-    padding: 4.5rem 1.1rem 3rem;
+    padding: var(--page-content-top) 1.1rem 3rem;
   }
   .notice__row {
     flex-wrap: wrap;

@@ -50,8 +50,6 @@ public class SecurityConfig {
                 "/api/auth/login",
                 "/api/auth/logout"
             ).permitAll()
-            .requestMatchers(HttpMethod.GET, "/api/account/setup").permitAll()
-            .requestMatchers(HttpMethod.POST, "/api/account/setup").permitAll()
             .requestMatchers(API.matcher(HttpMethod.GET, "/public/map/**")).permitAll()
             // 头像等上传产物公共可读；文件名为随机串不可枚举，且落盘前已由服务端重编码。
             .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()

@@ -35,4 +35,40 @@ public class SuperadminGovernanceController {
     ) {
         return governance.dispose(currentUser, flagId, servletRequest.getRemoteAddr());
     }
+
+    @PutMapping("/flags/{flagId}/unlock-login")
+    public GovernanceDisposeResponse unlockLogin(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long flagId,
+        HttpServletRequest servletRequest
+    ) {
+        return governance.unlockLogin(currentUser, flagId, servletRequest.getRemoteAddr());
+    }
+
+    @PutMapping("/flags/{flagId}/allowlist")
+    public GovernanceDisposeResponse allowlist(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long flagId,
+        HttpServletRequest servletRequest
+    ) {
+        return governance.allowlist(currentUser, flagId, servletRequest.getRemoteAddr());
+    }
+
+    @PutMapping("/flags/{flagId}/remove-allowlist")
+    public GovernanceDisposeResponse removeAllowlist(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long flagId,
+        HttpServletRequest servletRequest
+    ) {
+        return governance.removeAllowlist(currentUser, flagId, servletRequest.getRemoteAddr());
+    }
+
+    @PutMapping("/flags/{flagId}/disable-user")
+    public GovernanceDisposeResponse disableUser(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long flagId,
+        HttpServletRequest servletRequest
+    ) {
+        return governance.disableUser(currentUser, flagId, servletRequest.getRemoteAddr());
+    }
 }

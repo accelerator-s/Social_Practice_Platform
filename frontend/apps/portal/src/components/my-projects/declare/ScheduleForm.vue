@@ -5,28 +5,40 @@
       {{ $t("portal.myProjectEdit.noSchedule") }}
     </p>
 
-    <div v-for="(item, i) in value" :key="i" class="schedule-form__row">
-      <BaseInput
-        class="schedule-form__phase"
-        :value="item.phase"
-        :placeholder="$t('portal.myProjectEdit.schedulePhase')"
-        @input="updateRow(i, { phase: $event })"
-      />
-      <BaseDateRangePicker
-        class="schedule-form__date"
-        :start="item.date"
-        :end="item.endDate"
-        @change="updateRow(i, { date: $event.start, endDate: $event.end })"
-      />
-      <button
-        type="button"
-        class="schedule-form__remove"
-        :title="$t('portal.myProjectEdit.removeRow')"
-        :aria-label="$t('portal.myProjectEdit.removeRow')"
-        @click="removeRow(i)"
-      >
-        <BaseIcon name="trash" :size="18" />
-      </button>
+    <div v-for="(item, i) in value" :key="i" class="schedule-form__item">
+      <div class="schedule-form__row">
+        <BaseInput
+          class="schedule-form__phase"
+          :value="item.phase"
+          :placeholder="$t('portal.myProjectEdit.schedulePhase')"
+          @input="updateRow(i, { phase: $event })"
+        />
+        <BaseDateRangePicker
+          class="schedule-form__date"
+          :start="item.date"
+          :end="item.endDate"
+          @change="updateRow(i, { date: $event.start, endDate: $event.end })"
+        />
+        <button
+          type="button"
+          class="schedule-form__remove"
+          :title="$t('portal.myProjectEdit.removeRow')"
+          :aria-label="$t('portal.myProjectEdit.removeRow')"
+          @click="removeRow(i)"
+        >
+          <BaseIcon name="trash" :size="18" />
+        </button>
+      </div>
+      <div class="schedule-form__locations">
+        <span class="schedule-form__locations-label">
+          {{ $t("portal.myProjectEdit.scheduleLocations") }}
+        </span>
+        <LocationSeqPicker
+          :locations="locations"
+          :value="item.locations"
+          @input="updateRow(i, { locations: $event })"
+        />
+      </div>
     </div>
 
     <button type="button" class="schedule-form__adder" @click="addRow">
@@ -41,12 +53,14 @@ import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
 import BaseInput from "@shared/components/ui/form/BaseInput.vue";
 import BaseDateRangePicker from "@shared/components/ui/form/BaseDateRangePicker.vue";
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
+import LocationSeqPicker from "../manage/LocationSeqPicker.vue";
 
 export default {
   name: "ScheduleForm",
-  components: { BaseFormItem, BaseInput, BaseDateRangePicker, BaseIcon },
+  components: { BaseFormItem, BaseInput, BaseDateRangePicker, BaseIcon, LocationSeqPicker },
   props: {
     value: { type: Array, default: () => [] },
+    locations: { type: Array, default: () => [] },
     error: { type: String, default: "" },
   },
   methods: {
@@ -61,7 +75,10 @@ export default {
       this.$emit("input", next);
     },
     addRow() {
-      this.$emit("input", [...this.value, { phase: "", date: "", endDate: "", done: false }]);
+      this.$emit("input", [
+        ...this.value,
+        { phase: "", date: "", endDate: "", done: false, locations: [] },
+      ]);
     },
   },
 };
@@ -77,8 +94,20 @@ export default {
   align-items: center;
   gap: 0.8rem;
 }
-.schedule-form__row + .schedule-form__row {
-  margin-top: 0.8rem;
+.schedule-form__item + .schedule-form__item {
+  margin-top: 1rem;
+}
+.schedule-form__locations {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-top: 0.75rem;
+}
+.schedule-form__locations-label {
+  flex: none;
+  padding-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
 }
 .schedule-form__phase,
 .schedule-form__date {
@@ -90,8 +119,8 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -146,5 +175,9 @@ export default {
   .schedule-form__date {
     flex: 1 1 auto;
   }
+}
+@media (max-width: 24rem) {
+  .schedule-form__locations { flex-direction: column; }
+  .schedule-form__date { flex-basis: 100%; }
 }
 </style>

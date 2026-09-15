@@ -11,7 +11,7 @@
       <BaseEmpty v-else-if="!project" :text="$t('admin.projectReviewDetail.notFound')" icon="alert" />
 
       <template v-else>
-        <HeadingSeparator :caption="project.province" />
+        <HeadingSeparator :caption="captionLine" />
         <div class="prd__head">
           <h1 class="prd__title">{{ project.name }}</h1>
           <ReviewStatusTag :status="project.status" />
@@ -105,6 +105,7 @@
 
 <script>
 import { fetchProjectReview, submitReviewDecision } from "@shared/data/review.js";
+import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import MarkdownView from "@shared/components/markdown/MarkdownView.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
@@ -164,8 +165,19 @@ export default {
       const key = CATEGORY_LABEL_KEYS[this.project && this.project.category];
       return this.$t(`admin.projectReviewDetail.${key || "categoryDefault"}`);
     },
+    captionLine() {
+      return locationLineLabel(this.project.locations, (key, params) => this.$t(key, params));
+    },
+    // 审核详情逐个列出全部地点，供审核员核对。
     regionText() {
-      return [this.project.province, this.project.city].filter(Boolean).join(" · ");
+      const list = this.project.locations || [];
+      if (!list.length) return this.$t("common.location.unset");
+      return list
+        .map((location) => [location.province, location.city, location.address]
+          .filter(Boolean)
+          .filter((value, index, all) => all.indexOf(value) === index)
+          .join(" · "))
+        .join("；");
     },
   },
   created() {
@@ -213,11 +225,9 @@ export default {
 .prd__main {
   max-width: 68rem;
   margin: 0 auto;
-  padding: 2rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
-.prd__back {
-  margin-bottom: 1.4rem;
-}
+
 .prd__head {
   display: flex;
   align-items: center;
@@ -349,7 +359,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .prd__main {
-    padding: 1.5rem 1rem 3rem;
+    padding: var(--page-heading-gap) 1rem 3rem;
   }
   .prd__phase {
     align-items: flex-start;

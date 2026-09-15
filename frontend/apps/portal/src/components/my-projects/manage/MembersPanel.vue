@@ -215,8 +215,10 @@ export default {
   methods: {
     submitInvitation() {
       if (!this.inviteEmail || !this.hasMemberCapacity) return;
-      this.$emit("invite", this.inviteEmail);
-      this.inviteEmail = "";
+      const email = this.inviteEmail;
+      this.$emit("invite", email, (success) => {
+        if (success && this.inviteEmail === email) this.inviteEmail = "";
+      });
     },
     submitMemberLimit() {
       const memberLimit = Number(this.memberLimitInput);

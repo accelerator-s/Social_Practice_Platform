@@ -55,6 +55,9 @@ const ACTION_KEYS = {
   "alert.acknowledge": "alertAcknowledge",
   "alert.silence": "alertSilence",
   "alert.fire": "alertFire",
+  "login-lock.unlock": "loginLockUnlock",
+  "governance.allowlist-user": "governanceAllowlistUser",
+  "governance.remove-allowlist-user": "governanceRemoveAllowlistUser",
 };
 
 export default {
@@ -107,7 +110,7 @@ export default {
 .aud__main {
   max-width: 60rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .aud__title {
   font-weight: 700;

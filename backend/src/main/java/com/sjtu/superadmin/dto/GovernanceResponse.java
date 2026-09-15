@@ -8,15 +8,42 @@ public record GovernanceResponse(
     List<FlaggedContent> flaggedContent
 ) {
 
-    public record FlaggedUser(String id, String name, String reason, String status) {
+    public record FlaggedUser(
+        String id,
+        Long userId,
+        String name,
+        String email,
+        String accountStatus,
+        String reason,
+        String status,
+        boolean unlockAvailable
+    ) {
 
         public static FlaggedUser from(GovernanceFlag flag) {
+            return from(flag, null, false);
+        }
+
+        public static FlaggedUser from(
+            GovernanceFlag flag,
+            com.sjtu.user.domain.User user,
+            boolean unlockAvailable
+        ) {
             return new FlaggedUser(
                 String.valueOf(flag.getId()),
-                flag.getSubjectLabel(),
+                user == null ? flag.getSubjectId() : user.getId(),
+                displayName(flag, user),
+                user == null ? null : user.getEmail(),
+                user == null ? null : user.getStatus().name().toLowerCase(),
                 flag.getReason(),
-                flag.getStatus().apiValue()
+                flag.getStatus().apiValue(),
+                unlockAvailable
             );
+        }
+
+        private static String displayName(GovernanceFlag flag, com.sjtu.user.domain.User user) {
+            if (flag.getSubjectLabel() != null && !flag.getSubjectLabel().isBlank()) return flag.getSubjectLabel();
+            if (user != null && user.getName() != null && !user.getName().isBlank()) return user.getName();
+            return user == null ? "#" + flag.getSubjectId() : user.getEmail();
         }
     }
 

@@ -1,4 +1,4 @@
-// Admin 入口 —— Vue 2 + vue-router + vue-meta。纸面背景，无 Three.js。
+// Admin 入口：Vue 2 + vue-router + vue-meta。纸面背景，无 Three.js。
 import Vue from "vue";
 import VueMeta from "vue-meta";
 

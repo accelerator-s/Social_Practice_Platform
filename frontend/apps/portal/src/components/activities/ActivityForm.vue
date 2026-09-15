@@ -84,17 +84,22 @@ export default {
       return Object.keys(errors).length === 0;
     },
     async onSubmit() {
+      if (this.submitting) return;
+      const activityId = this.activity.id;
       if (!this.validate()) return;
       this.submitting = true;
       this.status = null;
       this.errMessage = "";
       try {
-        await submitRegistration(this.activity.id, { ...this.form });
+        await submitRegistration(activityId, { ...this.form });
+        this.$emit("registered", activityId);
+        if (this.activity.id !== activityId) return;
         this.status = "ok";
         this.form = this.initForm();
         this.errors = {};
-        this.$emit("registered");
+
       } catch (e) {
+        if (this.activity.id !== activityId) return;
         // 后端的报错（已报名、名额已满等）是可读中文，直接透出。
         this.status = "err";
         this.errMessage = (e && e.message) || "";

@@ -1,3 +1,5 @@
+<!-- 地图针 hover 极简小卡：单项目 = 缩略图 + 标题 + 城市/活动数；
+     多项目 = 城市 + 「N 项目 · M 活动」 + 最多 3 个项目名。 -->
 <template>
   <transition name="map-preview">
     <aside
@@ -6,20 +8,47 @@
       class="map-hover-preview"
       :style="previewStyle"
     >
-      <div
-        class="map-hover-preview__image"
-        :class="{ 'is-placeholder': isPlaceholderImage(preview.image) }"
-      >
-        <img
-          v-if="preview.image"
-          :src="preview.image"
-          :alt="$t('common.map.previewAlt', { name: preview.location.name })"
-          @error="$emit('image-error')"
-        />
-      </div>
-      <div class="map-hover-preview__body">
-        <h2>{{ preview.activity.title }}</h2>
-      </div>
+      <template v-if="preview.mode === 'single'">
+        <div
+          class="map-hover-preview__image"
+          :class="{ 'is-placeholder': isPlaceholderImage(preview.image) }"
+        >
+          <img
+            v-if="preview.image"
+            :src="preview.image"
+            :alt="$t('common.map.previewAlt', { name: preview.title })"
+            @error="$emit('image-error')"
+          />
+        </div>
+        <div class="map-hover-preview__body">
+          <h2>{{ preview.title }}</h2>
+          <p class="map-hover-preview__meta">
+            <span v-if="preview.city">{{ preview.city }}</span>
+            <span>{{
+              $t("common.map.activityCount", { count: preview.activityCount })
+            }}</span>
+          </p>
+        </div>
+      </template>
+      <template v-else>
+        <div class="map-hover-preview__body">
+          <h2>{{ preview.city }}</h2>
+          <p class="map-hover-preview__meta">
+            {{
+              $t("common.map.pointSummary", {
+                projects: preview.projectCount,
+                activities: preview.activityCount,
+              })
+            }}
+          </p>
+          <ul class="map-hover-preview__names">
+            <li v-for="name in preview.names" :key="name">{{ name }}</li>
+          </ul>
+          <p v-if="preview.moreCount" class="map-hover-preview__more">
+            {{ $t("common.map.moreProjects", { count: preview.moreCount }) }}
+          </p>
+        </div>
+      </template>
     </aside>
   </transition>
 </template>
@@ -73,26 +102,61 @@ export default {
 }
 .map-hover-preview__image {
   position: relative;
-  height: 9.2rem;
   overflow: hidden;
   background: var(--placeholder);
 }
+/* 封面比例不固定，按原比例完整展示，超高时留白不裁剪 */
 .map-hover-preview__image img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: 8.4rem;
   display: block;
-  object-fit: cover;
-  transform: scale(1.04);
-  transition: transform 0.8s ease;
+  object-fit: contain;
 }
 .map-hover-preview__body {
-  padding: 0.72rem 0.86rem 0.82rem;
+  padding: 0.66rem 0.86rem 0.74rem;
 }
 .map-hover-preview h2 {
   font-size: 0.96rem;
   line-height: 1.38;
   font-weight: bold;
   letter-spacing: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+.map-hover-preview__meta {
+  margin-top: 0.28rem;
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.76rem;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--ink) 64%, transparent);
+  white-space: nowrap;
+}
+.map-hover-preview__names {
+  list-style: none;
+  margin: 0.42rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.18rem;
+}
+.map-hover-preview__names li {
+  font-size: 0.8rem;
+  line-height: 1.42;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-hover-preview__names li::before {
+  content: "· ";
+  color: var(--pencil);
+}
+.map-hover-preview__more {
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  color: color-mix(in srgb, var(--ink) 56%, transparent);
 }
 .map-preview-enter-active,
 .map-preview-leave-active {
@@ -113,11 +177,11 @@ export default {
 }
 
 @media (max-width: 48rem) {
-  .map-hover-preview__image {
-    height: 7.2rem;
+  .map-hover-preview__image img {
+    max-height: 7rem;
   }
   .map-hover-preview__body {
-    padding: 0.72rem 0.8rem 0.78rem;
+    padding: 0.6rem 0.8rem 0.68rem;
   }
   .map-hover-preview h2 {
     font-size: 0.94rem;

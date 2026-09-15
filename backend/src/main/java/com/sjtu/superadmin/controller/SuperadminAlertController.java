@@ -38,4 +38,13 @@ public class SuperadminAlertController {
     ) {
         return alerts.updateStatus(currentUser, alertId, request, servletRequest.getRemoteAddr());
     }
+
+    @PutMapping("/{alertId}/unlock-login")
+    public OpsAlertResponse unlockLogin(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long alertId,
+        HttpServletRequest servletRequest
+    ) {
+        return alerts.unlockLogin(currentUser, alertId, servletRequest.getRemoteAddr());
+    }
 }

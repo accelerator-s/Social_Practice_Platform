@@ -1,10 +1,13 @@
 <template>
-  <div class="detail page" v-if="location">
+  <div class="detail page">
+    <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
+    <div v-else-if="loadError" role="alert"><BaseEmpty :text="loadError" /><BaseButton @click="load">{{ $t("portal.common.retry") }}</BaseButton></div>
+    <template v-else-if="location">
     <BaseBackLink class="back" :to="$loc({ name: $routes.portal.home, query: { map: '1' } })">{{
       $t("ui.detail.back") }}</BaseBackLink>
 
     <header class="head">
-      <p class="province">{{ location.province }}</p>
+      <p class="province">{{ locationLine }}</p>
       <h1 class="name">{{ location.name }}</h1>
       <p class="summary">{{ location.summary }}</p>
     </header>
@@ -30,8 +33,9 @@
             <h3>{{ activity.title }}</h3>
             <p>
               {{ activity.date }}<template v-if="activity.endDate"> ~ {{ activity.endDate }}</template>
-              · {{ activity.place }}
+
             </p>
+            <ActivityLocations :activity="activity" :project="location" />
             <p>
               <template v-if="activity.capacity > 0">
                 {{ activity.enrolled }} / {{ activity.capacity }}
@@ -102,10 +106,14 @@
       </template>
       <p v-if="membershipError" class="membership__error">{{ membershipError }}</p>
     </section>
+    </template>
   </div>
 </template>
 
 <script>
+import ActivityLocations from "@shared/components/activities/ActivityLocations.vue";
+import BaseLoading from "@shared/components/ui/BaseLoading.vue";
+import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import {
   cancelRegistration,
   fetchActivities,
@@ -115,6 +123,7 @@ import {
   applyProjectMembership,
   fetchCurrentProjectMembership,
 } from "@shared/data/my-projects.js";
+import { locationLineLabel } from "@shared/data/schema.js";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
@@ -123,6 +132,8 @@ import MarkdownView from "@shared/components/markdown/MarkdownView.vue";
 export default {
   name: "ProjectDetail",
   components: {
+    ActivityLocations,
+    BaseLoading, BaseEmpty,
     MarkdownView,
     BaseBackLink,
     BaseButton,
@@ -131,6 +142,8 @@ export default {
   data() {
     return {
       location: null,
+      loading: true,
+      loadError: "",
       activities: [],
       membershipState: null,
       membershipNote: "",
@@ -141,6 +154,9 @@ export default {
     };
   },
   computed: {
+    locationLine() {
+      return locationLineLabel(this.location.locations, (key, params) => this.$t(key, params));
+    },
     showMembership() {
       if (!this.location || !this.membershipState) return false;
       return this.location.memberRecruitmentEnabled || this.membershipState.status !== "none";
@@ -182,14 +198,26 @@ export default {
   methods: {
     async load() {
       const projectId = this.$route.params.projectId;
-      [this.location, this.membershipState, this.activities] = await Promise.all([
+      this.loading = true;
+      this.loadError = "";
+      try {
+      const result = await Promise.all([
         fetchLocation(projectId),
         fetchCurrentProjectMembership(projectId),
         fetchActivities(projectId),
       ]);
+      if (projectId !== this.$route.params.projectId) return;
+      [this.location, this.membershipState, this.activities] = result;
       this.membershipNote = "";
       this.membershipError = "";
       this.registrationError = "";
+      } catch (e) {
+        if (projectId !== this.$route.params.projectId) return;
+        this.location = null;
+        this.loadError = e.message || this.$t("portal.myProjectEdit.loadFailed");
+      } finally {
+        if (projectId === this.$route.params.projectId) this.loading = false;
+      }
     },
     async applyMembership() {
       this.membershipSubmitting = true;
@@ -276,11 +304,9 @@ export default {
 <style scoped>
 .page {
   min-height: 100%;
-  padding: 6rem 2rem 5rem;
+  padding: var(--page-content-top) 2rem 5rem;
 }
-.back {
-  margin-bottom: 2rem;
-}
+
 .head {
   max-width: 60rem;
   margin: 0 auto 2.4rem;

@@ -5,7 +5,7 @@
     ref="home"
   >
     <div class="home-veil" ref="veil" aria-hidden="true"></div>
-    <div class="hero" ref="hero">
+    <div class="hero" ref="hero" :inert="mapOnly || leaving ? '' : null" :aria-hidden="mapOnly || leaving ? 'true' : null">
       <p class="eyebrow">{{ $t("ui.home.eyebrow") }}</p>
       <h1 class="title" :class="{ 'title--latin': isLatinTitle }" :aria-label="homeTitle">
         <template v-if="titleParts.length > 1">
@@ -308,6 +308,7 @@ export default {
   margin: 0 -0.04em 0 0.02em;
 }
 .subtitle {
+  width: 100%;
   max-width: 40rem;
   margin: 1.2rem auto 0;
   font-size: clamp(1.1rem, 1.65vw, 1.46rem);
@@ -316,8 +317,8 @@ export default {
   letter-spacing: 0.04em;
   opacity: 0.84;
   color: var(--ink);
-  word-break: keep-all;
-  overflow-wrap: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .enter-cta {

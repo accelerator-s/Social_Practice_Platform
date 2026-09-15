@@ -2,11 +2,16 @@ package com.sjtu.project.service;
 
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectListingStatus;
+import com.sjtu.project.domain.ProjectLocation;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.dto.LocationResponse;
+import com.sjtu.project.dto.ProjectLocationDto;
+import com.sjtu.project.repository.ProjectLocationRepository;
 import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.support.exception.BusinessException;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,19 +24,26 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProjectCatalogService {
 
     private final ProjectRepository projects;
+    private final ProjectLocationRepository locations;
     private final ProjectImages images;
 
-    public ProjectCatalogService(ProjectRepository projects, ProjectImages images) {
+    public ProjectCatalogService(
+        ProjectRepository projects,
+        ProjectLocationRepository locations,
+        ProjectImages images
+    ) {
         this.projects = projects;
+        this.locations = locations;
         this.images = images;
     }
 
     @Transactional(readOnly = true)
     public List<LocationResponse> listPublished() {
-        return projects.findByReviewStatusAndListingStatusOrderByReviewedAtDesc(
-                ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
-            .stream()
-            .map(this::toLocation)
+        List<Project> list = projects.findByReviewStatusAndListingStatusOrderByReviewedAtDesc(
+            ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE);
+        Map<Long, List<ProjectLocationDto>> locationsByProject = locationsFor(list);
+        return list.stream()
+            .map(project -> toLocation(project, locationsByProject.getOrDefault(project.getId(), List.of())))
             .toList();
     }
 
@@ -40,34 +52,45 @@ public class ProjectCatalogService {
         Project project = projects
             .findByIdAndReviewStatusAndListingStatus(id, ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "项目不存在"));
-        return toLocation(project);
+        return toLocation(project, ProjectLocationDto.list(locations.findByProjectIdOrderBySeqAsc(project.getId())));
     }
 
     @Transactional(readOnly = true)
     public List<LocationResponse> listHomepage() {
-        return projects.findByReviewStatusAndListingStatusAndOnHomepageTrueOrderByReviewedAtDesc(
-                ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
-            .stream()
-            .map(this::toHomepageLocation)
+        List<Project> list = projects.findByReviewStatusAndListingStatusAndOnHomepageTrueOrderByReviewedAtDesc(
+            ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE);
+        Map<Long, List<ProjectLocationDto>> locationsByProject = locationsFor(list);
+        return list.stream()
+            .map(project -> toHomepageLocation(project, locationsByProject.getOrDefault(project.getId(), List.of())))
             .toList();
     }
 
-    private LocationResponse toLocation(Project project) {
-        return LocationResponse.from(project, nullToEmpty(project.getContentMarkdown()));
+    private Map<Long, List<ProjectLocationDto>> locationsFor(List<Project> list) {
+        if (list.isEmpty()) return Map.of();
+        List<Long> ids = list.stream().map(Project::getId).toList();
+        return locations.findByProjectIdInOrderByProjectIdAscSeqAsc(ids).stream()
+            .collect(Collectors.groupingBy(
+                ProjectLocation::getProjectId,
+                Collectors.mapping(ProjectLocationDto::from, Collectors.toList())
+            ));
     }
 
-    private LocationResponse toHomepageLocation(Project project) {
+    private LocationResponse toLocation(Project project, List<ProjectLocationDto> projectLocations) {
+        return LocationResponse.from(project, projectLocations, nullToEmpty(project.getContentMarkdown()));
+    }
+
+    private LocationResponse toHomepageLocation(Project project, List<ProjectLocationDto> projectLocations) {
         String name = firstNonBlank(project.getDisplayTitle(), project.getName());
         String summary = firstNonBlank(project.getDisplaySummary(), project.getSummary());
         String cover = firstNonBlank(
-            images.srcOf(project.getContentMarkdown(), project.getDisplayImageId()),
+            images.srcOf(project, project.getDisplayImageId()),
             project.getCover()
         );
         String content = firstNonBlank(
             project.getDisplayText(),
             nullToEmpty(project.getContentMarkdown())
         );
-        return LocationResponse.curated(project, content, name, summary, cover);
+        return LocationResponse.curated(project, projectLocations, content, name, summary, cover);
     }
 
     private static String nullToEmpty(String value) {

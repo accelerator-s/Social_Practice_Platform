@@ -1,6 +1,7 @@
 package com.sjtu.activity.service;
 
 import com.sjtu.activity.domain.Activity;
+import com.sjtu.activity.domain.LocationSeqs;
 import com.sjtu.activity.domain.Registration;
 import com.sjtu.activity.domain.RegistrationStatus;
 import com.sjtu.activity.dto.ActivityResponse;
@@ -13,6 +14,7 @@ import com.sjtu.notification.domain.NotificationType;
 import com.sjtu.notification.service.NotificationService;
 import com.sjtu.notification.service.NotificationTemplates;
 import com.sjtu.project.domain.Project;
+import com.sjtu.project.repository.ProjectLocationRepository;
 import com.sjtu.project.service.ProjectAccessService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
@@ -23,6 +25,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +36,7 @@ public class WorkspaceActivityService {
 
     private final ActivityRepository activities;
     private final RegistrationRepository registrations;
+    private final ProjectLocationRepository locations;
     private final PermissionService permissions;
     private final ActivityCatalogService catalog;
     private final ProjectAccessService access;
@@ -41,6 +45,7 @@ public class WorkspaceActivityService {
     public WorkspaceActivityService(
         ActivityRepository activities,
         RegistrationRepository registrations,
+        ProjectLocationRepository locations,
         PermissionService permissions,
         ActivityCatalogService catalog,
         ProjectAccessService access,
@@ -48,6 +53,7 @@ public class WorkspaceActivityService {
     ) {
         this.activities = activities;
         this.registrations = registrations;
+        this.locations = locations;
         this.permissions = permissions;
         this.catalog = catalog;
         this.access = access;
@@ -70,7 +76,7 @@ public class WorkspaceActivityService {
         Project project = loadOwnedProject(currentUser, projectId);
         Activity activity = new Activity();
         activity.setProjectId(projectId);
-        apply(activity, request);
+        apply(activity, request, projectId);
         ActivityResponse response = ActivityResponse.from(activities.save(activity), 0);
         // 公开目录的"可报名"标志由活动存量事实驱动。
         project.setHasRegistration(true);
@@ -87,7 +93,7 @@ public class WorkspaceActivityService {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
         loadOwnedProject(currentUser, projectId);
         Activity activity = loadActivityForUpdate(projectId, activityId);
-        apply(activity, request);
+        apply(activity, request, projectId);
         long enrolled = registrations.countByActivityIdAndStatusIn(
             activity.getId(),
             ActivityCatalogService.OCCUPYING
@@ -188,7 +194,7 @@ public class WorkspaceActivityService {
                 "活动不存在"));
     }
 
-    private void apply(Activity activity, ActivitySaveRequest request) {
+    private void apply(Activity activity, ActivitySaveRequest request, Long projectId) {
         String title = request.title().trim();
         String place = request.place().trim();
         String description = request.description() == null ? "" : request.description().trim();
@@ -215,6 +221,26 @@ public class WorkspaceActivityService {
         activity.setPlace(place);
         activity.setCapacity(capacity);
         activity.setDescription(description.isEmpty() ? null : description);
+        activity.setLocationSeqs(LocationSeqs.join(validatedSeqs(request.locationSeqs(), projectId)));
+    }
+
+    // 活动必须绑定至少一个项目地点；下标去重且不得越界。
+    private List<Integer> validatedSeqs(List<Integer> seqs, Long projectId) {
+        List<Integer> distinct = seqs == null
+            ? List.of()
+            : seqs.stream().filter(Objects::nonNull).distinct().toList();
+        if (distinct.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "LOCATION_REQUIRED",
+                "请选择活动关联的项目地点");
+        }
+        long count = locations.countByProjectId(projectId);
+        for (Integer seq : distinct) {
+            if (seq < 0 || seq >= count) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_LOCATION",
+                    "关联地点不存在");
+            }
+        }
+        return distinct;
     }
 
     private static LocalDate parseDate(String value) {

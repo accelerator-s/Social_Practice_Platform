@@ -101,7 +101,7 @@ class ActivityRegistrationIntegrationTest {
         assertThat(created.statusCode()).isEqualTo(200);
         JsonNode activity = json(created);
         assertThat(activity.get("id").asText()).isNotBlank();
-        assertThat(activity.get("locationId").asText()).isEqualTo(String.valueOf(projectId));
+        assertThat(activity.get("projectId").asText()).isEqualTo(String.valueOf(projectId));
         assertThat(activity.get("enrolled").asLong()).isEqualTo(0);
         long activityId = activity.get("id").asLong();
 
@@ -431,6 +431,21 @@ class ActivityRegistrationIntegrationTest {
         assertThat(negativeResp.statusCode()).isEqualTo(400);
         assertThat(json(negativeResp).get("error").asText()).isEqualTo("INVALID_CAPACITY");
 
+        // 地点绑定：缺失与越界都拒绝。
+        Map<String, Object> noLocation = activityPayload("缺地点", 0);
+        noLocation.remove("locationSeqs");
+        HttpResponse<String> noLocationResp =
+            post("/api/workspace/projects/" + projectId + "/activities", owner, noLocation);
+        assertThat(noLocationResp.statusCode()).isEqualTo(400);
+        assertThat(json(noLocationResp).get("error").asText()).isEqualTo("LOCATION_REQUIRED");
+
+        Map<String, Object> badSeq = activityPayload("地点越界", 0);
+        badSeq.put("locationSeqs", List.of(5));
+        HttpResponse<String> badSeqResp =
+            post("/api/workspace/projects/" + projectId + "/activities", owner, badSeq);
+        assertThat(badSeqResp.statusCode()).isEqualTo(400);
+        assertThat(json(badSeqResp).get("error").asText()).isEqualTo("INVALID_LOCATION");
+
         // 更新与删除。
         HttpResponse<String> updated = put(
             "/api/workspace/projects/" + projectId + "/activities/" + activityId,
@@ -539,9 +554,18 @@ class ActivityRegistrationIntegrationTest {
         HttpResponse<String> response = get("/api/public/map/activities", null);
         assertThat(response.statusCode()).isEqualTo(200);
         JsonNode list = json(response);
-        assertThat(list).hasSize(1);
-        assertThat(list.get(0).get("locationId").asText()).isEqualTo(String.valueOf(projectId));
+        // 报名活动之外，申报行程阶段也以合成条目出现在地图数据里。
+        assertThat(list).hasSize(2);
+        assertThat(list.get(0).get("projectId").asText()).isEqualTo(String.valueOf(projectId));
         assertThat(list.get(0).get("title").asText()).isEqualTo("公开活动");
+        assertThat(list.get(0).get("locationSeqs").get(0).asInt()).isEqualTo(0);
+        JsonNode phase = list.get(1);
+        assertThat(phase.get("id").asText()).isEqualTo("s-" + projectId + "-0");
+        assertThat(phase.get("projectId").asText()).isEqualTo(String.valueOf(projectId));
+        assertThat(phase.get("title").asText()).isEqualTo("前期调研");
+        assertThat(phase.get("date").asText()).isEqualTo("2026-08-01");
+        assertThat(phase.get("place").isNull()).isTrue();
+        assertThat(phase.get("locationSeqs").get(0).asInt()).isEqualTo(0);
     }
 
     private Map<String, Object> activityPayload(String title, int capacity) {
@@ -553,6 +577,7 @@ class ActivityRegistrationIntegrationTest {
         payload.put("place", "延安市宝塔山");
         payload.put("capacity", capacity);
         payload.put("description", "实地走访与口述采访。");
+        payload.put("locationSeqs", List.of(0));
         return payload;
     }
 
@@ -575,12 +600,19 @@ class ActivityRegistrationIntegrationTest {
         return Map.of(
             "name", "满满项目",
             "summary", "走进革命圣地开展红色教育实践。",
-            "province", "陕西省",
-            "centroid", List.of(109.49, 36.59),
+            "locations", List.of(Map.of(
+                "province", "陕西省",
+                "centroid", List.of(109.49, 36.59)
+            )),
             "category", 0,
             "content", "## 宝塔山\n\n![宝塔山合影](/img/tower.svg)",
             "outcomesPlan", List.of("实践报告一份"),
-            "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
+            "schedule", List.of(Map.of(
+                "phase", "前期调研",
+                "date", "2026-08-01",
+                "endDate", "2026-08-01",
+                "locations", List.of(0)
+            ))
         );
     }
 

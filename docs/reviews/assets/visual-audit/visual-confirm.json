@@ -1,0 +1,82 @@
+{
+  "header": {
+    "brand": {
+      "left": 16,
+      "right": 144.59375,
+      "top": 23,
+      "bottom": 40,
+      "width": 128.59375,
+      "height": 17
+    },
+    "language": {
+      "left": 80.90625,
+      "right": 136,
+      "top": 12.296875,
+      "bottom": 50.6875,
+      "width": 55.09375,
+      "height": 38.390625
+    },
+    "actions": {
+      "left": 80.90625,
+      "right": 344,
+      "top": 9.5,
+      "bottom": 53.5,
+      "width": 263.09375,
+      "height": 44
+    }
+  },
+  "card": {
+    "padding": "0px",
+    "cardTop": 438.5625,
+    "titleTop": 439.5625,
+    "formTop": 722.515625,
+    "labels": [
+      {
+        "font": "11.2px",
+        "opacity": "0.55"
+      },
+      {
+        "font": "11.2px",
+        "opacity": "0.55"
+      },
+      {
+        "font": "11.2px",
+        "opacity": "0.55"
+      }
+    ]
+  },
+  "workspace": {
+    "stats": [
+      {
+        "top": 216.984375,
+        "height": 94.5625
+      },
+      {
+        "top": 327.546875,
+        "height": 94.5625
+      },
+      {
+        "top": 438.109375,
+        "height": 94.5625
+      },
+      {
+        "top": 548.671875,
+        "height": 94.5625
+      },
+      {
+        "top": 659.234375,
+        "height": 94.5625
+      }
+    ],
+    "projectCards": [],
+    "text": "3\n\n参与项目\n\n3\n\n进行中\n\n1\n\n待审活动报名\n\n0\n\n待审入队申请\n\n0\n\n待审核成果"
+  },
+  "accountMenuRemainsAfterEscape": true,
+  "login": {
+    "fontSize": "14.4px"
+  },
+  "reducedMotion": {
+    "requested": true,
+    "buttonTransition": "0.2s, 0.2s, 0.2s, 0.16s"
+  }
+}

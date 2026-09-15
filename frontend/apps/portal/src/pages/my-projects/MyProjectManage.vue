@@ -5,15 +5,16 @@
         {{ $t("portal.myProjectManage.back") }}
       </BaseBackLink>
 
-      <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
+      <BaseLoading v-if="loading && !project" :text="$t('portal.common.loading')" />
 
       <BaseEmpty v-else-if="!project && loadError" :text="loadError" icon="alert" />
 
       <BaseEmpty v-else-if="!project" :text="$t('portal.myProjectManage.notFound')" icon="alert" />
 
       <template v-else>
+        <p v-if="loadError" class="manage__error" role="alert">{{ loadError }}</p>
         <div class="manage__head">
-          <HeadingSeparator :caption="project.province" />
+          <HeadingSeparator :caption="locationLine" />
           <div class="manage__title-row">
             <h1 class="manage__title">{{ project.name }}</h1>
             <StatusTag :status="project.memberRole" />
@@ -31,6 +32,7 @@
           <p v-if="declareError" class="manage__error manage__declare-error">{{ declareError }}</p>
           <DeclarationStatusCard
             class="manage__declare-card"
+            :busy="declareBusy"
             :review-status="project.reviewStatus"
             :review-note="project.reviewNote || ''"
             :can-manage="canManage"
@@ -52,19 +54,21 @@
           </button>
         </nav>
 
-        <section v-if="isApproved" class="manage__panel">
+        <fieldset v-if="isApproved" class="manage__panel" :disabled="memberActionBusy">
           <p v-if="actionError" class="manage__error">{{ actionError }}</p>
-          <SchedulePanel v-if="tab === 'schedule'" :schedule="project.schedule" />
+          <SchedulePanel v-show="tab === 'schedule'" :schedule="project.schedule" />
           <ActivitiesPanel
-            v-else-if="tab === 'activities'"
+            ref="activitiesPanel"
+            v-show="tab === 'activities'"
             :project-id="project.id"
             :applications="project.applications"
             :can-manage="canManage"
             :listing-status="project.listingStatus"
+            :locations="project.locations"
             @decide="onDecide"
           />
           <MembersPanel
-            v-else-if="tab === 'members'"
+            v-show="tab === 'members'"
             :members="project.members"
             :applications="membershipApplications"
             :can-manage="canManage"
@@ -86,13 +90,13 @@
             @remove="onRemove"
           />
           <OutcomesPanel
-            v-else-if="tab === 'outcomes'"
+            v-show="tab === 'outcomes'"
             :outcomes="project.outcomes"
             :can-manage="canEditOutcomes"
             @resubmit="onResubmit"
             @submit="onSubmitOutcome"
           />
-        </section>
+        </fieldset>
       </template>
     </main>
   </div>
@@ -114,6 +118,7 @@ import {
   decideProjectLeave,
   removeProjectMember,
 } from "@shared/data/my-projects.js";
+import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
@@ -155,6 +160,8 @@ export default {
       loading: true,
       tab: "schedule",
       actionError: "",
+      memberActionBusy: false,
+      declareBusy: false,
       recruitmentSaving: false,
       recruitmentError: "",
       memberLimitSaving: false,
@@ -164,6 +171,9 @@ export default {
     };
   },
   computed: {
+    locationLine() {
+      return locationLineLabel(this.project.locations, (key, params) => this.$t(key, params));
+    },
     tabs() {
       return TABS.map((t) => ({ value: t.value, label: this.$t(t.labelKey) }));
     },
@@ -188,6 +198,8 @@ export default {
   },
   methods: {
     async load() {
+      const id = this.$route.params.projectId;
+      if (this.project && String(this.project.id) !== String(id)) this.project = null;
       this.loading = true;
       this.loadError = "";
       this.actionError = "";
@@ -195,17 +207,17 @@ export default {
       this.memberLimitError = "";
       this.declareError = "";
       try {
-        this.project = await fetchMyProject(this.$route.params.projectId);
-        this.membershipApplications =
-          this.project && this.project.memberRole === "owner" && this.project.reviewStatus === "approved"
-            ? await fetchMembershipApplications(this.project.id)
-            : [];
+        const project = await fetchMyProject(id);
+        const applications = project && project.memberRole === "owner" && project.reviewStatus === "approved"
+          ? await fetchMembershipApplications(project.id) : [];
+        if (id !== this.$route.params.projectId) return;
+        this.project = project;
+        this.membershipApplications = applications;
       } catch (e) {
-        this.project = null;
-        this.membershipApplications = [];
+        if (id !== this.$route.params.projectId) return;
         this.loadError = e.message || this.$t("portal.myProjectManage.loadFailed");
       } finally {
-        this.loading = false;
+        if (id === this.$route.params.projectId) this.loading = false;
       }
     },
     async goEditDeclaration() {
@@ -223,23 +235,29 @@ export default {
       }
     },
     async onSubmitForReview() {
+      if (this.declareBusy) return;
+      this.declareBusy = true;
       this.declareError = "";
       try {
         await submitProject(this.project.id);
         await this.load();
       } catch (e) {
         this.declareError = e.message || this.$t("portal.myProjectManage.submitFailed");
-      }
+      } finally { this.declareBusy = false; }
     },
     async onDecide({ id, status }) {
+      if (this.memberActionBusy) return;
+      this.memberActionBusy = true;
       this.actionError = "";
       try {
         await decideApplication(this.project.id, id, status);
         const a = this.project.applications.find((x) => x.id === id);
         if (a) a.status = status;
+        if (this.$refs.activitiesPanel) await this.$refs.activitiesPanel.load();
       } catch (e) {
-        this.actionError = this.$t("portal.myProjectManage.actionFailed");
-      }
+        this.actionError = e.message || this.$t("portal.myProjectManage.actionFailed");
+        return false;
+      } finally { this.memberActionBusy = false; }
     },
     async onSetRecruitment(enabled) {
       if (this.recruitmentSaving) return;
@@ -267,10 +285,11 @@ export default {
         this.memberLimitSaving = false;
       }
     },
-    async onInvite(email) {
-      await this.runMemberAction(async () => {
+    async onInvite(email, done) {
+      const success = await this.runMemberAction(async () => {
         await inviteProjectMember(this.project.id, email);
       });
+      if (done) done(success);
     },
     async onMembershipDecision({ id, status }) {
       await this.runMemberAction(async () => {
@@ -291,18 +310,23 @@ export default {
       });
     },
     async onRemove(id) {
+      if (!window.confirm(this.$t("portal.membersPanel.removeConfirm"))) return;
       await this.runMemberAction(async () => {
         await removeProjectMember(this.project.id, id);
         await this.load();
       });
     },
     async runMemberAction(action) {
+      if (this.memberActionBusy) return false;
+      this.memberActionBusy = true;
       this.actionError = "";
       try {
         await action();
+        return true;
       } catch (e) {
-        this.actionError = this.$t("portal.myProjectManage.actionFailed");
-      }
+        this.actionError = e.message || this.$t("portal.myProjectManage.actionFailed");
+        return false;
+      } finally { this.memberActionBusy = false; }
     },
     async onResubmit(id, payload, done, onProgress) {
       this.actionError = "";
@@ -312,7 +336,7 @@ export default {
         if (outcome) Object.assign(outcome, updated);
         done();
       } catch (e) {
-        this.actionError = this.$t("portal.myProjectManage.actionFailed");
+        this.actionError = e.message || this.$t("portal.myProjectManage.actionFailed");
         done(e);
       }
     },
@@ -323,7 +347,7 @@ export default {
         this.project.outcomes.unshift(created);
         done();
       } catch (e) {
-        this.actionError = this.$t("portal.myProjectManage.actionFailed");
+        this.actionError = e.message || this.$t("portal.myProjectManage.actionFailed");
         done(e);
       }
     },
@@ -341,11 +365,9 @@ export default {
   z-index: 1;
   max-width: 64rem;
   margin: 0 auto;
-  padding: 4.5rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
-.manage__back {
-  margin-bottom: 1.4rem;
-}
+
 .manage__title-row {
   display: flex;
   align-items: center;
@@ -411,6 +433,8 @@ export default {
   border-bottom-color: var(--pencil);
 }
 .manage__panel {
+  border: 0;
+  min-width: 0;
   margin-top: 1.6rem;
 }
 .manage__error {
@@ -420,11 +444,9 @@ export default {
 }
 @media (max-width: 36rem) {
   .manage__main {
-    padding: 4rem 1.1rem 3rem;
+    padding: var(--page-content-top) 1.1rem 3rem;
   }
-  .manage__back {
-    margin-bottom: 1rem;
-  }
+
   .manage__tabs {
     margin-right: -1.1rem;
     padding-right: 1.1rem;
@@ -433,6 +455,8 @@ export default {
     padding-inline: 0.8rem;
   }
   .manage__panel {
+  border: 0;
+  min-width: 0;
     margin-top: 1.3rem;
   }
 }

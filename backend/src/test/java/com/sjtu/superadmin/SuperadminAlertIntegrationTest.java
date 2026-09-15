@@ -11,6 +11,7 @@ import com.sjtu.superadmin.domain.RequestMetricBucket;
 import com.sjtu.superadmin.service.AlertRuleService;
 import com.sjtu.superadmin.service.UploadAnomalyRecorder;
 import com.sjtu.support.security.SecurityRateLimit;
+import com.sjtu.support.security.RateLimitService;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
 import java.net.http.HttpResponse;
@@ -25,6 +26,9 @@ class SuperadminAlertIntegrationTest extends SuperadminOpsTestSupport {
 
     @Autowired
     AlertRuleService alertRules;
+
+    @Autowired
+    RateLimitService rateLimitService;
 
     @Test
     void listReturnsAlertsNewestFirstWithFormattedTime() throws Exception {
@@ -156,6 +160,35 @@ class SuperadminAlertIntegrationTest extends SuperadminOpsTestSupport {
         alertRules.evaluateOnce();
         assertThat(opsAlerts.findByDedupeKey("alert:login-locks").orElseThrow().getStatus())
             .isEqualTo(AlertStatus.FIRING);
+    }
+
+    @Test
+    void accountLockImmediatelyCreatesActionableAlertAndGovernanceFlag() throws Exception {
+        createUser("root@sjtu.edu.cn", "超管", Role.SUPERADMIN);
+        User locked = createUser("locked@sjtu.edu.cn", "被锁用户", Role.STUDENT);
+        String root = loginCookie("root@sjtu.edu.cn");
+
+        for (int i = 0; i < 5; i++) {
+            rateLimitService.recordLoginFailure("10.0.0.8", locked.getEmail());
+        }
+
+        OpsAlert alert = opsAlerts.findByDedupeKey("alert:login-lock:locked@sjtu.edu.cn").orElseThrow();
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.FIRING);
+        assertThat(governanceFlags.findBySubjectTypeAndSubjectIdAndRuleKey(
+            com.sjtu.superadmin.domain.FlagSubjectType.USER, locked.getId(), "user.login-locked"))
+            .isPresent();
+
+        JsonNode listed = json(get("/api/superadmin/alerts", root)).get(0);
+        assertThat(listed.get("loginAccount").asText()).isEqualTo("locked@sjtu.edu.cn");
+        assertThat(listed.get("unlockAvailable").asBoolean()).isTrue();
+
+        HttpResponse<String> unlocked = put(
+            "/api/superadmin/alerts/" + alert.getId() + "/unlock-login", root, null);
+        assertThat(unlocked.statusCode()).isEqualTo(200);
+        assertThat(json(unlocked).get("unlockAvailable").asBoolean()).isFalse();
+        assertThat(json(unlocked).get("status").asText()).isEqualTo("acknowledged");
+        assertThat(rateLimits.findByRateKey("login:email:locked@sjtu.edu.cn")).isEmpty();
+        assertThat(auditLogs.findAll()).anyMatch(log -> "login-lock.unlock".equals(log.getAction()));
     }
 
     @Test

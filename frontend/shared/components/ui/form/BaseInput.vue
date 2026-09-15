@@ -1,5 +1,4 @@
-<!-- 输入框 —— v-model 友好。视觉基线来自 ActivityForm input（含 font-size:16px 防 iOS 缩放）。
-     invalid 态描边用 --danger。用法：<BaseInput v-model="x" type="email" :invalid="!!err" /> -->
+<!-- 输入框字号至少 16px，避免 iOS 聚焦时自动放大。invalid 使用 --danger 描边。 -->
 <template>
   <input
     class="base-input"

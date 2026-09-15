@@ -108,7 +108,7 @@ export default {
 </script>
 
 <style scoped>
-.adm__main { max-width: 64rem; margin: 0 auto; padding: 2.4rem 2rem 4rem; }
+.adm__main { max-width: 64rem; margin: 0 auto; padding: var(--page-heading-gap) 2rem 4rem; }
 .adm__title { font-weight: 700; font-size: 2.2rem; margin-top: 0.6rem; }
 .adm__note { margin-top: 0.6rem; font-size: 0.85rem; opacity: 0.65; }
 .adm__section { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
@@ -119,5 +119,5 @@ export default {
 .adm__candidates li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
 .adm__candidates span { display: block; margin-top: 0.2rem; font-size: 0.78rem; opacity: 0.65; }
 .adm__error { color: var(--danger); font-size: 0.84rem; margin-bottom: 0.7rem; }
-@media (max-width: 40rem) { .adm__main { padding: 2rem 1rem 3rem; } }
+@media (max-width: 40rem) { .adm__main { padding: var(--page-heading-gap) 1rem 3rem; } }
 </style>

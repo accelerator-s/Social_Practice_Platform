@@ -1,9 +1,4 @@
-<!-- 按钮 —— 合并现有 4 种事实变体：
-       solid    实心主按钮（ActivityForm.submit：pencil 底 + on-accent 字）
-       outline  轮廓次按钮（ProjectDetail.cta：pencil 描边，hover 反白）
-       pill      胶囊 CTA（Home.enter-cta：圆角 999 + 上浮投影）
-       icon      图标按钮（AppMenu.icon-btn：44x44 透明，hover 淡底）
-     loading 时显示「…」并禁用。文案由 slot 传入；图标用 icon slot 或默认 slot。 -->
+<!-- 按钮有 solid、outline、pill、icon 四种样式。loading 时禁用按钮，文案由默认 slot 传入。 -->
 <template>
   <button
     class="base-btn"

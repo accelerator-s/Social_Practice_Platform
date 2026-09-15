@@ -1,6 +1,4 @@
-<!-- 起止日期选择 —— 自绘日历弹层，视觉对齐 BaseInput/BaseIcon 的手绘线性风。
-     两次点选构成时间段：先起后止，点在起点之前则重新开始。
-     用法：<BaseDateRangePicker :start="row.date" :end="row.endDate" @change="..." /> -->
+<!-- 日历先选开始日期，再选结束日期；选择更早的日期会重新设置起点。也可直接输入日期。 -->
 <template>
   <div ref="root" class="drp">
     <button
@@ -27,7 +25,7 @@
         >
           <BaseIcon name="arrow-left" :size="15" />
         </button>
-        <span class="drp__title">{{ monthTitle }}</span>
+        <input type="month" class="drp__month" :aria-label="monthTitle" :value="`${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`" @change="jumpMonth($event.target.value)" />
         <button
           type="button"
           class="drp__nav"
@@ -38,6 +36,11 @@
         </button>
       </div>
 
+      <div class="drp__dates">
+        <label>{{ $t("common.dateRange.start") }}<input type="date" :value="start" :max="end || undefined" @change="$emit('change', { start: $event.target.value, end })" /></label>
+        <label>{{ $t("common.dateRange.end") }}<input type="date" :value="end" :min="start || undefined" @change="$emit('change', { start, end: $event.target.value })" /></label>
+      </div>
+      <button type="button" class="drp__clear" @click="clear">{{ $t("common.dateRange.clear") }}</button>
       <div class="drp__week" aria-hidden="true">
         <span v-for="w in weekdays" :key="w">{{ w }}</span>
       </div>
@@ -119,6 +122,17 @@ export default {
     this.unbind();
   },
   methods: {
+    jumpMonth(value) {
+      if (!/^\d{4}-\d{2}$/.test(value)) return;
+      const [year, month] = value.split("-").map(Number);
+      if (year < 1 || month < 1 || month > 12) return;
+      this.viewYear = year; this.viewMonth = month - 1;
+    },
+    clear() {
+      this.$emit("change", { start: "", end: "" });
+      this.close();
+      this.$refs.root.querySelector(".drp__field").focus();
+    },
     toggle() {
       if (this.open) {
         this.close();
@@ -175,13 +189,20 @@ export default {
 </script>
 
 <style scoped>
+.drp__month { min-width: 0; width: 10rem; border: 0; color: var(--ink); background: var(--surface); font-size: 1rem; }
+.drp__dates { display: grid; gap: 0.5rem; margin-block: 0.75rem; }
+.drp__dates label { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; }
+.drp__dates input { min-width: 0; padding: 0.4rem; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 1rem; }
+.drp__clear { margin-bottom: 0.75rem; min-height: 44px; padding: 0.4rem 0.8rem; background: var(--accent-soft); color: var(--pencil); border: 0; border-radius: var(--radius-sm); }
+
 .drp {
   position: relative;
 }
 .drp__field {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
   width: 100%;
   padding: 0.6rem 0.8rem;
   font-family: inherit;
@@ -207,7 +228,11 @@ export default {
   opacity: 0.6;
 }
 .drp__value {
-  white-space: nowrap;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .drp__value--pending {
   opacity: 0.5;
@@ -224,7 +249,8 @@ export default {
   top: calc(100% + 0.4rem);
   left: 0;
   z-index: 30;
-  width: 17.5rem;
+  width: min(20rem, calc(100vw - 2rem));
+  max-width: 100%;
   padding: 0.6rem 0.7rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -235,13 +261,15 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
 }
 .drp__title {
   font-size: 0.9rem;
   letter-spacing: 0.04em;
 }
 .drp__nav {
+  min-width: 44px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -271,7 +299,7 @@ export default {
   padding: 0.25rem 0;
   font-size: 0.72rem;
   text-align: center;
-  opacity: 0.55;
+  color: var(--ink-secondary);
 }
 .drp__day {
   display: inline-flex;
@@ -303,5 +331,16 @@ export default {
 .drp__day.is-edge {
   background: var(--pencil);
   color: var(--on-accent);
+}
+@media (max-width: 36rem) {
+  .drp__pop { position: fixed; inset: auto 1rem 1rem; width: auto; max-width: none; max-height: 70vh; overflow-y: auto; }
+}
+@media (max-width: 20rem) {
+  .drp__head { flex-wrap: wrap; gap: 0.5rem; }
+  .drp__month { order: -1; flex: 0 0 100%; width: 100%; }
+}
+@media (max-width: 24rem) {
+  .drp__dates label { flex-direction: column; align-items: stretch; }
+  .drp__dates input { width: 100%; }
 }
 </style>

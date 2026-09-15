@@ -1,4 +1,4 @@
-// i18n 入口 —— 中文(zh) + 英文(en)。文案按域拆到 zh/ 与 en/，此处按语言合并。
+// i18n 入口：中文(zh) + 英文(en)。文案按域拆到 zh/ 与 en/，此处按语言合并。
 import VueI18n from "vue-i18n";
 import Vue from "vue";
 

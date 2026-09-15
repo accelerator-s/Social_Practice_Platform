@@ -133,6 +133,34 @@ class ProjectContentImageIntegrationTest {
     }
 
     @Test
+    void uploadedImageRemainsAHomepageCandidateWithoutMarkdownReference() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        long id = createProject(student);
+
+        HttpResponse<String> uploaded = uploadContentImage(
+            id, student, pngBytes(320, 200), "field-work.png", "image/png");
+        assertThat(uploaded.statusCode()).isEqualTo(200);
+        String url = json(uploaded).get("url").asText();
+
+        assertThat(post("/api/workspace/projects/" + id + "/submit", student, null).statusCode())
+            .isEqualTo(200);
+        assertThat(post(
+            "/api/admin/projects/reviews/" + id + "/decision",
+            admin,
+            Map.of("decision", "approved")
+        ).statusCode()).isEqualTo(200);
+
+        JsonNode images = json(get("/api/admin/projects/published", admin)).get(0).get("images");
+        assertThat(images).hasSize(1);
+        assertThat(images.get(0).get("id").asText()).startsWith("upload-");
+        assertThat(images.get(0).get("label").asText()).isEqualTo("field-work.png");
+        assertThat(images.get(0).get("src").asText()).isEqualTo(url);
+    }
+
+    @Test
     void forgedImageIsRejectedAndAudited() throws Exception {
         createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
         String student = loginCookie("student@sjtu.edu.cn");
@@ -177,12 +205,19 @@ class ProjectContentImageIntegrationTest {
         HttpResponse<String> response = post("/api/workspace/projects", cookie, Map.of(
             "name", "满满项目",
             "summary", "走进革命圣地开展红色教育实践。",
-            "province", "陕西省",
-            "centroid", List.of(109.49, 36.59),
+            "locations", List.of(Map.of(
+                "province", "陕西省",
+                "centroid", List.of(109.49, 36.59)
+            )),
             "category", 0,
             "content", "## 宝塔山",
             "outcomesPlan", List.of("实践报告一份"),
-            "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
+            "schedule", List.of(Map.of(
+                "phase", "前期调研",
+                "date", "2026-08-01",
+                "endDate", "2026-08-01",
+                "locations", List.of(0)
+            ))
         ));
         assertThat(response.statusCode()).isEqualTo(200);
         return json(response).get("id").asLong();
@@ -234,6 +269,12 @@ class ProjectContentImageIntegrationTest {
         HttpRequest.Builder builder = request(path)
             .header(HttpHeaders.CONTENT_TYPE, "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> get(String path, String cookie) throws Exception {
+        HttpRequest.Builder builder = request(path).GET();
         if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }

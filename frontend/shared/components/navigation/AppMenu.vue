@@ -15,15 +15,16 @@
     </div>
 
     <div class="actions base-topbar__actions">
-      <LanguageToggle />
+      <LanguageToggle class="desktop-language" />
 
-      <TopbarNotificationLink
+      <TopbarNotificationLink class="compact-hide"
         :to="$loc({ name: $routes.portal.notifications })"
       />
 
       <div
-        class="account-menu base-topbar__account"
-        @mouseenter="accountMenuOpen = true"
+        class="account-menu base-topbar__account compact-hide"
+        @keydown.esc.stop.prevent="closeAccountMenu"
+        @focusout="onAccountFocusOut"
         @mouseleave="accountMenuOpen = false"
       >
         <button
@@ -31,7 +32,8 @@
           type="button"
           :aria-label="$t('common.account.menu')"
           :aria-expanded="accountMenuOpen ? 'true' : 'false'"
-          @click="accountMenuOpen = true"
+          ref="accountTrigger"
+          @click="accountMenuOpen = !accountMenuOpen"
         >
           <BaseIcon name="user-circle" :size="22" />
         </button>
@@ -63,7 +65,7 @@
       </div>
 
       <button
-        class="icon-btn base-topbar__icon-action"
+        class="icon-btn base-topbar__icon-action compact-hide"
         type="button"
         :aria-label="isDark ? $t('common.theme.toLight') : $t('common.theme.toDark')"
         @click="onToggleTheme"
@@ -84,6 +86,8 @@
     <transition name="drawer">
       <div v-if="drawerOpen" class="drawer" @click.self="drawerOpen = false">
         <div class="drawer-panel">
+          <LanguageToggle />
+          <button type="button" class="drawer-action" @click="onToggleTheme">{{ isDark ? $t("common.theme.toLight") : $t("common.theme.toDark") }}</button>
           <router-link :to="$loc({ name: $routes.portal.home })" @click.native="drawerOpen = false">
             {{ $t("nav.home") }}
           </router-link>
@@ -165,6 +169,13 @@ export default {
     },
   },
   methods: {
+    closeAccountMenu() {
+      this.accountMenuOpen = false;
+      this.$refs.accountTrigger.focus();
+    },
+    onAccountFocusOut(event) {
+      if (!event.currentTarget.contains(event.relatedTarget)) this.accountMenuOpen = false;
+    },
     onToggleTheme() {
       toggleTheme();
     },
@@ -331,21 +342,29 @@ export default {
 
 @media (max-width: 48rem) {
   .app-menu {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem;
     padding: 0.8rem 1rem;
   }
   .app-menu.not-map-page { padding-block: 0; }
   .brand {
-    max-width: calc(100vw - 7.5rem);
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: clamp(0.9rem, 3.9vw, 1.05rem);
     letter-spacing: 0.02em;
   }
+  .actions { grid-column: 2; gap: 0; }
+  .desktop-language { display: none; }
   .links.desktop {
     display: none;
   }
   .icon-btn.mobile {
     display: inline-flex;
   }
+}
+@media (max-width: 20rem) {
+  .compact-hide { display: none; }
+  .app-menu .brand { max-width: 100%; }
 }
 </style>

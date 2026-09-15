@@ -9,7 +9,7 @@ import java.time.ZoneId;
 // date 取审核通过时间：成果对外的时间语义是「何时公开」。
 public record ResultResponse(
     String id,
-    String locationId,
+    String projectId,
     String type,
     String title,
     String thumbnail,

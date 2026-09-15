@@ -77,6 +77,12 @@ public class GovernanceScanService {
         }
     }
 
+    void recordLoginLock(String email) {
+        users.findByEmailIgnoreCase(email).ifPresent(user ->
+            upsert(FlagSubjectType.USER, user.getId(), user.getName(), null,
+                "user.login-locked", "登录失败次数过多，触发锁定"));
+    }
+
     private void scanOutcomeRejections(Instant now) {
         List<Object[]> rows = outcomes.countGroupedBySubmitterSince(
             OutcomeReviewStatus.REJECTED, now.minus(REJECTION_WINDOW), REJECTION_THRESHOLD);

@@ -55,6 +55,8 @@ public interface OutcomeRepository extends JpaRepository<Outcome, Long> {
         @Param("minCount") long minCount
     );
 
+    long countBySubmitterId(Long submitterId);
+
     long countByReviewStatus(OutcomeReviewStatus reviewStatus);
 
     long countByProjectIdInAndReviewStatus(Collection<Long> projectIds, OutcomeReviewStatus reviewStatus);

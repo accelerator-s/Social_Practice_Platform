@@ -125,10 +125,6 @@ app:
           window: ${APP_RATE_LIMIT_EMAIL_VERIFY_EMAIL_WINDOW:PT15M}
           lock-duration: ${APP_RATE_LIMIT_EMAIL_VERIFY_EMAIL_LOCK_DURATION:PT15M}
       account-action:
-        setup-preview-ip:
-          max-attempts: ${APP_RATE_LIMIT_SETUP_PREVIEW_IP_MAX_ATTEMPTS:30}
-          window: ${APP_RATE_LIMIT_SETUP_PREVIEW_IP_WINDOW:PT10M}
-          lock-duration: ${APP_RATE_LIMIT_SETUP_PREVIEW_IP_LOCK_DURATION:PT10M}
         setup-complete-ip:
           max-attempts: ${APP_RATE_LIMIT_SETUP_COMPLETE_IP_MAX_ATTEMPTS:10}
           window: ${APP_RATE_LIMIT_SETUP_COMPLETE_IP_WINDOW:PT10M}

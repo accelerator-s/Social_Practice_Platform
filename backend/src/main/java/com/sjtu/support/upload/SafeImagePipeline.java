@@ -204,7 +204,7 @@ public class SafeImagePipeline {
                 try {
                     Files.deleteIfExists(temporary);
                 } catch (IOException ignored) {
-                    // 临时文件清理失败由后续磁盘巡检兜底。
+                    // 清理失败的临时文件留待后续磁盘巡检处理。
                 }
             }
         }

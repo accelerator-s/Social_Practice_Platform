@@ -1,4 +1,4 @@
-<!-- 审核记录 —— 已完成的项目 / 成果审核历史，按类型筛选。只读展示。 -->
+<!-- 审核记录：已完成的项目 / 成果审核历史，按类型筛选。只读展示。 -->
 <template>
   <div class="rec__main">
       <HeadingSeparator :caption="$t('admin.records.caption')" />
@@ -90,7 +90,7 @@ export default {
 .rec__main {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .rec__title {
   font-weight: 700;
@@ -153,7 +153,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .rec__main {
-    padding: 2rem 1rem 3rem;
+    padding: var(--page-heading-gap) 1rem 3rem;
   }
   .rec__item {
     flex-direction: column;

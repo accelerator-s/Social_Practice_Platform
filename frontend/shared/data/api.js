@@ -23,20 +23,20 @@ export async function fetchLocation(id) {
   return raw ? createLocation(raw) : null;
 }
 
-/** @param {string} locationId @returns {Promise<import('./schema.js').Activity[]>} */
-export async function fetchActivities(locationId) {
-  const raw = await http(apiPath(`/locations/${encodeURIComponent(locationId)}/activities`));
+/** @param {string} projectId @returns {Promise<import('./schema.js').Activity[]>} */
+export async function fetchActivities(projectId) {
+  const raw = await http(apiPath(`/locations/${encodeURIComponent(projectId)}/activities`));
   return raw.map(createActivity);
 }
 
 /**
  * 读取全部活动，用于地图按省份汇总热度。
  * 优先复用已约定的 location 子路由，避免额外要求 /activities。
- * @param {string[]} [locationIds]
+ * @param {string[]} [projectIds]
  * @returns {Promise<import('./schema.js').Activity[]>}
  */
-export async function fetchAllActivities(locationIds = []) {
-  const ids = Array.isArray(locationIds) ? locationIds.filter(Boolean) : [];
+export async function fetchAllActivities(projectIds = []) {
+  const ids = Array.isArray(projectIds) ? projectIds.filter(Boolean) : [];
   if (ids.length) {
     const groups = await Promise.all(ids.map((id) => fetchActivities(id)));
     return groups.flat();
@@ -54,9 +54,9 @@ export async function fetchPublicMapActivities() {
   return raw.map(createActivity);
 }
 
-/** @param {string} locationId @returns {Promise<import('./schema.js').Result[]>} */
-export async function fetchResults(locationId) {
-  const raw = await http(apiPath(`/locations/${encodeURIComponent(locationId)}/results`));
+/** @param {string} projectId @returns {Promise<import('./schema.js').Result[]>} */
+export async function fetchResults(projectId) {
+  const raw = await http(apiPath(`/locations/${encodeURIComponent(projectId)}/results`));
   return raw.map(createResult);
 }
 

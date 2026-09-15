@@ -11,7 +11,9 @@ import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectListingStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.project.service.ProjectJson;
 import com.sjtu.support.exception.BusinessException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,15 +32,18 @@ public class ActivityCatalogService {
     private final ActivityRepository activities;
     private final RegistrationRepository registrations;
     private final ProjectRepository projects;
+    private final ProjectJson projectJson;
 
     public ActivityCatalogService(
         ActivityRepository activities,
         RegistrationRepository registrations,
-        ProjectRepository projects
+        ProjectRepository projects,
+        ProjectJson projectJson
     ) {
         this.activities = activities;
         this.registrations = registrations;
         this.projects = projects;
+        this.projectJson = projectJson;
     }
 
     @Transactional(readOnly = true)
@@ -60,14 +65,61 @@ public class ActivityCatalogService {
         );
     }
 
+    // 地图上的活动 = 已发布的报名活动 + 申报行程阶段，后者无名额与地点，仅参与计数与展示。
     @Transactional(readOnly = true)
     public List<PublicMapActivityResponse> listForPublicMap() {
-        List<Long> projectIds = publishedProjectIds();
-        if (projectIds.isEmpty()) return List.of();
-        return activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(projectIds)
-            .stream()
-            .map(PublicMapActivityResponse::from)
-            .toList();
+        List<Project> published = projects.findByReviewStatusAndListingStatusOrderByReviewedAtDesc(
+            ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE);
+        if (published.isEmpty()) return List.of();
+        List<Long> projectIds = published.stream().map(Project::getId).toList();
+        List<PublicMapActivityResponse> merged = new ArrayList<>();
+        for (Activity activity
+            : activities.findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(projectIds)) {
+            merged.add(PublicMapActivityResponse.from(activity));
+        }
+        for (Project project : published) {
+            merged.addAll(schedulePhasesOf(project));
+        }
+        return merged;
+    }
+
+    private List<PublicMapActivityResponse> schedulePhasesOf(Project project) {
+        List<Object> phases = projectJson.readObjectList(project.getScheduleJson());
+        List<PublicMapActivityResponse> result = new ArrayList<>();
+        for (int i = 0; i < phases.size(); i++) {
+            if (!(phases.get(i) instanceof Map<?, ?> phase)) continue;
+            String title = textOf(phase.get("phase"));
+            String date = textOf(phase.get("date"));
+            if (title == null && date == null) continue;
+            result.add(new PublicMapActivityResponse(
+                "s-" + project.getId() + "-" + i,
+                String.valueOf(project.getId()),
+                title,
+                date,
+                textOf(phase.get("endDate")),
+                null,
+                seqsOf(phase.get("locations"))
+            ));
+        }
+        return result;
+    }
+
+    private static String textOf(Object value) {
+        if (value == null) return null;
+        String text = String.valueOf(value).trim();
+        return text.isEmpty() ? null : text;
+    }
+
+    // 行程行内的地点下标数组，非法值过滤。
+    private static List<Integer> seqsOf(Object value) {
+        if (!(value instanceof List<?> raw)) return List.of();
+        List<Integer> seqs = new ArrayList<>();
+        for (Object item : raw) {
+            if (item instanceof Number number && number.intValue() >= 0) {
+                seqs.add(number.intValue());
+            }
+        }
+        return seqs;
     }
 
     List<ActivityResponse> toResponses(List<Activity> list) {

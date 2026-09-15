@@ -1,4 +1,4 @@
-<!-- 加载占位 —— 居中 spinner + 可选文字，供列表 loading=true 时填充空白。
+<!-- 加载占位：居中 spinner + 可选文字，供列表 loading=true 时填充空白。
      用法：<BaseLoading text="加载中…" />。文案由调用方传入。 -->
 <template>
   <div class="base-loading">

@@ -10,8 +10,7 @@ import java.util.List;
 public record AdminProjectReviewResponse(
     String id,
     String name,
-    String province,
-    String city,
+    List<ProjectLocationDto> locations,
     int category,
     String categoryName,
     String owner,
@@ -29,6 +28,7 @@ public record AdminProjectReviewResponse(
 
     public static AdminProjectReviewResponse from(
         Project p,
+        List<ProjectLocationDto> locations,
         String ownerName,
         String content,
         List<String> outcomesPlan,
@@ -37,8 +37,7 @@ public record AdminProjectReviewResponse(
         return new AdminProjectReviewResponse(
             String.valueOf(p.getId()),
             p.getName(),
-            p.getProvince(),
-            p.getCity(),
+            locations,
             p.getCategory(),
             p.getCategoryName(),
             ownerName,

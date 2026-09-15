@@ -1,4 +1,4 @@
-// 视口尺寸 —— 监听 window.resize 并 trigger("resize")。
+// 视口尺寸：监听 window.resize 并 trigger("resize")。
 import EventEmitter from "./EventEmitter.js";
 
 export default class Sizes extends EventEmitter {

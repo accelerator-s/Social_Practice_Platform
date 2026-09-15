@@ -1,4 +1,4 @@
-// 应用入口 —— Vue 2 + vue-router + vue-i18n + vue-meta。
+// 应用入口：Vue 2 + vue-router + vue-i18n + vue-meta。
 // 持久全屏 WebGL 画布 + 透明底路由视图。
 import Vue from "vue";
 import VueMeta from "vue-meta";

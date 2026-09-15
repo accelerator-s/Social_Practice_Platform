@@ -222,7 +222,7 @@ export default {
 .ovw__main {
   max-width: 56rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .ovw__title {
   font-weight: 700;

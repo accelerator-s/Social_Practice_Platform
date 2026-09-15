@@ -19,7 +19,7 @@ function onUnauthorized() {
   setCachedRole(null);
   if (redirectingToLogin) return;
   redirectingToLogin = true;
-  window.location.assign(crossAppUrl("login", { locale: preferredLocale() }));
+  window.location.assign(crossAppUrl("login", { locale: preferredLocale(), returnTo: window.location.pathname + window.location.search }));
 }
 
 // 会话认证走 HttpOnly cookie，故带 same-origin 凭证；非 2xx 时把后端 {error,message}

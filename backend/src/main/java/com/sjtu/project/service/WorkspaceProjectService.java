@@ -11,17 +11,22 @@ import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.repository.OutcomeRepository;
 import com.sjtu.project.domain.Project;
+import com.sjtu.project.domain.ProjectImageAsset;
+import com.sjtu.project.domain.ProjectLocation;
 import com.sjtu.project.domain.ProjectMembershipRequestType;
 import com.sjtu.project.domain.ProjectMembershipStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.domain.ProjectStage;
 import com.sjtu.project.dto.ContentImageResponse;
+import com.sjtu.project.dto.ProjectLocationDto;
 import com.sjtu.project.dto.ProjectMemberResponse;
 import com.sjtu.project.dto.ProjectSaveRequest;
 import com.sjtu.project.dto.WorkspaceProjectResponse;
 import com.sjtu.project.dto.WorkspaceProjectStatsResponse;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.project.repository.ProjectLocationRepository;
 import com.sjtu.project.repository.ProjectMembershipRepository;
+import com.sjtu.project.repository.ProjectImageAssetRepository;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -45,6 +50,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class WorkspaceProjectService {
 
     private final ProjectRepository projects;
+    private final ProjectLocationRepository locations;
     private final ProjectMembershipRepository memberships;
     private final ActivityRepository activities;
     private final RegistrationRepository registrations;
@@ -55,9 +61,11 @@ public class WorkspaceProjectService {
     private final ProjectMemberViewService memberViews;
     private final ProjectCoverStorageService coverStorage;
     private final ProjectContentImageStorageService contentImageStorage;
+    private final ProjectImageAssetRepository imageAssets;
 
     public WorkspaceProjectService(
         ProjectRepository projects,
+        ProjectLocationRepository locations,
         ProjectMembershipRepository memberships,
         ActivityRepository activities,
         RegistrationRepository registrations,
@@ -67,9 +75,11 @@ public class WorkspaceProjectService {
         ProjectAccessService access,
         ProjectMemberViewService memberViews,
         ProjectCoverStorageService coverStorage,
-        ProjectContentImageStorageService contentImageStorage
+        ProjectContentImageStorageService contentImageStorage,
+        ProjectImageAssetRepository imageAssets
     ) {
         this.projects = projects;
+        this.locations = locations;
         this.memberships = memberships;
         this.activities = activities;
         this.registrations = registrations;
@@ -80,6 +90,7 @@ public class WorkspaceProjectService {
         this.memberViews = memberViews;
         this.coverStorage = coverStorage;
         this.contentImageStorage = contentImageStorage;
+        this.imageAssets = imageAssets;
     }
 
     @Transactional(readOnly = true)
@@ -92,7 +103,10 @@ public class WorkspaceProjectService {
     public WorkspaceProjectStatsResponse stats(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_READ_OWN);
         List<Project> participating = access.listParticipating(currentUser.id());
-        long ongoing = participating.stream().filter(project -> project.getStage() == ProjectStage.ONGOING).count();
+        long ongoing = participating.stream()
+            .filter(project -> project.getReviewStatus() == ProjectReviewStatus.APPROVED)
+            .filter(project -> project.getStage() == ProjectStage.ONGOING)
+            .count();
         long pendingApplications = 0;
         long pendingMembershipApplications = 0;
         long pendingOutcomes = 0;
@@ -155,6 +169,7 @@ public class WorkspaceProjectService {
         project.setStage(ProjectStage.ONGOING);
         applyRequest(project, request);
         projects.saveAndFlush(project);
+        replaceLocations(project, request.locations());
         replaceCoverAfterCommit(project, cover);
         return toResponse(currentUser, project);
     }
@@ -179,12 +194,13 @@ public class WorkspaceProjectService {
         Project project = access.requireOwner(id, currentUser.id());
         requireEditable(project);
         applyRequest(project, request);
+        replaceLocations(project, request.locations());
         replaceCoverAfterCommit(project, cover);
         return toResponse(currentUser, projects.save(project));
     }
 
     // 正文插图与正文编辑同权限、同状态限制：仅项目所有者在可编辑状态下上传。
-    @Transactional(readOnly = true)
+    @Transactional
     public ContentImageResponse uploadContentImage(
         AuthenticatedUser currentUser,
         Long id,
@@ -193,7 +209,24 @@ public class WorkspaceProjectService {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_UPDATE_OWN);
         Project project = access.requireOwner(id, currentUser.id());
         requireEditable(project);
-        return new ContentImageResponse(contentImageStorage.store(project.getId(), image));
+        String url = contentImageStorage.store(project.getId(), image);
+        ProjectImageAsset asset = new ProjectImageAsset();
+        asset.setProjectId(project.getId());
+        asset.setUrl(url);
+        asset.setLabel(imageLabel(image));
+        imageAssets.save(asset);
+        return new ContentImageResponse(url);
+    }
+
+    private static String imageLabel(MultipartFile image) {
+        String name = image == null ? null : image.getOriginalFilename();
+        if (name == null || name.isBlank()) return "上传图片";
+        name = name.replace('\\', '/');
+        int slash = name.lastIndexOf('/');
+        if (slash >= 0) name = name.substring(slash + 1);
+        name = name.replaceAll("[\\p{Cntrl}]", "").trim();
+        if (name.isBlank()) return "上传图片";
+        return name.length() <= 255 ? name : name.substring(0, 255);
     }
 
     private void requireEditable(Project project) {
@@ -236,17 +269,38 @@ public class WorkspaceProjectService {
 
     // 申报材料齐全才允许送审；缺项不向前端罗列细节。
     private void requireComplete(Project project) {
+        long locationCount = locations.countByProjectId(project.getId());
+        List<Object> schedule = json.readObjectList(project.getScheduleJson());
         boolean incomplete = (project.getCategory() == 9 && isBlank(project.getCategoryName()))
             || isBlank(project.getSummary())
-            || isBlank(project.getProvince())
-            || project.getCentroidLng() == null
-            || project.getCentroidLat() == null
+            || locationCount == 0
             || isBlank(project.getContentMarkdown())
-            || json.readStringList(project.getOutcomesPlanJson()).isEmpty()
-            || json.readObjectList(project.getScheduleJson()).isEmpty();
+            || json.readStringList(project.getOutcomesPlanJson()).stream().allMatch(WorkspaceProjectService::isBlank)
+            || schedule.isEmpty()
+            || schedule.stream().anyMatch(row -> !hasValidLocations(row, locationCount));
         if (incomplete) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "PROJECT_INCOMPLETE", "申报材料不完整");
         }
+    }
+
+    // 每条行程必须绑定至少一个已申报地点，下标不得越界。
+    private static boolean hasValidLocations(Object row, long locationCount) {
+        if (!(row instanceof Map<?, ?> phase)) return false;
+        if (!(phase.get("phase") instanceof String name) || name.isBlank()) return false;
+        if (!(phase.get("date") instanceof String start) || !(phase.get("endDate") instanceof String end)) return false;
+        try {
+            if (!start.matches("\\d{4}-\\d{2}-\\d{2}") || !end.matches("\\d{4}-\\d{2}-\\d{2}")) return false;
+            if (java.time.LocalDate.parse(end).isBefore(java.time.LocalDate.parse(start))) return false;
+        } catch (java.time.format.DateTimeParseException error) {
+            return false;
+        }
+        if (!(phase.get("locations") instanceof List<?> seqs) || seqs.isEmpty()) return false;
+        for (Object seq : seqs) {
+            if (!(seq instanceof Number number)) return false;
+            int value = number.intValue();
+            if (number.doubleValue() != value || value < 0 || value >= locationCount) return false;
+        }
+        return true;
     }
 
     private static boolean isBlank(String value) {
@@ -260,11 +314,6 @@ public class WorkspaceProjectService {
     private void applyRequest(Project project, ProjectSaveRequest request) {
         project.setName(request.name());
         project.setSummary(request.summary());
-        project.setProvince(request.province());
-        project.setAdcode(request.adcode());
-        project.setCity(request.city());
-        project.setCityAdcode(request.cityAdcode());
-        applyCentroid(project, request.centroid());
         project.setCategory(request.category() == null ? 0 : request.category());
         project.setCategoryName(normalizeCategoryName(request.categoryName()));
         project.setContentMarkdown(blankToNull(request.content()));
@@ -300,14 +349,28 @@ public class WorkspaceProjectService {
         });
     }
 
-    private void applyCentroid(Project project, List<Double> centroid) {
-        if (centroid == null || centroid.size() < 2) {
-            project.setCentroidLng(null);
-            project.setCentroidLat(null);
-            return;
+    // 地点整表替换：草稿可为空，送审再校验至少一个地点。
+    private void replaceLocations(Project project, List<ProjectSaveRequest.LocationInput> inputs) {
+        locations.deleteByProjectId(project.getId());
+        if (inputs == null) return;
+        int seq = 0;
+        for (ProjectSaveRequest.LocationInput input : inputs) {
+            if (input == null || input.centroid() == null || input.centroid().size() < 2) continue;
+            Double lng = input.centroid().get(0);
+            Double lat = input.centroid().get(1);
+            if (lng == null || lat == null) continue;
+            ProjectLocation location = new ProjectLocation();
+            location.setProjectId(project.getId());
+            location.setSeq(seq++);
+            location.setProvince(blankToNull(input.province()));
+            location.setAdcode(input.adcode());
+            location.setCity(blankToNull(input.city()));
+            location.setCityAdcode(input.cityAdcode());
+            location.setAddress(blankToNull(input.address()));
+            location.setLng(lng);
+            location.setLat(lat);
+            locations.save(location);
         }
-        project.setCentroidLng(centroid.get(0));
-        project.setCentroidLat(centroid.get(1));
     }
 
     private WorkspaceProjectResponse toResponse(AuthenticatedUser currentUser, Project project) {
@@ -374,9 +437,15 @@ public class WorkspaceProjectService {
             false
         );
 
+        Map<Long, List<ProjectLocation>> locationsByProject = locations
+            .findByProjectIdInOrderByProjectIdAscSeqAsc(projectIds)
+            .stream()
+            .collect(Collectors.groupingBy(ProjectLocation::getProjectId));
+
         return projectList.stream()
             .map(project -> WorkspaceProjectResponse.from(
                 project,
+                ProjectLocationDto.list(locationsByProject.getOrDefault(project.getId(), List.of())),
                 project.getOwnerId().equals(currentUser.id()) ? "owner" : "member",
                 project.getContentMarkdown() == null ? "" : project.getContentMarkdown(),
                 json.readObjectList(project.getScheduleJson()),

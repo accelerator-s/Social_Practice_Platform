@@ -161,12 +161,19 @@ abstract class SuperadminOpsTestSupport {
         return Map.of(
             "name", "治理项目",
             "summary", "面向乡村学校的科普支教实践。",
-            "province", "云南省",
-            "centroid", List.of(102.71, 25.05),
+            "locations", List.of(Map.of(
+                "province", "云南省",
+                "centroid", List.of(102.71, 25.05)
+            )),
             "category", 0,
             "content", "支教点概况与课程安排。",
             "outcomesPlan", List.of("实践报告一份"),
-            "schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01"))
+            "schedule", List.of(Map.of(
+                "phase", "前期调研",
+                "date", "2026-08-01",
+                "endDate", "2026-08-01",
+                "locations", List.of(0)
+            ))
         );
     }
 

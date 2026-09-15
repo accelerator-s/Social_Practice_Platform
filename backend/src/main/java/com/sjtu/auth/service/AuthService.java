@@ -12,7 +12,6 @@ import com.sjtu.auth.dto.RegisterResponse;
 import com.sjtu.auth.dto.VerifyEmailRequest;
 import com.sjtu.auth.dto.VerifyEmailResponse;
 import com.sjtu.auth.repository.EmailVerificationCodeRepository;
-import com.sjtu.account.service.AccountService;
 import com.sjtu.support.config.EmailVerificationProperties;
 import com.sjtu.support.email.EmailSendException;
 import com.sjtu.support.email.EmailSender;
@@ -57,7 +56,6 @@ public class AuthService {
     private final AuthProperties properties;
     private final EmailVerificationProperties emailVerificationProperties;
     private final EmailSender emailSender;
-    private final AccountService accountService;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(
@@ -70,8 +68,7 @@ public class AuthService {
         TokenService tokenService,
         AuthProperties properties,
         EmailVerificationProperties emailVerificationProperties,
-        EmailSender emailSender,
-        AccountService accountService
+        EmailSender emailSender
     ) {
         this.users = users;
         this.verificationCodes = verificationCodes;
@@ -83,7 +80,6 @@ public class AuthService {
         this.properties = properties;
         this.emailVerificationProperties = emailVerificationProperties;
         this.emailSender = emailSender;
-        this.accountService = accountService;
     }
 
     @Transactional
@@ -149,7 +145,7 @@ public class AuthService {
         user.setEmailVerified(true);
         rateLimits.clearVerificationAttempts(ip, email);
         auditLogger.emailVerified(email, ip);
-        return VerifyEmailResponse.success(accountService.issueProfileSetup(user));
+        return VerifyEmailResponse.success();
     }
 
     @Transactional

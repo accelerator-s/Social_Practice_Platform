@@ -1,0 +1,32 @@
+[
+  {
+    "width": 1440,
+    "theme": "light",
+    "ok": true
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "ok": true
+  },
+  {
+    "width": 720,
+    "theme": "light",
+    "ok": true
+  },
+  {
+    "width": 720,
+    "theme": "dark",
+    "ok": true
+  },
+  {
+    "width": 360,
+    "theme": "light",
+    "ok": true
+  },
+  {
+    "width": 360,
+    "theme": "dark",
+    "ok": true
+  }
+]

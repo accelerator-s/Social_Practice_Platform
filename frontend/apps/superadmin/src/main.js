@@ -1,4 +1,4 @@
-// 超级管理员运维控制台入口 —— Vue 2 + vue-router + vue-meta。纸面背景，无 Three.js。
+// 超级管理员运维控制台入口：Vue 2 + vue-router + vue-meta。纸面背景，无 Three.js。
 import Vue from "vue";
 import VueMeta from "vue-meta";
 

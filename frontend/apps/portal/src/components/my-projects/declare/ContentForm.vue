@@ -21,10 +21,13 @@
         :value="value.content || ''"
         :rows="16"
         :placeholder="$t('common.markdown.hint')"
-        :upload-image="doUploadImage"
+        :upload-image="projectId ? doUploadImage : null"
+        :label="$t('portal.myProjectEdit.contentBlocks')"
+        @uploading="$emit('uploading', $event)"
         @input="onContentInput"
         @upload-error="onUploadError"
       />
+      <p v-if="!projectId" class="content-form__hint">{{ $t("portal.myProjectEdit.saveBeforeImage") }}</p>
       <p v-if="uploadError" class="content-form__upload-error">{{ uploadError }}</p>
     </BaseFormItem>
   </div>
@@ -43,7 +46,7 @@ export default {
     // value: { summary, content }，content 为 Markdown 原文。
     value: { type: Object, required: true },
     errors: { type: Object, default: () => ({}) },
-    // 创建流程先落基本信息拿到 id，进入本步时必然已有项目 id。
+    // 正文可以先写，上传插图需要已保存的项目。
     projectId: { type: [String, Number], default: null },
   },
   data() {
@@ -76,6 +79,7 @@ export default {
   flex-direction: column;
   gap: 1.1rem;
 }
+.content-form__hint { margin-top: 0.5rem; color: var(--ink-secondary); font-size: 0.875rem; line-height: 1.6; }
 .content-form__upload-error {
   margin: 0.5rem 0 0;
   font-size: 0.82rem;

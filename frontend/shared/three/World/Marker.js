@@ -1,5 +1,5 @@
-// 城市标记针 —— 按 location.centroid 经纬度放一根立体竖线 + 针顶 3D 标签（Sprite billboard）。
-// 不预映射全国城市：每个带 centroid 的 Location 都会生成一根针，新增项目=加一条 Location 即出针。
+// 城市标记针：按坐标点（point.centroid）放一根立体竖线 + 针顶 3D 标签（Sprite billboard）。
+// 一个坐标点一根针；同点多项目时由 ChinaMap 聚合后传入统一的 labelText。
 // 竖线用 Cylinder（MeshBasicMaterial，场景无灯）；标签用 canvas 纹理 Sprite（中文，立体阴影）；
 // 拾取用不可见粗命中柱（细线难点中），userData.marker=this。
 import * as THREE from "three";
@@ -18,12 +18,14 @@ const BASE_OPACITY = 0.92;
 export default class Marker {
   /**
    * @param {Object} opts
-   * @param {Object} opts.location  Location（需含 centroid [lng,lat] 与 name）
+   * @param {Object} opts.point     聚合坐标点（含 centroid [lng,lat] 与 projects）
+   * @param {string} [opts.labelText] 针顶标签文字
    * @param {Function} opts.project (lng,lat)->[x,z]
    * @param {Object} [opts.theme]   { ink, paper, accent }
    */
   constructor(opts) {
-    this.location = opts.location;
+    this.point = opts.point;
+    this.labelText = opts.labelText || this.point.mapLabel || "实践地点";
     this.project = opts.project;
     this.theme = opts.theme || {};
     this.container = new THREE.Group();
@@ -34,15 +36,15 @@ export default class Marker {
 
   _build() {
     const [x, z] = this.project(
-      this.location.centroid[0],
-      this.location.centroid[1]
+      this.point.centroid[0],
+      this.point.centroid[1]
     );
     this._base = new THREE.Vector3(x, 0, z);
     this.container.position.set(x, 0, z);
 
     const accent =
-      this.theme.accent || this.location.pencilColor || "#007b23";
-    const pulse = this.theme.pulse || "#f2c94c";
+      this.theme.accent || this.point.pencilColor || "#007b23";
+    const pulse = this.theme.pulse || "#4d9d6d";
 
     // 竖线（圆柱），底端在 y=0，向上生长。
     const cylGeo = new THREE.CylinderGeometry(
@@ -107,7 +109,7 @@ export default class Marker {
   }
 
   _buildLabel() {
-    const tex = makeLabelCanvasTexture(this.location.name, {
+    const tex = makeLabelCanvasTexture(this.labelText, {
       ink: this.theme.ink,
       paper: this.theme.paper,
     });
@@ -149,15 +151,15 @@ export default class Marker {
   setTheme(theme = {}) {
     this.theme = { ...this.theme, ...theme };
     const accent =
-      this.theme.accent || this.location.pencilColor || "#007b23";
-    const pulse = this.theme.pulse || "#f2c94c";
+      this.theme.accent || this.point.pencilColor || "#007b23";
+    const pulse = this.theme.pulse || "#4d9d6d";
     this.pinMaterial.color.set(accent);
     this.baseMaterial.color.set(pulse);
     this.shadowMaterial.color.set(pulse);
     this.pulseMaterial.color.set(pulse);
     // 重绘标签纹理。
     const oldTex = this.label.material.map;
-    this.label.material.map = makeLabelCanvasTexture(this.location.name, {
+    this.label.material.map = makeLabelCanvasTexture(this.labelText, {
       ink: this.theme.ink,
       paper: this.theme.paper,
     });
@@ -269,11 +271,6 @@ export default class Marker {
     this._pulseStartCall = gsap.delayedCall(delay + 0.8, () => this._startPulse());
   }
 
-  /** 保留旧调用名，语义切换为落下入场。 */
-  appear(delay = 0) {
-    this.dropIn(delay);
-  }
-
   _startPulse() {
     if (this._pulseTween) this._pulseTween.kill();
     if (this._pulseOpacityTween) this._pulseOpacityTween.kill();
@@ -303,7 +300,7 @@ export default class Marker {
     );
   }
 
-  /** 针顶世界坐标（供 focusLocation 取景）。 */
+  /** 针顶世界坐标（供取景与 hover 投影用）。 */
   get worldPosition() {
     return this.container.localToWorld(
       new THREE.Vector3(0, PIN_HEIGHT, 0)

@@ -1,4 +1,4 @@
-// 渲染时钟 —— tick + requestAnimationFrame。
+// 渲染时钟：tick + requestAnimationFrame。
 // 每帧 trigger("tick")，World/材质监听以推进 uTime 与动画。
 import EventEmitter from "./EventEmitter.js";
 

@@ -1,4 +1,4 @@
-<!-- 返回链接 —— 箭头图标 + 文本，统一替代各详情页手写的 .back。
+<!-- 返回链接：箭头图标 + 文本，统一替代各详情页手写的 .back。
      用法：<BaseBackLink :to="$loc({ name: $routes.xxx })">{{ $t('...') }}</BaseBackLink>
      不传 to 时渲染按钮并透传 click（跨应用跳转等场景）。 -->
 <template>
@@ -28,10 +28,11 @@ export default {
 .base-back-link {
   /* 独占一行但点击区不拉满，避免与后续 inline 元素（如 HeadingSeparator）同行。 */
   display: flex;
-  width: max-content;
+  width: fit-content;
+  max-width: 100%;
   align-items: center;
   gap: 0.35rem;
-  margin-top: 0.75rem;
+  margin: 0 0 var(--page-heading-gap);
   padding: 0;
   border: 0;
   background: none;

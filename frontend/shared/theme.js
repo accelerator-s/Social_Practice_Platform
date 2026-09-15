@@ -1,4 +1,4 @@
-// 主题管理 —— 亮/暗色切换。
+// 主题管理：亮/暗色切换。
 // 首次按 localStorage.theme（用户手动覆盖）→ 否则跟随系统 prefers-color-scheme。
 // 仅当用户未手动覆盖时，跟随系统 change 自动切换。
 // 用普通模块 + 极简发布订阅（Vue 2 无 Composition API 时直接用）。
@@ -98,6 +98,6 @@ export function readMapColors() {
     activityHigh: v("--map-activity-high", "#075b34"),
     activityAlpha: n("--map-activity-alpha", 0.92),
     inactiveAlpha: n("--map-inactive-alpha", 0.18),
-    pulse: v("--map-pulse", "#f2c94c"),
+    pulse: v("--map-pulse", "#4d9d6d"),
   };
 }

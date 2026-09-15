@@ -62,15 +62,6 @@ public class User {
     @Column(length = 500)
     private String bio;
 
-    @Column(name = "profile_setup_token_hash", length = 100)
-    private String profileSetupTokenHash;
-
-    @Column(name = "profile_setup_expires_at")
-    private Instant profileSetupExpiresAt;
-
-    @Column(name = "profile_setup_completed_at")
-    private Instant profileSetupCompletedAt;
-
     @Column(name = "status_reason", length = 200)
     private String statusReason;
 
@@ -202,12 +193,6 @@ public class User {
         this.avatarUrl = avatarUrl;
     }
 
-    public String getProfileSetupTokenHash() { return profileSetupTokenHash; }
-    public void setProfileSetupTokenHash(String value) { this.profileSetupTokenHash = value; }
-    public Instant getProfileSetupExpiresAt() { return profileSetupExpiresAt; }
-    public void setProfileSetupExpiresAt(Instant value) { this.profileSetupExpiresAt = value; }
-    public Instant getProfileSetupCompletedAt() { return profileSetupCompletedAt; }
-    public void setProfileSetupCompletedAt(Instant value) { this.profileSetupCompletedAt = value; }
     public String getStatusReason() { return statusReason; }
     public void setStatusReason(String value) { this.statusReason = value; }
     public Instant getStatusChangedAt() { return statusChangedAt; }

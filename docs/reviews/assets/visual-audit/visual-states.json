@@ -1,0 +1,1614 @@
+[
+  {
+    "label": "profile",
+    "path": "/zh/account/edit",
+    "theme": "light",
+    "shot": "/tmp/social-practice-visual-states/profile-light.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "profile-name",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-student-id",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-phone",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-college",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-grade",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-bio",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 198,
+        "height": 97.1875
+      },
+      {
+        "id": "profile-avatar",
+        "type": "file",
+        "font": "Arial",
+        "size": "13.3333px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 198,
+        "height": 21
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      },
+      {
+        "text": "邮箱",
+        "cls": "",
+        "size": "11.52px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 5705064,
+        "duration": 121.59999999776483
+      },
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 17971284,
+        "duration": 147.69999999925494
+      }
+    ]
+  },
+  {
+    "label": "edit",
+    "path": "/zh/workspace/projects/2/edit?step=schedule",
+    "theme": "light",
+    "shot": "/tmp/social-practice-visual-states/edit-light.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 40.1875
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      },
+      {
+        "text": "一",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "二",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "三",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "四",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "五",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "六",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "日",
+        "cls": "",
+        "size": "11.52px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      },
+      {
+        "text": "返回项目",
+        "cls": "base-back-link edit__back",
+        "width": 83.59375,
+        "height": 18
+      },
+      {
+        "text": "上个月",
+        "cls": "drp__nav",
+        "width": 28.796875,
+        "height": 28.796875
+      },
+      {
+        "text": "下个月",
+        "cls": "drp__nav",
+        "width": 28.796875,
+        "height": 28.796875
+      },
+      {
+        "text": "上海市 · 闵行区",
+        "cls": "seq-picker__chip is-active",
+        "width": 121.375,
+        "height": 28.21875
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 0,
+        "duration": 1.800000000745058
+      },
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 0,
+        "duration": 2
+      }
+    ]
+  },
+  {
+    "label": "activities",
+    "path": "/zh/workspace/projects/1",
+    "theme": "light",
+    "shot": "/tmp/social-practice-visual-states/activities-light.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "act-title",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 40.1875
+      },
+      {
+        "id": "act-date",
+        "type": "date",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 42.1875
+      },
+      {
+        "id": "act-end",
+        "type": "date",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 42.1875
+      },
+      {
+        "id": "act-place",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 40.1875
+      },
+      {
+        "id": "act-capacity",
+        "type": "number",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 40.1875
+      },
+      {
+        "id": "act-desc",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 78.1875
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      },
+      {
+        "text": "返回我的项目",
+        "cls": "base-back-link manage__back router-link-active",
+        "width": 113.59375,
+        "height": 18
+      },
+      {
+        "text": "上海市 · 闵行区",
+        "cls": "seq-picker__chip",
+        "width": 121.375,
+        "height": 28.21875
+      },
+      {
+        "text": "报名记录 1 · 待审核 1 +",
+        "cls": "acts__registrations-toggle",
+        "width": 290.8125,
+        "height": 16
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 0,
+        "duration": 3
+      },
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 0,
+        "duration": 2.300000000745058
+      }
+    ]
+  },
+  {
+    "label": "members",
+    "path": "/zh/workspace/projects/1",
+    "theme": "light",
+    "shot": "/tmp/social-practice-visual-states/members-light.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "member-limit",
+        "type": "number",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 224.15625,
+        "height": 37.625
+      },
+      {
+        "id": "",
+        "type": "email",
+        "font": "Arial",
+        "size": "13.3333px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 324.8125,
+        "height": 34.59375
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      },
+      {
+        "text": "返回我的项目",
+        "cls": "base-back-link manage__back router-link-active",
+        "width": 113.59375,
+        "height": 18
+      },
+      {
+        "text": "切换成员招募状态",
+        "cls": "base-switch",
+        "width": 44,
+        "height": 24
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 0,
+        "duration": 3
+      },
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 0,
+        "duration": 2.5
+      }
+    ]
+  },
+  {
+    "label": "outcomes",
+    "path": "/zh/workspace/projects/1",
+    "theme": "light",
+    "shot": "/tmp/social-practice-visual-states/outcomes-light.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "out-title",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 40.1875
+      },
+      {
+        "id": "out-resource",
+        "type": "file",
+        "font": "Arial",
+        "size": "13.3333px",
+        "color": "rgb(84, 84, 84)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "out-cover",
+        "type": "file",
+        "font": "Arial",
+        "size": "13.3333px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "out-desc",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 290.8125,
+        "height": 97.1875
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      },
+      {
+        "text": "返回我的项目",
+        "cls": "base-back-link manage__back router-link-active",
+        "width": 113.59375,
+        "height": 18
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 0,
+        "duration": 2.399999998509884
+      },
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 0,
+        "duration": 1.3999999985098839
+      }
+    ]
+  },
+  {
+    "label": "map-config",
+    "path": "/admin/zh/map-config",
+    "theme": "light",
+    "shot": "/tmp/social-practice-visual-states/map-config-light.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "unloaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 287.625,
+        "height": 40.1875
+      },
+      {
+        "id": "",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 287.625,
+        "height": 59.1875
+      },
+      {
+        "id": "",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 287.625,
+        "height": 97.1875
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      },
+      {
+        "text": "未设置",
+        "cls": "lip__none",
+        "size": "11.52px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "console__brand base-topbar__brand",
+        "width": 168,
+        "height": 22
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 5705064,
+        "duration": 58.19999999925494
+      }
+    ]
+  },
+  {
+    "label": "users",
+    "path": "/superadmin/zh/users",
+    "theme": "light",
+    "shot": "/tmp/social-practice-visual-states/users-light.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "unloaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "",
+        "type": "search",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 328,
+        "height": 38.59375
+      },
+      {
+        "id": "",
+        "type": "select-one",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 159.203125,
+        "height": 40.59375
+      },
+      {
+        "id": "",
+        "type": "select-one",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgb(255, 255, 255)",
+        "width": 159.203125,
+        "height": 40.59375
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "console__brand base-topbar__brand",
+        "width": 168,
+        "height": 22
+      },
+      {
+        "text": "查询",
+        "cls": "base-btn base-btn--solid base-btn--sm",
+        "width": 159.203125,
+        "height": 29.875
+      },
+      {
+        "text": "平台管理员",
+        "cls": "usr__link",
+        "width": 70,
+        "height": 17
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 5705064,
+        "duration": 47.19999999925494
+      }
+    ]
+  },
+  {
+    "label": "register",
+    "path": "/unauth/zh/register",
+    "theme": "light",
+    "shot": "/tmp/social-practice-visual-states/register-light.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "unloaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "reg-email",
+        "type": "email",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "14.4px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 223.25,
+        "height": 17
+      },
+      {
+        "id": "reg-password",
+        "type": "password",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "14.4px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 193.34375,
+        "height": 17
+      },
+      {
+        "id": "reg-confirm",
+        "type": "password",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "14.4px",
+        "color": "rgb(31, 35, 41)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 193.34375,
+        "height": 17
+      }
+    ],
+    "smallText": [],
+    "smallButtons": [
+      {
+        "text": "显示密码",
+        "cls": "auth-input__eye",
+        "width": 19.515625,
+        "height": 19.515625
+      },
+      {
+        "text": "显示密码",
+        "cls": "auth-input__eye",
+        "width": 19.515625,
+        "height": 19.515625
+      },
+      {
+        "text": "去登录",
+        "cls": "text-link",
+        "width": 42,
+        "height": 17
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 5705064,
+        "duration": 24.399999998509884
+      }
+    ]
+  },
+  {
+    "label": "profile",
+    "path": "/zh/account/edit",
+    "theme": "dark",
+    "shot": "/tmp/social-practice-visual-states/profile-dark.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "profile-name",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-student-id",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-phone",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-college",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-grade",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 198,
+        "height": 40.1875
+      },
+      {
+        "id": "profile-bio",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 198,
+        "height": 97.1875
+      },
+      {
+        "id": "profile-avatar",
+        "type": "file",
+        "font": "Arial",
+        "size": "13.3333px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 198,
+        "height": 21
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      },
+      {
+        "text": "邮箱",
+        "cls": "",
+        "size": "11.52px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 5705064,
+        "duration": 80.40000000223517
+      },
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 17971284,
+        "duration": 141.80000000074506
+      }
+    ]
+  },
+  {
+    "label": "edit",
+    "path": "/zh/workspace/projects/2/edit?step=schedule",
+    "theme": "dark",
+    "shot": "/tmp/social-practice-visual-states/edit-dark.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 40.1875
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      },
+      {
+        "text": "一",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "二",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "三",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "四",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "五",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "六",
+        "cls": "",
+        "size": "11.52px"
+      },
+      {
+        "text": "日",
+        "cls": "",
+        "size": "11.52px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      },
+      {
+        "text": "返回项目",
+        "cls": "base-back-link edit__back",
+        "width": 83.59375,
+        "height": 18
+      },
+      {
+        "text": "上个月",
+        "cls": "drp__nav",
+        "width": 28.796875,
+        "height": 28.796875
+      },
+      {
+        "text": "下个月",
+        "cls": "drp__nav",
+        "width": 28.796875,
+        "height": 28.796875
+      },
+      {
+        "text": "上海市 · 闵行区",
+        "cls": "seq-picker__chip is-active",
+        "width": 121.375,
+        "height": 28.21875
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 0,
+        "duration": 1.8999999985098839
+      },
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 0,
+        "duration": 2.699999999254942
+      }
+    ]
+  },
+  {
+    "label": "activities",
+    "path": "/zh/workspace/projects/1",
+    "theme": "dark",
+    "shot": "/tmp/social-practice-visual-states/activities-dark.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "act-title",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 40.1875
+      },
+      {
+        "id": "act-date",
+        "type": "date",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 42.1875
+      },
+      {
+        "id": "act-end",
+        "type": "date",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 42.1875
+      },
+      {
+        "id": "act-place",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 40.1875
+      },
+      {
+        "id": "act-capacity",
+        "type": "number",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 40.1875
+      },
+      {
+        "id": "act-desc",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 78.1875
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      },
+      {
+        "text": "返回我的项目",
+        "cls": "base-back-link manage__back router-link-active",
+        "width": 113.59375,
+        "height": 18
+      },
+      {
+        "text": "上海市 · 闵行区",
+        "cls": "seq-picker__chip",
+        "width": 121.375,
+        "height": 28.21875
+      },
+      {
+        "text": "报名记录 1 · 待审核 1 +",
+        "cls": "acts__registrations-toggle",
+        "width": 290.8125,
+        "height": 16
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 0,
+        "duration": 3.900000002235174
+      },
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 0,
+        "duration": 3.2000000029802322
+      }
+    ]
+  },
+  {
+    "label": "members",
+    "path": "/zh/workspace/projects/1",
+    "theme": "dark",
+    "shot": "/tmp/social-practice-visual-states/members-dark.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "member-limit",
+        "type": "number",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 224.15625,
+        "height": 37.625
+      },
+      {
+        "id": "",
+        "type": "email",
+        "font": "Arial",
+        "size": "13.3333px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 324.8125,
+        "height": 34.59375
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      },
+      {
+        "text": "返回我的项目",
+        "cls": "base-back-link manage__back router-link-active",
+        "width": 113.59375,
+        "height": 18
+      },
+      {
+        "text": "切换成员招募状态",
+        "cls": "base-switch",
+        "width": 44,
+        "height": 24
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 0,
+        "duration": 6.399999998509884
+      },
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 0,
+        "duration": 7.699999999254942
+      }
+    ]
+  },
+  {
+    "label": "outcomes",
+    "path": "/zh/workspace/projects/1",
+    "theme": "dark",
+    "shot": "/tmp/social-practice-visual-states/outcomes-dark.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "loaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "out-title",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 40.1875
+      },
+      {
+        "id": "out-resource",
+        "type": "file",
+        "font": "Arial",
+        "size": "13.3333px",
+        "color": "rgb(84, 84, 84)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "out-cover",
+        "type": "file",
+        "font": "Arial",
+        "size": "13.3333px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "out-desc",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 290.8125,
+        "height": 97.1875
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "brand base-topbar__brand router-link-active",
+        "width": 128.59375,
+        "height": 17
+      },
+      {
+        "text": "返回我的项目",
+        "cls": "base-back-link manage__back router-link-active",
+        "width": 113.59375,
+        "height": 18
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 0,
+        "duration": 3.5
+      },
+      {
+        "name": "DunHuangFeiTian-XingKaiTi-2.ttf",
+        "bytes": 0,
+        "duration": 2.5
+      }
+    ]
+  },
+  {
+    "label": "map-config",
+    "path": "/admin/zh/map-config",
+    "theme": "dark",
+    "shot": "/tmp/social-practice-visual-states/map-config-dark.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "unloaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "",
+        "type": "text",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 287.625,
+        "height": 40.1875
+      },
+      {
+        "id": "",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 287.625,
+        "height": 59.1875
+      },
+      {
+        "id": "",
+        "type": "textarea",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 287.625,
+        "height": 97.1875
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      },
+      {
+        "text": "未设置",
+        "cls": "lip__none",
+        "size": "11.52px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "console__brand base-topbar__brand",
+        "width": 168,
+        "height": 22
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 5705064,
+        "duration": 58.5
+      }
+    ]
+  },
+  {
+    "label": "users",
+    "path": "/superadmin/zh/users",
+    "theme": "dark",
+    "shot": "/tmp/social-practice-visual-states/users-dark.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "unloaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "",
+        "type": "search",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 328,
+        "height": 38.59375
+      },
+      {
+        "id": "",
+        "type": "select-one",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 159.203125,
+        "height": 40.59375
+      },
+      {
+        "id": "",
+        "type": "select-one",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "16px",
+        "color": "rgb(230, 233, 236)",
+        "background": "rgb(29, 33, 37)",
+        "width": 159.203125,
+        "height": 40.59375
+      }
+    ],
+    "smallText": [
+      {
+        "text": "2",
+        "cls": "topbar-notification__badge",
+        "size": "10.4px"
+      }
+    ],
+    "smallButtons": [
+      {
+        "text": "交我实践·知行山海",
+        "cls": "console__brand base-topbar__brand",
+        "width": 168,
+        "height": 22
+      },
+      {
+        "text": "查询",
+        "cls": "base-btn base-btn--solid base-btn--sm",
+        "width": 159.203125,
+        "height": 29.875
+      },
+      {
+        "text": "平台管理员",
+        "cls": "usr__link",
+        "width": 70,
+        "height": 17
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 5705064,
+        "duration": 53.099999997764826
+      }
+    ]
+  },
+  {
+    "label": "register",
+    "path": "/unauth/zh/register",
+    "theme": "dark",
+    "shot": "/tmp/social-practice-visual-states/register-dark.png",
+    "colorScheme": "normal",
+    "fonts": [
+      {
+        "family": "Noto Sans SC",
+        "status": "loaded"
+      },
+      {
+        "family": "AaLaoFuZi",
+        "status": "unloaded"
+      },
+      {
+        "family": "DunHuangFeiTianXingKai",
+        "status": "unloaded"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "reg-email",
+        "type": "email",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "14.4px",
+        "color": "rgb(237, 242, 239)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 223.25,
+        "height": 17
+      },
+      {
+        "id": "reg-password",
+        "type": "password",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "14.4px",
+        "color": "rgb(237, 242, 239)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 193.34375,
+        "height": 17
+      },
+      {
+        "id": "reg-confirm",
+        "type": "password",
+        "font": "\"Noto Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+        "size": "14.4px",
+        "color": "rgb(237, 242, 239)",
+        "background": "rgba(0, 0, 0, 0)",
+        "width": 193.34375,
+        "height": 17
+      }
+    ],
+    "smallText": [],
+    "smallButtons": [
+      {
+        "text": "显示密码",
+        "cls": "auth-input__eye",
+        "width": 19.515625,
+        "height": 19.515625
+      },
+      {
+        "text": "显示密码",
+        "cls": "auth-input__eye",
+        "width": 19.515625,
+        "height": 19.515625
+      },
+      {
+        "text": "去登录",
+        "cls": "text-link",
+        "width": 42,
+        "height": 17
+      }
+    ],
+    "outside": [],
+    "resources": [
+      {
+        "name": "NotoSansSC-VF.woff2",
+        "bytes": 5705064,
+        "duration": 24.700000002980232
+      }
+    ]
+  }
+]

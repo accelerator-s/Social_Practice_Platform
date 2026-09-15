@@ -122,8 +122,8 @@ export default {
       this.location = null;
       this.thumbFailed = false;
       this.result = await fetchResult(this.$route.params.resultId);
-      if (this.result && this.result.locationId) {
-        this.location = await fetchLocation(this.result.locationId);
+      if (this.result && this.result.projectId) {
+        this.location = await fetchLocation(this.result.projectId);
       }
       this.loading = false;
     },
@@ -148,11 +148,9 @@ export default {
   z-index: 1;
   max-width: 48rem;
   margin: 0 auto;
-  padding: 6rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
-.result-page__back {
-  margin-bottom: 2rem;
-}
+
 .result-page__title {
   font-weight: 700;
   font-size: clamp(1.8rem, 4vw, 2.6rem);

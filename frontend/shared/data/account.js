@@ -16,6 +16,12 @@ export function setRole(role) {
   setCachedRole(role);
 }
 
+export function needsProfileCompletion(user) {
+  if (!user || user.role !== "student") return false;
+  return [user.name, user.studentId, user.phone, user.college, user.grade]
+    .some((value) => value === null || value === undefined || String(value).trim() === "");
+}
+
 export async function fetchCurrentUser() {
   try {
     const user = await http(apiPath("/account/me"));
@@ -63,19 +69,12 @@ export async function logout() {
   }
 }
 
-export async function fetchProfileSetup(code) {
-  return http(apiPath("/account/setup"), {
-    headers: { "X-Profile-Setup-Code": code },
-  });
-}
-
-export async function completeProfileSetup(code, profile, avatar) {
+export async function completeProfileSetup(profile, avatar) {
   const form = new FormData();
   form.append("profile", new Blob([JSON.stringify(profile)], { type: "application/json" }));
   if (avatar) form.append("avatar", avatar);
   return http(apiPath("/account/setup"), {
     method: "POST",
-    headers: { "X-Profile-Setup-Code": code },
     body: form,
   });
 }

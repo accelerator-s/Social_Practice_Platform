@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sjtu.auth.repository.AuthSessionRepository;
-import com.sjtu.account.dto.AccountSetupRequest;
-import com.sjtu.account.service.AccountService;
 import com.sjtu.support.security.SecurityRateLimitRepository;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
@@ -31,7 +29,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
-import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -67,9 +64,6 @@ class AccountProfileIntegrationTest {
 
     @Autowired
     PasswordEncoder passwordEncoder;
-
-    @Autowired
-    AccountService accountService;
 
     @Autowired
     SecurityRateLimitRepository rateLimits;
@@ -174,7 +168,7 @@ class AccountProfileIntegrationTest {
         assertThat(disguised.statusCode()).isEqualTo(400);
         assertThat(json(disguised).get("error").asText()).isEqualTo("INVALID_AVATAR");
 
-        // 带 PNG 魔数但内容非法的 polyglot：完整解码兜底拦下。
+        // 文件包含 PNG 魔数但内容非法，完整解码时应拒绝。
         byte[] polyglot = new byte[256];
         polyglot[0] = (byte) 0x89;
         polyglot[1] = 'P';
@@ -239,22 +233,67 @@ class AccountProfileIntegrationTest {
     }
 
     @Test
-    void blankSetupStudentIdPreservesExistingValue() {
-        User user = createUser("student@sjtu.edu.cn");
-        user.setStudentId("523030910001");
-        String setupCode = accountService.issueProfileSetup(user);
-        users.saveAndFlush(user);
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setRemoteAddr("127.0.0.50");
-
-        accountService.completeSetup(
-            setupCode,
-            new AccountSetupRequest("同学", "  ", "13800000000", "软件学院", "大三", "简介"),
-            null,
-            request
+    void profileSetupRequiresLoginAndAllBasicFieldsButNotBio() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        Map<String, String> profile = Map.of(
+            "name", "张三",
+            "studentId", "523030910001",
+            "phone", "13800000000",
+            "college", "软件学院",
+            "grade", "大三",
+            "bio", ""
         );
 
-        assertThat(users.findById(user.getId()).orElseThrow().getStudentId()).isEqualTo("523030910001");
+        assertThat(completeSetup(null, profile).statusCode()).isEqualTo(401);
+
+        String cookie = loginCookie("student@sjtu.edu.cn");
+        HttpResponse<String> completed = completeSetup(cookie, profile);
+        assertThat(completed.statusCode()).isEqualTo(200);
+        JsonNode body = json(completed);
+        assertThat(body.get("name").asText()).isEqualTo("张三");
+        assertThat(body.get("studentId").asText()).isEqualTo("523030910001");
+        assertThat(body.get("phone").asText()).isEqualTo("13800000000");
+        assertThat(body.get("college").asText()).isEqualTo("软件学院");
+        assertThat(body.get("grade").asText()).isEqualTo("大三");
+        assertThat(body.get("bio").isNull()).isTrue();
+
+        Map<String, String> updated = Map.of(
+            "name", "李四",
+            "studentId", "523030910001",
+            "phone", "13900000000",
+            "college", "软件学院",
+            "grade", "大四",
+            "bio", ""
+        );
+        assertThat(completeSetup(cookie, updated).statusCode()).isEqualTo(200);
+        assertThat(json(get("/api/account/me", cookie)).get("name").asText()).isEqualTo("李四");
+    }
+
+    @Test
+    void profileSetupRejectsEachMissingBasicField() throws Exception {
+        createUser("student@sjtu.edu.cn");
+        String cookie = loginCookie("student@sjtu.edu.cn");
+        Map<String, String> valid = Map.of(
+            "name", "张三",
+            "studentId", "523030910001",
+            "phone", "13800000000",
+            "college", "软件学院",
+            "grade", "大三"
+        );
+
+        for (Map.Entry<String, String> required : Map.of(
+            "name", "NAME_REQUIRED",
+            "studentId", "STUDENT_ID_REQUIRED",
+            "phone", "PHONE_REQUIRED",
+            "college", "COLLEGE_REQUIRED",
+            "grade", "GRADE_REQUIRED"
+        ).entrySet()) {
+            java.util.HashMap<String, String> profile = new java.util.HashMap<>(valid);
+            profile.put(required.getKey(), " ");
+            HttpResponse<String> response = completeSetup(cookie, profile);
+            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(json(response).get("error").asText()).isEqualTo(required.getValue());
+        }
     }
 
     @Test
@@ -313,6 +352,24 @@ class AccountProfileIntegrationTest {
         body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
 
         HttpRequest.Builder builder = request("/api/account/avatar")
+            .header(HttpHeaders.CONTENT_TYPE, "multipart/form-data; boundary=" + boundary)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> completeSetup(String cookie, Object profile) throws Exception {
+        String boundary = "----profile" + System.nanoTime();
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        body.write((
+            "--" + boundary + "\r\n"
+            + "Content-Disposition: form-data; name=\"profile\"\r\n"
+            + "Content-Type: application/json\r\n\r\n"
+            + objectMapper.writeValueAsString(profile)
+            + "\r\n--" + boundary + "--\r\n"
+        ).getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest.Builder builder = request("/api/account/setup")
             .header(HttpHeaders.CONTENT_TYPE, "multipart/form-data; boundary=" + boundary)
             .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
         if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);

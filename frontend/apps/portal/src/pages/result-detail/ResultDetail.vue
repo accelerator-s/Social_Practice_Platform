@@ -59,11 +59,9 @@ export default {
 <style scoped>
 .page {
   min-height: 100%;
-  padding: 6rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
-.back {
-  margin-bottom: 2rem;
-}
+
 .head {
   max-width: 60rem;
   margin: 0 auto 2.4rem;

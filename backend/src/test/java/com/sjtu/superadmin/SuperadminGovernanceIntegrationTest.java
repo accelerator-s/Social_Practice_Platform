@@ -8,18 +8,27 @@ import com.sjtu.superadmin.domain.FlagSubjectType;
 import com.sjtu.superadmin.domain.GovernanceFlag;
 import com.sjtu.user.domain.Role;
 import com.sjtu.user.domain.User;
+import com.sjtu.user.domain.UserStatus;
+import com.sjtu.superadmin.service.GovernanceScanService;
+import com.sjtu.support.security.SecurityRateLimit;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 // 用户治理：标记列表形状、处置流转与审核台 flagged 统计联动。
 class SuperadminGovernanceIntegrationTest extends SuperadminOpsTestSupport {
+
+    @Autowired
+    GovernanceScanService governanceScanner;
 
     @Test
     void listSplitsFlagsBySubjectType() throws Exception {
         createUser("root@sjtu.edu.cn", "超管", Role.SUPERADMIN);
         String root = loginCookie("root@sjtu.edu.cn");
-        GovernanceFlag userFlag = insertFlag(FlagSubjectType.USER, 101L, "异常账号", null, "user.login-locked");
+        User target = createUser("target@sjtu.edu.cn", "异常账号", Role.STUDENT);
+        GovernanceFlag userFlag = insertFlag(FlagSubjectType.USER, target.getId(), "异常账号", null, "user.login-locked");
         GovernanceFlag contentFlag = insertFlag(FlagSubjectType.CONTENT, 202L, "可疑成果", "某项目", "content.external-link");
 
         JsonNode body = json(get("/api/superadmin/governance", root));
@@ -27,6 +36,9 @@ class SuperadminGovernanceIntegrationTest extends SuperadminOpsTestSupport {
         JsonNode flaggedUser = body.get("flaggedUsers").get(0);
         assertThat(flaggedUser.get("id").asText()).isEqualTo(String.valueOf(userFlag.getId()));
         assertThat(flaggedUser.get("name").asText()).isEqualTo("异常账号");
+        assertThat(flaggedUser.get("userId").asLong()).isEqualTo(target.getId());
+        assertThat(flaggedUser.get("email").asText()).isEqualTo("target@sjtu.edu.cn");
+        assertThat(flaggedUser.get("accountStatus").asText()).isEqualTo("active");
         assertThat(flaggedUser.get("reason").asText()).isEqualTo("测试原因");
         assertThat(flaggedUser.get("status").asText()).isEqualTo("active");
 
@@ -83,6 +95,51 @@ class SuperadminGovernanceIntegrationTest extends SuperadminOpsTestSupport {
         assertThat(json(disposed).get("type").asText()).isEqualTo("content");
         assertThat(auditLogs.findAll())
             .anyMatch(log -> "governance.dispose-content".equals(log.getAction()));
+    }
+
+    @Test
+    void allowlistSuppressesRuleUntilExplicitlyRemoved() throws Exception {
+        createUser("root@sjtu.edu.cn", "超管", Role.SUPERADMIN);
+        User target = createUser("allowlisted@sjtu.edu.cn", "白名单用户", Role.STUDENT);
+        String cookie = loginCookie("root@sjtu.edu.cn");
+        GovernanceFlag flag = insertFlag(
+            FlagSubjectType.USER, target.getId(), target.getName(), null, "user.login-locked");
+
+        HttpResponse<String> allowed = put(
+            "/api/superadmin/governance/flags/" + flag.getId() + "/allowlist", cookie, null);
+        assertThat(allowed.statusCode()).isEqualTo(200);
+        assertThat(json(allowed).get("status").asText()).isEqualTo("allowlisted");
+
+        SecurityRateLimit lock = new SecurityRateLimit();
+        lock.setRateKey("login:email:" + target.getEmail());
+        lock.setRequestCount(5);
+        lock.setWindowStartedAt(Instant.now());
+        lock.setLockedUntil(Instant.now().plus(10, ChronoUnit.MINUTES));
+        rateLimits.save(lock);
+        governanceScanner.scanOnce();
+        assertThat(governanceFlags.findById(flag.getId()).orElseThrow().getStatus())
+            .isEqualTo(FlagStatus.ALLOWLISTED);
+
+        HttpResponse<String> removed = put(
+            "/api/superadmin/governance/flags/" + flag.getId() + "/remove-allowlist", cookie, null);
+        assertThat(removed.statusCode()).isEqualTo(200);
+        assertThat(json(removed).get("status").asText()).isEqualTo("handled");
+    }
+
+    @Test
+    void disableActionDisablesActualUser() throws Exception {
+        createUser("root@sjtu.edu.cn", "超管", Role.SUPERADMIN);
+        User target = createUser("disable@sjtu.edu.cn", "异常用户", Role.STUDENT);
+        String cookie = loginCookie("root@sjtu.edu.cn");
+        GovernanceFlag flag = insertFlag(
+            FlagSubjectType.USER, target.getId(), target.getName(), null, "user.login-locked");
+
+        HttpResponse<String> disabled = put(
+            "/api/superadmin/governance/flags/" + flag.getId() + "/disable-user", cookie, null);
+        assertThat(disabled.statusCode()).isEqualTo(200);
+        assertThat(users.findById(target.getId()).orElseThrow().getStatus()).isEqualTo(UserStatus.DISABLED);
+        assertThat(governanceFlags.findById(flag.getId()).orElseThrow().getStatus()).isEqualTo(FlagStatus.HANDLED);
+        assertThat(auditLogs.findAll()).anyMatch(log -> "user.disable".equals(log.getAction()));
     }
 
     @Test

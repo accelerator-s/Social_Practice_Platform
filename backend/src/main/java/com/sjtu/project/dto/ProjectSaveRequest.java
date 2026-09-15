@@ -1,5 +1,6 @@
 package com.sjtu.project.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -13,16 +14,10 @@ public record ProjectSaveRequest(
     @Size(max = 500, message = "项目简介过长")
     String summary,
 
-    @Size(max = 60, message = "省份名称过长")
-    String province,
+    @Valid
+    @Size(max = 10, message = "地点数量过多")
+    List<LocationInput> locations,
 
-    Integer adcode,
-
-    @Size(max = 60, message = "城市名称过长")
-    String city,
-
-    Integer cityAdcode,
-    List<Double> centroid,
     Integer category,
 
     @Size(max = 60, message = "自定义分类名称过长")
@@ -37,4 +32,21 @@ public record ProjectSaveRequest(
     List<Object> schedule,
     List<String> outcomesPlan
 ) {
+    public record LocationInput(
+        @Size(max = 60, message = "省份名称过长")
+        String province,
+
+        Integer adcode,
+
+        @Size(max = 60, message = "城市名称过长")
+        String city,
+
+        Integer cityAdcode,
+
+        @Size(max = 200, message = "地点地址过长")
+        String address,
+
+        List<Double> centroid
+    ) {
+    }
 }

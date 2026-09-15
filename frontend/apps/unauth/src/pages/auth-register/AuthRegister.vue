@@ -222,9 +222,9 @@ export default {
       }
       this.submitting = true;
       try {
-        const result = await verifyEmail({ email: this.form.email, code: this.code });
-        const target = crossAppUrl("profileSetup", { locale: this.$route.params.locale });
-        window.location.replace(`${target}#setup=${encodeURIComponent(result.setupCode)}`);
+        await verifyEmail({ email: this.form.email, code: this.code });
+        const target = crossAppUrl("login", { locale: this.$route.params.locale });
+        window.location.replace(target);
       } catch (e) {
         this.codeError = e.message || this.$t("auth.register.codeError");
       } finally {

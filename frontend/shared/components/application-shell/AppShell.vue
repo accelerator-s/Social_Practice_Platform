@@ -24,23 +24,29 @@
       </aside>
     </transition>
     <MapHoverPreview
-      :preview="hoverPreview"
+      :preview="hoverCard"
       :preview-style="hoverPreviewStyle"
       @image-error="onHoverPreviewImageError"
     />
-    <MapHoverDossier :dossier="hoverDossier" />
+    <MapDockPanel
+      :dock="dockData"
+      @close="closeDockPanel"
+      @select-project="selectDockProject"
+      @open-project="openDockProject"
+      @open-apply="openDockApply"
+    />
   </div>
 </template>
 
 <script>
-// 应用壳：挂载 Experience、注入点击省份→路由、按 route.meta.gl 控制场景显隐/淡化。
+// 应用壳：挂载 Experience、注入点击针→停靠面板、按 route.meta.gl 控制场景显隐/淡化。
 import AppMenu from "../navigation/AppMenu.vue";
 import {
   activityPlaceholderImage,
   isActivityPlaceholder as isActivityPlaceholderImage,
 } from "../../data/media.js";
 import { getTheme, onThemeChange, readMapColors } from "../../theme.js";
-import MapHoverDossier from "../map-overlays/MapHoverDossier.vue";
+import MapDockPanel from "../map-overlays/MapDockPanel.vue";
 import MapHoverPreview from "../map-overlays/MapHoverPreview.vue";
 import mapHoverDataMixin from "../map-overlays/mapHoverDataMixin.js";
 import mapPreviewLayoutMixin from "../map-overlays/mapPreviewLayoutMixin.js";
@@ -50,7 +56,7 @@ export default {
   name: "AppShell",
   components: {
     AppMenu,
-    MapHoverDossier,
+    MapDockPanel,
     MapHoverPreview,
   },
   mixins: [mapHoverDataMixin, mapPreviewLayoutMixin],
@@ -58,8 +64,9 @@ export default {
     return {
       experience: null,
       hoverPreview: null,
-      focusingLocationId: null,
-      focusedRouteLocationId: null,
+      dockPanel: null,
+      focusingPointId: null,
+      focusedRouteProjectId: null,
       theme: getTheme(),
       mapContentVisible: false,
       publicMapDataState: { loading: true, empty: false, error: null },
@@ -68,31 +75,6 @@ export default {
   async mounted() {
     this.setVh();
     window.addEventListener("resize", this.setVh);
-
-    const { default: getExperience } = await import("../../three/index.js");
-    this.experience = getExperience();
-    this.experience.setSelectHandler(async (location) => {
-      if (!location || this.focusingLocationId) return;
-      this.focusingLocationId = location.id;
-      this.hoverPreview = null;
-      try {
-        await this.experience.focusLocation(location.id);
-        this.focusedRouteLocationId = location.id;
-        await this.$router
-          .push(this.$loc({ name: ROUTE.portal.projects.detail, params: { projectId: location.id } }))
-          .catch(() => {});
-      } finally {
-        this.focusingLocationId = null;
-      }
-    });
-    this.experience.setHoverHandler(this.setHoverPreview);
-    this.experience.setMapDataStateHandler((state) => {
-      this.publicMapDataState = state;
-    });
-    // 先把当前主题颜色给 Three（mount 内会在地图建好后应用）。
-    this.experience.setTheme(readMapColors());
-    this.experience.mount(this.$refs.webgl);
-    this.applyRouteScene(this.$route);
 
     // 主题切换时，重新读 CSS 变量并扇出到 3D 地图。
     this._offTheme = onThemeChange((theme) => {
@@ -106,8 +88,9 @@ export default {
           image: activityPlaceholderImage(theme),
         };
       }
-      this.$nextTick(() => this.experience.setTheme(readMapColors()));
+      this.$nextTick(() => this.experience?.setTheme(readMapColors()));
     });
+    await this.ensureScene();
   },
   beforeDestroy() {
     window.removeEventListener("resize", this.setVh);
@@ -116,8 +99,9 @@ export default {
     if (this._offTheme) this._offTheme();
   },
   watch: {
-    $route(to) {
-      this.applyRouteScene(to);
+    async $route() {
+      await this.ensureScene();
+      this.applyRouteScene(this.$route);
     },
   },
   computed: {
@@ -151,18 +135,55 @@ export default {
     },
   },
   methods: {
+    async ensureScene() {
+      if (this.experience || !this.$route.meta.gl) return;
+      if (this._sceneLoading) return this._sceneLoading;
+      this._sceneLoading = this.mountScene().catch(() => {
+        this.publicMapDataState = { loading: false, empty: false, error: true };
+      }).finally(() => { this._sceneLoading = null; });
+      return this._sceneLoading;
+    },
+    async mountScene() {
+    const { default: getExperience } = await import("../../three/index.js");
+    if (this._isDestroyed || this._isBeingDestroyed) return;
+    this.experience = getExperience();
+    // 点击针不再直接进详情页：打开右侧停靠面板，取景时把针偏到画面左侧。
+    this.experience.setSelectHandler(async (point) => {
+      if (!point || this.focusingPointId) return;
+      this.focusingPointId = point.id;
+      this.hoverPreview = null;
+      this.openDockPanel(point);
+      try {
+        await this.experience.focusPoint(point.id, { lateralFraction: 1 / 6 });
+      } finally {
+        this.focusingPointId = null;
+      }
+    });
+    this.experience.setHoverHandler(this.setHoverPreview);
+    this.experience.setMapDataStateHandler((state) => {
+      this.publicMapDataState = state;
+    });
+    // 先把当前主题颜色给 Three（mount 内会在地图建好后应用）。
+    this.experience.setTheme(readMapColors());
+    this.experience.mount(this.$refs.webgl);
+    this.applyRouteScene(this.$route);
+
+      if (this._homeIntroReady) this.handleHomeIntroReady();
+    },
     setVh() {
       document.documentElement.style.setProperty(
         "--vh",
         `${window.innerHeight * 0.01}px`
       );
     },
-    handleEnterMap() {
+    async handleEnterMap() {
+      await this.ensureScene();
       if (!this.experience) return;
       this.mapContentVisible = true;
       this.experience.revealMapContent();
     },
     handleHomeIntroReady() {
+      this._homeIntroReady = true;
       if (!this.experience) return;
       const route = this.$route;
       const mapOnlyHome =
@@ -171,9 +192,41 @@ export default {
         this.experience.revealMapFill();
       }
     },
+    openDockPanel(point) {
+      const projects = point.projects || [];
+      this.dockPanel = {
+        point,
+        activitiesByProjectId: this.experience.pointActivities(point),
+        selectedProjectId: projects.length === 1 ? projects[0].id : null,
+      };
+    },
+    closeDockPanel() {
+      this.dockPanel = null;
+    },
+    selectDockProject(projectId) {
+      if (!this.dockPanel) return;
+      this.dockPanel = { ...this.dockPanel, selectedProjectId: projectId };
+    },
+    openDockProject(projectId) {
+      // 先记聚焦项目：进入详情路由时 applyRouteScene 不再重复取景。
+      this.focusedRouteProjectId = projectId;
+      this.dockPanel = null;
+      this.$router
+        .push(this.$loc({ name: ROUTE.portal.projects.detail, params: { projectId } }))
+        .catch(() => {});
+    },
+    openDockApply({ projectId, activityId }) {
+      const pointId = this.dockPanel?.point.id;
+      this.focusedRouteProjectId = projectId;
+      this.dockPanel = null;
+      this.$router
+        .push(this.$loc({ name: ROUTE.portal.projects.apply, params: { projectId }, query: { ...(activityId ? { activityId } : {}), ...(pointId ? { pointId } : {}) } }))
+        .catch(() => {});
+    },
     applyRouteScene(route) {
       if (!this.experience) return;
       this.hoverPreview = null;
+      this.dockPanel = null;
       const gl = !!(route.meta && route.meta.gl);
       const faded = !!(route.meta && route.meta.fadedScene);
       this.experience.setVisible(gl);
@@ -188,10 +241,10 @@ export default {
       const focusId = focusParam ? route.params[focusParam] : null;
       if (gl && route.meta && route.meta.resetMapView) {
         this.experience.resetView();
-      } else if (gl && focusId && focusId !== this.focusedRouteLocationId) {
-        this.experience.focusLocation(focusId);
+      } else if (gl && focusId && focusId !== this.focusedRouteProjectId) {
+        this.experience.focusProject(focusId);
       } else if (focusId) {
-        this.focusedRouteLocationId = null;
+        this.focusedRouteProjectId = null;
       }
     },
   },

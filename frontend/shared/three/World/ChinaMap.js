@@ -1,6 +1,6 @@
-// 中国地图世界 —— 读取 GeoJSON + Location 列表，为每省构建 Province（省界底图），
-// 为每个带 centroid 的 Location 构建一根城市标记针（Marker），并叠加浅色粒子层。
-// 省份本身不交互；可点目标是城市针。初始首页只显示省界框架；
+// 中国地图世界：读取 GeoJSON + 项目列表，为每省构建 Province（省界底图），
+// 把「项目 × 地点」按坐标聚合成坐标点（buildMapPoints），每个坐标点建一根针（Marker），
+// 并叠加浅色粒子层。省份本身不交互；可点目标是坐标点针。初始首页只显示省界框架；
 // 进入地图后再执行省份 perlin 填充揭示，最后让文字针落下并开启拾取。
 import * as THREE from "three";
 import gsap from "gsap";
@@ -11,30 +11,40 @@ import MapBackdrop from "./MapBackdrop.js";
 import Raycaster from "./Raycaster.js";
 import { createProjection } from "./projection.js";
 import { createWhiteTexture } from "../materials.js";
-import { selectPreviewActivity } from "../../data/media.js";
+import { buildMapPoints, filterPointActivities } from "../../data/map-points.js";
 
-function countActivitiesByProvince(locations = [], activities = []) {
-  const locById = new Map();
-  for (const loc of locations || []) {
-    if (loc && loc.id) locById.set(loc.id, loc);
+// 省份热度：活动只记入其绑定地点所在的省（按省去重）；未绑定地点的活动不计入任何省。
+function countActivitiesByProvince(projects = [], activities = []) {
+  const locationsByProjectId = new Map();
+  for (const project of projects || []) {
+    if (!project || !project.id) continue;
+    locationsByProjectId.set(project.id, project.locations || []);
   }
 
   const counts = new Map();
   for (const activity of activities || []) {
-    const loc = activity && locById.get(activity.locationId);
-    if (!loc || !loc.province) continue;
-    counts.set(loc.province, (counts.get(loc.province) || 0) + 1);
+    if (!activity) continue;
+    const locations = locationsByProjectId.get(activity.projectId);
+    if (!locations) continue;
+    const provinces = new Set();
+    for (const seq of activity.locationSeqs || []) {
+      const loc = locations[seq];
+      if (loc && loc.province) provinces.add(loc.province);
+    }
+    for (const province of provinces) {
+      counts.set(province, (counts.get(province) || 0) + 1);
+    }
   }
   return counts;
 }
 
-function groupActivitiesByLocation(activities = []) {
+function groupActivitiesByProject(activities = []) {
   const groups = new Map();
   for (const activity of activities || []) {
-    if (!activity || !activity.locationId) continue;
-    const list = groups.get(activity.locationId) || [];
+    if (!activity || !activity.projectId) continue;
+    const list = groups.get(activity.projectId) || [];
     list.push(activity);
-    groups.set(activity.locationId, list);
+    groups.set(activity.projectId, list);
   }
   return groups;
 }
@@ -43,13 +53,13 @@ export default class ChinaMap {
   /**
    * @param {Object} opts
    * @param {Object} opts.geo        China provinces GeoJSON
-   * @param {Array}  opts.locations  Location[]（来自数据层）
+   * @param {Array}  opts.locations  Location[]（项目列表，来自数据层）
    * @param {Array}  [opts.activities] Activity[]（用于按省份汇总热度）
    * @param {Object} opts.resources  { textures }
    * @param {THREE.Camera} opts.camera
    * @param {HTMLElement} opts.domElement
-   * @param {Function} [opts.onSelect] (location) => void
-   * @param {Function} [opts.onHover]  ({ location, activity, activityCount, hasMoreActivities, marker }) => void
+   * @param {Function} [opts.onSelect] (point) => void
+   * @param {Function} [opts.onHover]  ({ point, projects, activitiesByProjectId, activityCount, marker }) => void
    * @param {Object} [opts.theme]    { ink, paper, accent, fill, border, particle }
    * @param {number} [opts.particleCount]
    */
@@ -58,7 +68,7 @@ export default class ChinaMap {
     this.provinces = [];
     this.markers = [];
     this.byProvinceName = new Map();
-    this.markerByLocationId = new Map();
+    this.markerByPointId = new Map();
     this.onSelect = opts.onSelect || (() => {});
     this.onHover = opts.onHover || (() => {});
     this.theme = opts.theme || {};
@@ -94,12 +104,14 @@ export default class ChinaMap {
     this.projection = projection;
 
     const locByProvince = new Map();
-    for (const loc of locations || []) {
-      if (loc && loc.province && !locByProvince.has(loc.province)) {
-        locByProvince.set(loc.province, loc);
+    for (const project of locations || []) {
+      for (const loc of (project && project.locations) || []) {
+        if (loc && loc.province && !locByProvince.has(loc.province)) {
+          locByProvince.set(loc.province, project);
+        }
       }
     }
-    this.activitiesByLocationId = groupActivitiesByLocation(activities);
+    this.activitiesByProjectId = groupActivitiesByProject(activities);
     const activityCounts = countActivitiesByProvince(locations, activities);
     const maxActivityCount = Math.max(0, ...activityCounts.values());
 
@@ -153,28 +165,28 @@ export default class ChinaMap {
     await this._yield();
     if (this._destroyed) return;
 
-    // 城市标记针：每个带 centroid 的 Location 一根针（含 canvas 文字纹理，分块）。
-    const pinLocations = (locations || []).filter(
-      (loc) => loc.centroid && loc.centroid.length >= 2
-    );
+    // 坐标点标记针：项目地点按坐标聚合，每个坐标点一根针（含 canvas 文字纹理，分块）。
+    const points = buildMapPoints(locations);
+    this.points = points;
     const MARKER_CHUNK = 3;
-    for (let i = 0; i < pinLocations.length; i++) {
-      const loc = pinLocations[i];
+    for (let i = 0; i < points.length; i++) {
+      const point = points[i];
       const marker = new Marker({
-        location: loc,
+        point,
+        labelText: this._pointLabelText(point),
         project: projection.project,
         theme: {
           ink: this.theme.ink,
           paper: this.theme.paper,
-          accent: this.theme.accent || loc.pencilColor,
+          accent: this.theme.accent || point.pencilColor,
           pulse: this.theme.pulse,
         },
       });
       marker.setIntroHidden();
       this.markers.push(marker);
-      this.markerByLocationId.set(loc.id, marker);
+      this.markerByPointId.set(point.id, marker);
       this.container.add(marker.container);
-      if ((i + 1) % MARKER_CHUNK === 0 && i + 1 < pinLocations.length) {
+      if ((i + 1) % MARKER_CHUNK === 0 && i + 1 < points.length) {
         await this._yield();
         if (this._destroyed) return;
       }
@@ -213,7 +225,7 @@ export default class ChinaMap {
       this.onHover(null);
     });
     this.raycaster.on("click", (m) => {
-      if (m.location) this.onSelect(m.location);
+      if (m.point) this.onSelect(m.point);
     });
 
     this._built = true;
@@ -224,23 +236,36 @@ export default class ChinaMap {
     }
   }
 
+  // 针顶只标地名，项目名留给 hover 小卡和停靠面板；多项目点附数量。
+  _pointLabelText(point) {
+    if (point.projects.length > 1) {
+      return `${point.mapLabel} · ${point.projects.length}`;
+    }
+    return point.mapLabel;
+  }
+
   _emitHover(marker) {
-    if (!marker || !marker.location) {
+    if (!marker || !marker.point) {
       this.onHover(null);
       return;
     }
-    const activities = this.activitiesByLocationId.get(marker.location.id) || [];
-    const activity = selectPreviewActivity(activities);
-    if (!activity) {
-      this.onHover(null);
-      return;
+    const point = marker.point;
+    const activitiesByProjectId = {};
+    let activityCount = 0;
+    for (const project of point.projects) {
+      const list = filterPointActivities(
+        point,
+        project.id,
+        this.activitiesByProjectId.get(project.id) || []
+      );
+      activitiesByProjectId[project.id] = list;
+      activityCount += list.length;
     }
     this.onHover({
-      location: marker.location,
-      activity,
-      activities,
-      activityCount: activities.length,
-      hasMoreActivities: activities.length > 1,
+      point,
+      projects: point.projects,
+      activitiesByProjectId,
+      activityCount,
       marker,
     });
   }
@@ -377,7 +402,7 @@ export default class ChinaMap {
       m.setTheme({
         ink: colors.ink,
         paper: colors.paper,
-        accent: colors.accent || m.location.pencilColor,
+        accent: colors.accent || m.point.pencilColor,
         pulse: colors.pulse,
       });
     }

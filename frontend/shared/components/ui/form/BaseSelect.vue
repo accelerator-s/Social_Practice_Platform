@@ -1,4 +1,4 @@
-<!-- 下拉 —— 自定义列表：触发器同输入框盒型，展开面板支持浅绿选中行 + 绿勾（原生 option 无法定制）。
+<!-- 下拉：自定义列表：触发器同输入框盒型，展开面板支持浅绿选中行 + 绿勾（原生 option 无法定制）。
      对外 API 与旧版一致：v-model / options / placeholder / id / disabled / required / invalid，事件 input、blur。
      选项行用 mousedown.prevent 保持焦点在触发器上，真正失焦时才发 blur，保证 BaseForm 校验时序不变。 -->
 <template>

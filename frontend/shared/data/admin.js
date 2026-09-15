@@ -27,3 +27,29 @@ export async function saveProjectConfig(id, config = {}) {
   });
   return { ok: true, id: resp.id, onHomepage: resp.onHomepage, display: resp.display };
 }
+
+function locationImagePath(id, seq) {
+  return apiPath(
+    `/admin/projects/published/${encodeURIComponent(id)}/locations/${encodeURIComponent(seq)}/image`
+  );
+}
+
+/** 从项目图池挑一张作为地点展示图，返回更新后的项目（含 locations）。 */
+export async function pickLocationImage(id, seq, imageId) {
+  return http(locationImagePath(id, seq), {
+    method: "PUT",
+    body: JSON.stringify({ imageId }),
+  });
+}
+
+/** 上传新图作为地点展示图。 */
+export async function uploadLocationImage(id, seq, file) {
+  const form = new FormData();
+  form.append("image", file);
+  return http(locationImagePath(id, seq), { method: "PUT", body: form });
+}
+
+/** 清除地点展示图，回退到活动图/项目图候选链。 */
+export async function clearLocationImage(id, seq) {
+  return http(locationImagePath(id, seq), { method: "DELETE" });
+}

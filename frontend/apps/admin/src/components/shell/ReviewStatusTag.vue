@@ -1,4 +1,4 @@
-<!-- 审核状态标签 —— 把审核状态映射为中文标签，复用共享 BaseTag 视觉。 -->
+<!-- 审核状态标签：把审核状态映射为中文标签，复用共享 BaseTag 视觉。 -->
 <template>
   <BaseTag :variant="variant">{{ label }}</BaseTag>
 </template>

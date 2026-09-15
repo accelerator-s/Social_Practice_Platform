@@ -1,3 +1,4 @@
+import { safeReturnPath } from "./return-path.js";
 import { resolveLocale } from "@shared/router/locale-path.js";
 
 const APP_BASES = {
@@ -56,10 +57,17 @@ const CROSS_APP = {
   forbidden: (locale) => appUrl("portal", `/${locale}/403`),
 };
 
-export function crossAppUrl(key, { locale } = {}) {
-  return CROSS_APP[key](resolveLocale(locale));
+export function crossAppUrl(key, { locale, returnTo } = {}) {
+  const url = CROSS_APP[key](resolveLocale(locale));
+  const path = safeReturnPath(returnTo);
+  return path ? `${url}?${new URLSearchParams({ returnTo: path })}` : url;
 }
 
-export function goToAppRoute(key, { locale } = {}) {
-  window.location.assign(crossAppUrl(key, { locale }));
+export function goToAppRoute(key, options = {}) {
+  window.location.assign(crossAppUrl(key, options));
+}
+
+export function resumeAppRoute(returnTo, locale) {
+  const path = safeReturnPath(returnTo);
+  window.location.assign(path ? new URL(path, new URL(crossAppUrl("portalHome", { locale }), window.location.href)).href : crossAppUrl("portalHome", { locale }));
 }

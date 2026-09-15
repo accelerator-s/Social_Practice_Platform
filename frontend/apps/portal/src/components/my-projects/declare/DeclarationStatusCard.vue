@@ -11,10 +11,10 @@
     </p>
 
     <div v-if="canManage && actionable" class="status-card__actions">
-      <BaseButton variant="outline" size="sm" @click="$emit('edit')">
+      <BaseButton variant="outline" size="sm" :disabled="busy" @click="$emit('edit')">
         {{ $t("portal.myProjectManage.editDeclaration") }}
       </BaseButton>
-      <BaseButton size="sm" @click="$emit('submit')">
+      <BaseButton size="sm" :loading="busy" @click="$emit('submit')">
         {{ $t("portal.myProjectManage.submitForReview") }}
       </BaseButton>
     </div>
@@ -35,6 +35,7 @@ export default {
   name: "DeclarationStatusCard",
   components: { BaseButton, StatusTag },
   props: {
+    busy: { type: Boolean, default: false },
     reviewStatus: { type: String, required: true },
     reviewNote: { type: String, default: "" },
     canManage: { type: Boolean, default: false },
@@ -79,5 +80,6 @@ export default {
 .status-card__actions {
   display: flex;
   gap: 0.8rem;
+  flex-wrap: wrap;
 }
 </style>

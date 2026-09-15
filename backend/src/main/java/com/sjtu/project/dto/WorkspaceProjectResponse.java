@@ -12,11 +12,7 @@ import java.util.List;
 public record WorkspaceProjectResponse(
     String id,
     String name,
-    String province,
-    Integer adcode,
-    String city,
-    Integer cityAdcode,
-    List<Double> centroid,
+    List<ProjectLocationDto> locations,
     int category,
     String categoryName,
     String school,
@@ -42,6 +38,7 @@ public record WorkspaceProjectResponse(
 
     public static WorkspaceProjectResponse from(
         Project project,
+        List<ProjectLocationDto> locations,
         String memberRole,
         String content,
         List<Object> schedule,
@@ -54,11 +51,7 @@ public record WorkspaceProjectResponse(
         return new WorkspaceProjectResponse(
             String.valueOf(project.getId()),
             project.getName(),
-            project.getProvince(),
-            project.getAdcode(),
-            project.getCity(),
-            project.getCityAdcode(),
-            centroid(project),
+            locations,
             project.getCategory(),
             project.getCategoryName(),
             project.getSchool(),
@@ -80,11 +73,6 @@ public record WorkspaceProjectResponse(
             applications,
             outcomes
         );
-    }
-
-    private static List<Double> centroid(Project project) {
-        if (project.getCentroidLng() == null || project.getCentroidLat() == null) return null;
-        return List.of(project.getCentroidLng(), project.getCentroidLat());
     }
 
     private static String date(Instant instant) {

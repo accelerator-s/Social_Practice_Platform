@@ -1,6 +1,4 @@
-<!-- auto-fill 响应式网格 —— 统一现有 2 处列表网格（library/results）。
-     用法：<BaseGrid :min="'16rem'" :gap="'1.6rem'" max-width="60rem">…</BaseGrid>
-     视觉基线来自 ProjectLibrary.vue:69-75。 -->
+<!-- 响应式网格；min 指定列的最小宽度，gap 指定列间距，maxWidth 限制容器宽度。 -->
 <template>
   <div class="base-grid" :style="gridStyle">
     <slot />
@@ -20,8 +18,8 @@ export default {
   computed: {
     gridStyle() {
       const s = {
-        gap: this.gap,
-        gridTemplateColumns: `repeat(auto-fill, minmax(${this.min}, 1fr))`,
+        "--grid-gap": this.gap,
+        "--grid-min": this.min,
       };
       if (this.maxWidth) {
         s.maxWidth = this.maxWidth;
@@ -36,5 +34,7 @@ export default {
 <style scoped>
 .base-grid {
   display: grid;
+  gap: var(--grid-gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--grid-min)), 1fr));
 }
 </style>

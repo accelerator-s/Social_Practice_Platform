@@ -1,4 +1,4 @@
-// Experience 单例 —— 统管 Renderer/Camera/Scene/Time/Sizes/Resources/World。
+// Experience 单例：统管 Renderer/Camera/Scene/Time/Sizes/Resources/World。
 // 沿用原「场景常驻、页面叠加」结构：mount(canvas) 一次，路由切换只调 setVisible/setFaded。
 import * as THREE from "three";
 import gsap from "gsap";
@@ -10,6 +10,10 @@ import Resources from "./core/Resources.js";
 import ChinaMap from "./World/ChinaMap.js";
 
 import { fetchPublicMapActivities, fetchPublicMapLocations } from "../data/api.js";
+import { filterPointActivities, pointKeyOf } from "../data/map-points.js";
+import { initialMapView } from "./core/initialView.js";
+import { ensureMapLabelFont } from "./core/labelFont.js";
+import { worldToScreen, markerLabelScreenBox } from "./core/screenProjection.js";
 
 let instance = null;
 
@@ -60,64 +64,6 @@ class Experience {
     }
   }
 
-  _initialMapView() {
-    const width = this.sizes ? this.sizes.width : window.innerWidth;
-    const height = this.sizes ? this.sizes.height : window.innerHeight;
-    const aspect = width / Math.max(height, 1);
-
-    if (width < 768) {
-      return {
-        target: new THREE.Vector3(0, 0, -0.12),
-        offset: new THREE.Vector3(0, 14.8, 27.8),
-        minDistance: 16.5,
-        maxDistance: 32,
-      };
-    }
-
-    if (aspect < 1.35) {
-      return {
-        target: new THREE.Vector3(0, 0, -0.42),
-        offset: new THREE.Vector3(0, 5.8, 10.9),
-        minDistance: 7.2,
-        maxDistance: 17,
-      };
-    }
-
-    if (aspect > 1.65) {
-      return {
-        target: new THREE.Vector3(0, 0, -0.72),
-        offset: new THREE.Vector3(0, 4.75, 8.8),
-        minDistance: 6.4,
-        maxDistance: 16,
-      };
-    }
-
-    return {
-      target: new THREE.Vector3(0, 0, -0.55),
-      offset: new THREE.Vector3(0, 5.15, 9.65),
-      minDistance: 6.7,
-      maxDistance: 16,
-    };
-  }
-
-  async _ensureMapLabelFont() {
-    if (
-      typeof document === "undefined" ||
-      !document.fonts ||
-      !document.fonts.load
-    ) {
-      return;
-    }
-    try {
-      await Promise.race([
-        document.fonts.load("400 46px 'DunHuangFeiTianXingKai'"),
-        new Promise((resolve) => setTimeout(resolve, 900)),
-      ]);
-    } catch (e) {
-      /* font fallback is acceptable */
-    }
-  }
-
   async mount(canvas) {
     if (this.mounted) {
       // 已挂载：把画布换到当前（路由复用）。
@@ -136,7 +82,7 @@ class Experience {
       0.1,
       100
     );
-    const initialView = this._initialMapView();
+    const initialView = initialMapView(this.sizes.width, this.sizes.height);
     this.camera.position.copy(initialView.target).add(initialView.offset);
     this.camera.lookAt(initialView.target);
 
@@ -234,7 +180,7 @@ class Experience {
       return;
     }
 
-    await this._ensureMapLabelFont();
+    await ensureMapLabelFont();
 
     this.map = new ChinaMap({
       geo: this.resources.items.geo,
@@ -267,7 +213,7 @@ class Experience {
   }
 
   _handleMapHover(payload) {
-    if (!payload || !payload.marker || !payload.activity) {
+    if (!payload || !payload.marker || !payload.point) {
       this._clearHoverPreview();
       return;
     }
@@ -276,64 +222,10 @@ class Experience {
     this._emitHoverPreview(true);
   }
 
-  _worldToScreen(worldPosition) {
-    if (!this.canvas || !this.camera || !worldPosition) return null;
-    const rect = this.canvas.getBoundingClientRect();
-    const projected = worldPosition.clone().project(this.camera);
-    return {
-      x: rect.left + (projected.x * 0.5 + 0.5) * rect.width,
-      y: rect.top + (-projected.y * 0.5 + 0.5) * rect.height,
-      visible: projected.z > -1 && projected.z < 1,
-    };
-  }
-
-  _markerLabelScreenBox(marker) {
-    if (!marker || !marker.label || !this.canvas || !this.camera) return null;
-    const center = new THREE.Vector3();
-    marker.label.getWorldPosition(center);
-    const screen = this._worldToScreen(center);
-    if (!screen || !screen.visible) return null;
-
-    const rect = this.canvas.getBoundingClientRect();
-    const distance = Math.max(0.001, this.camera.position.distanceTo(center));
-    const fov = THREE.MathUtils.degToRad(this.camera.fov);
-    const pixelsPerWorld =
-      rect.height / (2 * Math.tan(fov / 2) * distance);
-    const nameLength = Array.from(
-      String((marker.location && marker.location.name) || "")
-    ).length || 2;
-    const textRatio = THREE.MathUtils.clamp(
-      (nameLength * 48 + 22) / 256,
-      0.38,
-      0.9
-    );
-    const width = THREE.MathUtils.clamp(
-      marker.label.scale.x * textRatio * pixelsPerWorld,
-      72,
-      220
-    );
-    const height = THREE.MathUtils.clamp(
-      marker.label.scale.y * 0.72 * pixelsPerWorld,
-      42,
-      82
-    );
-
-    return {
-      x: screen.x,
-      y: screen.y,
-      width,
-      height,
-      left: screen.x - width / 2,
-      top: screen.y - height / 2,
-      right: screen.x + width / 2,
-      bottom: screen.y + height / 2,
-    };
-  }
-
   _emitHoverPreview(force = false) {
     if (!this._onHover || !this._hoverPayload) return;
     const marker = this._hoverPayload.marker;
-    const screen = this._worldToScreen(marker.worldPosition);
+    const screen = worldToScreen(this.camera, this.canvas, marker.worldPosition);
     if (!screen || !screen.visible) {
       this._onHover(null);
       return;
@@ -348,7 +240,7 @@ class Experience {
     this._onHover({
       ...payload,
       screen,
-      focusLabelBox: this._markerLabelScreenBox(marker),
+      focusLabelBox: markerLabelScreenBox(this.camera, this.canvas, marker),
     });
   }
 
@@ -671,7 +563,7 @@ class Experience {
   /** 回到地图初始视角（项目库等总览页使用）。 */
   resetView() {
     if (!this.controls || !this.camera) return;
-    const view = this._initialMapView();
+    const view = initialMapView(this.sizes.width, this.sizes.height);
     const target = view.target.clone();
     const cameraPosition = target.clone().add(view.offset);
 
@@ -707,23 +599,7 @@ class Experience {
     });
   }
 
-  /** 取景到某地点（点击针/详情页进入时）。与轨道控制器共存。 */
-  focusLocation(id) {
-    if (!this.map || !this.controls || !this.camera) return Promise.resolve();
-    const loc = (this.locations || []).find((l) => l.id === id);
-    if (!loc) return Promise.resolve();
-
-    // 注视点：优先针的基座世界坐标，缺则省质心。
-    const marker = this.map.markerByLocationId.get(id);
-    let target;
-    if (marker) {
-      target = marker.baseWorldPosition;
-    } else {
-      const province = this.map.byProvinceName.get(loc.province);
-      if (!province) return Promise.resolve();
-      target = province.centroid.clone().add(this.map.container.position);
-    }
-
+  _focusTween(target, cameraEnd) {
     this.controls.enabled = false;
     if (this._focusTargetTween) this._focusTargetTween.kill();
     if (this._focusCameraTween) this._focusCameraTween.kill();
@@ -738,9 +614,9 @@ class Experience {
     });
     return new Promise((resolve) => {
       this._focusCameraTween = gsap.to(this.camera.position, {
-        x: target.x,
-        y: target.y + 4 + (loc.cameraElevation || 0) * 6,
-        z: target.z + 4,
+        x: cameraEnd.x,
+        y: cameraEnd.y,
+        z: cameraEnd.z,
         duration: 1.4,
         ease: "power2.inOut",
         onUpdate: () => this.controls && this.controls.update(),
@@ -758,6 +634,80 @@ class Experience {
         },
       });
     });
+  }
+
+  /** 取景到某坐标点（点击针时）。lateralFraction>0 时注视点向右偏，给右侧停靠面板让位。 */
+  focusPoint(pointId, options = {}) {
+    if (!this.map || !this.controls || !this.camera) return Promise.resolve();
+    const marker =
+      this.map.markerByPointId && this.map.markerByPointId.get(pointId);
+    if (!marker) return Promise.resolve();
+
+    const point = marker.point;
+    const target = marker.baseWorldPosition;
+    const elevation = Math.max(
+      0,
+      ...point.projects.map((p) => Number(p.cameraElevation) || 0)
+    );
+    const cameraEnd = new THREE.Vector3(
+      target.x,
+      target.y + 4 + elevation * 6,
+      target.z + 4
+    );
+
+    // 移动端面板走底部抽屉，不做横向偏移。
+    const lateralFraction =
+      this.sizes && this.sizes.width < 768
+        ? 0
+        : Number(options.lateralFraction) || 0;
+    if (lateralFraction) {
+      const distance = cameraEnd.distanceTo(target);
+      const halfHeight =
+        Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * distance;
+      const halfWidth = halfHeight * this.camera.aspect;
+      const forward = target.clone().sub(cameraEnd).setY(0).normalize();
+      const right = new THREE.Vector3()
+        .crossVectors(forward, new THREE.Vector3(0, 1, 0))
+        .normalize();
+      // 注视点向画面右挪，针即落到画面左侧。
+      const shift = right.multiplyScalar(2 * halfWidth * lateralFraction);
+      target.add(shift);
+      cameraEnd.add(shift);
+    }
+
+    return this._focusTween(target, cameraEnd);
+  }
+
+  /** 详情/报名等路由进入时按项目聚焦：取首地点坐标点，缺针则退回省质心。 */
+  focusProject(projectId) {
+    if (!this.map || !this.controls || !this.camera) return Promise.resolve();
+    const project = (this.locations || []).find((l) => l.id === projectId);
+    const first = project && project.locations && project.locations[0];
+    if (!first) return Promise.resolve();
+
+    const pointId = pointKeyOf(first.centroid);
+    if (pointId && this.map.markerByPointId.get(pointId)) {
+      return this.focusPoint(pointId);
+    }
+    const province = this.map.byProvinceName.get(first.province);
+    if (!province) return Promise.resolve();
+    const target = province.centroid.clone().add(this.map.container.position);
+    const cameraEnd = new THREE.Vector3(
+      target.x,
+      target.y + 4 + (project.cameraElevation || 0) * 6,
+      target.z + 4
+    );
+    return this._focusTween(target, cameraEnd);
+  }
+
+  /** 停靠面板数据：按坐标点取各项目发生在该点的活动。 */
+  pointActivities(point) {
+    const groups = {};
+    if (!point) return groups;
+    for (const project of point.projects || []) {
+      groups[project.id] = filterPointActivities(point, project.id, this.activities);
+    }
+    return groups;
   }
 
   destroy() {

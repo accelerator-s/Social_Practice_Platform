@@ -402,12 +402,19 @@ class ProjectMembershipIntegrationTest {
         HttpResponse<String> created = post("/api/workspace/projects", owner, Map.of(
             "name", "Membership Test",
             "summary", "Membership integration test.",
-            "province", "Shanghai",
-            "centroid", List.of(121.47, 31.23),
+            "locations", List.of(Map.of(
+                "province", "Shanghai",
+                "centroid", List.of(121.47, 31.23)
+            )),
             "category", 0,
             "content", "Membership test content.",
             "outcomesPlan", List.of("Report"),
-            "schedule", List.of(Map.of("phase", "Survey", "date", "2026-08-01"))
+            "schedule", List.of(Map.of(
+                "phase", "Survey",
+                "date", "2026-08-01",
+                "endDate", "2026-08-01",
+                "locations", List.of(0)
+            ))
         ));
         long projectId = body(created).get("id").asLong();
         post("/api/workspace/projects/" + projectId + "/submit", owner, null);
@@ -445,7 +452,8 @@ class ProjectMembershipIntegrationTest {
                 "endDate", end.toString(),
                 "place", "Shanghai",
                 "capacity", 0,
-                "description", "Test"
+                "description", "Test",
+                "locationSeqs", List.of(0)
             )
         );
         assertThat(response.statusCode()).isEqualTo(200);

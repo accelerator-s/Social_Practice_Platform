@@ -13,7 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 项目正文插图：走 SafeImagePipeline 共享管线，重编码为 JPEG 后公开可读。
- * 正文改动后不回收已上传但未被引用的图片，口径与封面一致，留给磁盘巡检兜底。
+ * 正文修改后不立即删除未引用的图片；这些图片与封面一样，留待磁盘巡检处理。
  */
 @Service
 public class ProjectContentImageStorageService {

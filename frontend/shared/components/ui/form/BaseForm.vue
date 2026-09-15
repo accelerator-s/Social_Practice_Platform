@@ -1,4 +1,4 @@
-<!-- 表单编排 —— 轻量纯前端校验封装（无依赖、不发请求）。
+<!-- 表单编排：轻量纯前端校验封装（无依赖、不发请求）。
      用法：
        <BaseForm :model="form" :rules="rules" @submit="onValid" @invalid="onErrors">
          <BaseFormItem label="邮箱" name="email" required>

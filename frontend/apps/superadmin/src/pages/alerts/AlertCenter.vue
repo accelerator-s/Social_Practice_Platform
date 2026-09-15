@@ -27,6 +27,15 @@
                 </span>
               </div>
               <BaseTag variant="chip">{{ statusLabel(a.status) }}</BaseTag>
+              <BaseButton
+                v-if="a.unlockAvailable"
+                variant="solid"
+                size="sm"
+                :disabled="saving"
+                @click="unlock(a)"
+              >
+                {{ $t("superadmin.alerts.unlockLogin") }}
+              </BaseButton>
               <div v-if="a.status === 'firing'" class="alt__actions">
                 <BaseButton variant="outline" size="sm" :disabled="saving" @click="setStatus(a, 'acknowledged')">
                   {{ $t("superadmin.alerts.acknowledge") }}
@@ -44,7 +53,7 @@
 </template>
 
 <script>
-import { fetchAlerts, updateAlertStatus } from "@shared/data/superadmin.js";
+import { fetchAlerts, unlockLoginFromAlert, updateAlertStatus } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -71,6 +80,7 @@ export default {
       loadFailed: false,
       saving: false,
       actionFailed: false,
+      refreshTimer: null,
     };
   },
   computed: {
@@ -89,6 +99,10 @@ export default {
   },
   created() {
     this.load();
+    this.refreshTimer = window.setInterval(() => this.refresh(), 15000);
+  },
+  beforeDestroy() {
+    window.clearInterval(this.refreshTimer);
   },
   methods: {
     async load() {
@@ -100,6 +114,13 @@ export default {
         this.loadFailed = true;
       } finally {
         this.loading = false;
+      }
+    },
+    async refresh() {
+      try {
+        this.alerts = await fetchAlerts();
+      } catch (e) {
+        // 后台刷新失败时保留当前列表，下一轮继续尝试。
       }
     },
     levelLabel(level) {
@@ -123,6 +144,19 @@ export default {
         this.saving = false;
       }
     },
+    async unlock(alert) {
+      if (this.saving) return;
+      this.saving = true;
+      this.actionFailed = false;
+      try {
+        const updated = await unlockLoginFromAlert(alert.id);
+        Object.assign(alert, updated);
+      } catch (e) {
+        this.actionFailed = true;
+      } finally {
+        this.saving = false;
+      }
+    },
   },
 };
 </script>
@@ -131,7 +165,7 @@ export default {
 .alt__main {
   max-width: 56rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .alt__title {
   font-weight: 700;

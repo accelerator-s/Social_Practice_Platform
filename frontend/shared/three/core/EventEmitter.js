@@ -1,4 +1,4 @@
-// 极简事件发射器 —— 供 Time/Sizes/Resources/Raycaster 复用 on/off/trigger。
+// 极简事件发射器：供 Time/Sizes/Resources/Raycaster 复用 on/off/trigger。
 export default class EventEmitter {
   constructor() {
     this.callbacks = {};

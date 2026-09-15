@@ -136,6 +136,7 @@ class AuthRegistrationIntegrationTest extends AuthIntegrationTestSupport {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(body.get("ok").asBoolean()).isTrue();
         assertThat(body.get("emailVerified").asBoolean()).isTrue();
+        assertThat(body.has("setupCode")).isFalse();
         assertThat(users.findByEmailIgnoreCase("student@sjtu.edu.cn").orElseThrow().isEmailVerified()).isTrue();
     }
 

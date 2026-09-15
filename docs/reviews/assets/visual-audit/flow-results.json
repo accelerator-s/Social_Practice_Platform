@@ -1,0 +1,22 @@
+[
+  {
+    "name": "浏览器登录真实后端",
+    "confirmed": true
+  },
+  {
+    "name": "UX-01：未保存的正文刷新后丢失",
+    "confirmed": true
+  },
+  {
+    "name": "UX-02：活动 A 报名响应更新到活动 B",
+    "confirmed": true
+  },
+  {
+    "name": "UX-03：项目详情 503 后内容空白",
+    "confirmed": true
+  },
+  {
+    "name": "UX-08：已有项目与成果但账号统计为零",
+    "confirmed": true
+  }
+]

@@ -32,10 +32,10 @@
                 <p>{{ $t("portal.myProjects.invitedByOwner") }}</p>
               </div>
               <div class="ws-dash__invitation-actions">
-                <BaseButton size="sm" variant="solid" @click="handleInvitation(invitation.id, true)">
+                <BaseButton size="sm" variant="solid" :disabled="invitationBusy" @click="handleInvitation(invitation.id, true)">
                   {{ $t("portal.myProjects.acceptInvitation") }}
                 </BaseButton>
-                <BaseButton size="sm" variant="outline" @click="handleInvitation(invitation.id, false)">
+                <BaseButton size="sm" variant="outline" :disabled="invitationBusy" @click="handleInvitation(invitation.id, false)">
                   {{ $t("portal.myProjects.declineInvitation") }}
                 </BaseButton>
               </div>
@@ -46,14 +46,14 @@
 
         <ul v-else class="ws-dash__list">
           <li v-for="p in projects" :key="p.id">
-            <BaseCard pad="md" radius="8px" interactive @click.native="open(p)">
+            <BaseCard pad="md" radius="8px" interactive @click="open(p)">
               <div class="ws-dash__row">
                 <h2 class="ws-dash__name">{{ p.name }}</h2>
                 <StatusTag :status="p.memberRole" />
                 <StatusTag :status="p.reviewStatus" />
                 <StatusTag v-if="p.reviewStatus === 'approved'" :status="p.status" />
               </div>
-              <p class="ws-dash__province">{{ p.province }}</p>
+              <p class="ws-dash__province">{{ locationLine(p) }}</p>
               <p class="ws-dash__summary">{{ p.summary }}</p>
               <div class="ws-dash__meta">
                 <span>{{ $t("portal.myProjects.members", { n: p.members.length }) }}</span>
@@ -89,6 +89,7 @@ import {
   acceptProjectInvitation,
   declineProjectInvitation,
 } from "@shared/data/my-projects.js";
+import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -109,7 +110,7 @@ export default {
     StatusTag,
   },
   data() {
-    return { projects: [], stats: null, invitations: [], loading: true, actionError: "" };
+    return { projects: [], stats: null, invitations: [], loading: true, actionError: "", invitationBusy: false };
   },
   computed: {
     statItems() {
@@ -130,19 +131,27 @@ export default {
     this.load();
   },
   methods: {
+    locationLine(p) {
+      return locationLineLabel(p.locations, (key, params) => this.$t(key, params));
+    },
     pendingActivityApplications(project) {
       return project.applications.filter((application) => application.status === "pending").length;
     },
     async load() {
       this.loading = true;
+      this.actionError = "";
+      try {
       [this.projects, this.stats, this.invitations] = await Promise.all([
         fetchMyProjects(),
         fetchMyProjectStats(),
         fetchProjectInvitations(),
       ]);
-      this.loading = false;
+      } catch (e) { this.actionError = e.message || this.$t("portal.myProjects.actionFailed"); }
+      finally { this.loading = false; }
     },
     async handleInvitation(id, accept) {
+      if (this.invitationBusy) return;
+      this.invitationBusy = true;
       this.actionError = "";
       try {
         if (accept) await acceptProjectInvitation(id);
@@ -155,8 +164,8 @@ export default {
           ]);
         }
       } catch (e) {
-        this.actionError = this.$t("portal.myProjects.actionFailed");
-      }
+        this.actionError = e.message || this.$t("portal.myProjects.actionFailed");
+      } finally { this.invitationBusy = false; }
     },
     async navigate(location) {
       this.actionError = "";
@@ -190,7 +199,7 @@ export default {
   z-index: 1;
   max-width: 64rem;
   margin: 0 auto;
-  padding: 4.5rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
 .ws-dash__header {
   display: flex;
@@ -310,7 +319,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .ws-dash__main {
-    padding: 4rem 1.1rem 3rem;
+    padding: var(--page-content-top) 1.1rem 3rem;
   }
   .ws-dash__header {
     align-items: stretch;
@@ -324,6 +333,8 @@ export default {
     font-size: 2rem;
   }
   .ws-dash__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
     margin-top: 1.4rem;
   }
   .ws-dash__invitation {

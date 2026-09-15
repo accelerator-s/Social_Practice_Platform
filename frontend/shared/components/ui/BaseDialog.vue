@@ -1,10 +1,11 @@
-<!-- 弹窗 —— 遮罩 + 居中实心面板 + 关闭按钮。
+<!-- 弹窗：遮罩 + 居中实心面板 + 关闭按钮。
      用法：<BaseDialog :open="show" title="提示" @close="show=false">正文<template #footer>…</template></BaseDialog>
-     行为：ESC 关闭、点遮罩关闭、打开时锁 body 滚动并聚焦面板。淡入+轻微缩放（对齐 0.24s 体系）。 -->
+     打开时锁定背景滚动、限制焦点在弹窗内；关闭后恢复原焦点。 -->
 <template>
   <transition name="dialog">
     <div
       v-if="open"
+      ref="mask"
       class="base-dialog__mask"
       @mousedown.self="onMaskClick"
     >
@@ -14,10 +15,12 @@
         :class="`base-dialog__panel--${size}`"
         role="dialog"
         aria-modal="true"
+        :aria-labelledby="title || $slots.header ? `dialog-title-${_uid}` : null"
+        @keydown.tab="trapTab"
         tabindex="-1"
         @keydown.esc="$emit('close')"
       >
-        <header v-if="title || $slots.header" class="base-dialog__head">
+        <header :id="`dialog-title-${_uid}`" v-if="title || $slots.header" class="base-dialog__head">
           <slot name="header">
             <h3 class="base-dialog__title">{{ title }}</h3>
           </slot>
@@ -71,6 +74,7 @@ export default {
     },
   },
   mounted() {
+    document.addEventListener("focusin", this.rememberFocus, true);
     if (this.open) {
       this._lockScroll();
       this.$nextTick(() => {
@@ -79,17 +83,55 @@ export default {
     }
   },
   beforeDestroy() {
+    document.removeEventListener("focusin", this.rememberFocus, true);
     this._unlockScroll();
   },
   methods: {
+    rememberFocus(event) {
+      if (!this.open && event.target !== document.body) this._lastOutsideFocus = event.target;
+    },
     onMaskClick() {
       if (this.closeOnMask) this.$emit("close");
     },
+    focusableElements() {
+      return [...this.$refs.panel.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
+        .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+    },
+    trapTab(event) {
+      const items = this.focusableElements();
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first) { event.preventDefault(); this.$refs.panel.focus(); return; }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === this.$refs.panel)) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    },
     _lockScroll() {
+      if (this._prevOverflow !== undefined) return;
+      // 异步操作禁用触发按钮时，浏览器可能先把焦点移到 body。
+      this._trigger = document.activeElement === document.body
+        ? this._lastOutsideFocus : document.activeElement;
+      this.$nextTick(() => {
+        if (!this.open || !this.$refs.mask) return;
+        this._inertNodes = [];
+        let branch = this.$refs.mask;
+        while (branch && branch !== document.body) {
+          for (const node of branch.parentElement.children) {
+            if (node !== branch) { this._inertNodes.push([node, node.inert]); node.inert = true; }
+          }
+          branch = branch.parentElement;
+        }
+      });
       this._prevOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
     },
     _unlockScroll() {
+      for (const [node, previous] of this._inertNodes || []) node.inert = previous;
+      this._inertNodes = [];
+      if (this._trigger && this._trigger.isConnected) this._trigger.focus();
+      this._trigger = null;
       if (this._prevOverflow !== undefined) {
         document.body.style.overflow = this._prevOverflow;
         this._prevOverflow = undefined;

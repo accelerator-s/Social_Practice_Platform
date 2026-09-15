@@ -7,7 +7,7 @@
 
     <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
-    <template v-else>
+    <fieldset v-else :disabled="saving" class="mc__fieldset">
       <div class="mc__sec-head">
         <h2 class="mc__sec-title">{{ $t("admin.mapConfig.projectsTitle") }}</h2>
         <span class="mc__count">{{ $t("admin.mapConfig.selectedCount", { n: onMapCount }) }}</span>
@@ -20,7 +20,7 @@
             <div class="mc__row">
               <div class="mc__id">
                 <span class="mc__name">{{ p.name }}</span>
-                <span class="mc__meta">{{ p.owner }} · {{ p.province }}</span>
+                <span class="mc__meta">{{ p.owner }} · {{ locationLine(p) }}</span>
               </div>
               <BaseTag :variant="p.onHomepage ? 'surface' : 'solid'">
                 {{ p.onHomepage ? $t("admin.mapConfig.onMap") : $t("admin.mapConfig.offMap") }}
@@ -33,19 +33,20 @@
               </BaseButton>
             </div>
 
-            <ProjectDisplayEditor
-              v-if="expanded.includes(p.id)"
-              :project="p"
-              @change="p.display = $event"
-            />
+            <template v-if="expanded.includes(p.id)">
+              <ProjectDisplayEditor :project="p" @change="p.display = $event" />
+              <LocationImagePanel :project="p" @locations="p.locations = $event" />
+            </template>
           </BaseCard>
         </li>
       </ul>
 
+      <p v-if="error" role="alert">{{ error }}</p>
+      <ul v-if="saveFailures.length" role="alert"><li v-for="failure in saveFailures" :key="failure.id">{{ failure.name }}：{{ failure.message }}</li></ul>
       <div class="mc__actions">
-        <BaseButton variant="solid" @click="save">{{ $t("admin.mapConfig.save") }}</BaseButton>
+        <BaseButton variant="solid" :loading="saving" @click="save">{{ $t("admin.mapConfig.save") }}</BaseButton>
       </div>
-    </template>
+    </fieldset>
 
     <BaseDialog :open="showResult" :title="$t('admin.mapConfig.saved')" size="sm" @close="showResult = false">
       {{ $t("admin.mapConfig.savedBody") }}
@@ -58,6 +59,7 @@
 
 <script>
 import { fetchPublishedProjects, saveProjectConfig } from "@shared/data/admin.js";
+import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -66,6 +68,7 @@ import BaseDialog from "@shared/components/ui/BaseDialog.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import ProjectDisplayEditor from "../../components/map-config/ProjectDisplayEditor.vue";
+import LocationImagePanel from "../../components/map-config/LocationImagePanel.vue";
 
 export default {
   name: "MapConfig",
@@ -78,9 +81,10 @@ export default {
     BaseEmpty,
     BaseLoading,
     ProjectDisplayEditor,
+    LocationImagePanel,
   },
   data() {
-    return { projects: [], loading: true, showResult: false, expanded: [] };
+    return { projects: [], loading: true, saving: false, error: "", saveFailures: [], savedConfigs: {}, showResult: false, expanded: [] };
   },
   computed: {
     onMapCount() {
@@ -91,31 +95,54 @@ export default {
     this.load();
   },
   methods: {
+    locationLine(p) {
+      return locationLineLabel(p.locations, (key, params) => this.$t(key, params));
+    },
     async load() {
       this.loading = true;
-      this.projects = await fetchPublishedProjects();
-      this.loading = false;
+      this.error = "";
+      try {
+        this.projects = await fetchPublishedProjects();
+        this.savedConfigs = Object.fromEntries(this.projects.map((p) => [p.id, this.configSnapshot(p)]));
+      } catch (e) { this.error = e.message; }
+      finally { this.loading = false; }
     },
     toggleExpand(id) {
       const i = this.expanded.indexOf(id);
       if (i === -1) this.expanded.push(id);
       else this.expanded.splice(i, 1);
     },
+    configSnapshot(project) {
+      return JSON.stringify({ onHomepage: project.onHomepage, display: project.display });
+    },
     async save() {
-      await Promise.all(
-        this.projects.map((p) => saveProjectConfig(p.id, { onHomepage: p.onHomepage, display: p.display }))
-      );
-      this.showResult = true;
+      if (this.saving) return;
+      this.saving = true;
+      this.error = "";
+      this.saveFailures = [];
+      const changed = this.projects.filter((p) => this.configSnapshot(p) !== this.savedConfigs[p.id]);
+      const results = await Promise.all(changed.map(async (project) => {
+        const snapshot = this.configSnapshot(project);
+        try {
+          await saveProjectConfig(project.id, JSON.parse(snapshot));
+          this.$set(this.savedConfigs, project.id, snapshot);
+          return null;
+        } catch (e) { return { id: project.id, name: project.name, message: e.message }; }
+      }));
+      this.saveFailures = results.filter(Boolean);
+      this.saving = false;
+      this.showResult = !this.saveFailures.length;
     },
   },
 };
 </script>
 
 <style scoped>
+.mc__fieldset { border: 0; min-width: 0; }
 .mc__main {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .mc__title {
   font-weight: 700;
@@ -173,7 +200,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .mc__main {
-    padding: 2rem 1rem 3rem;
+    padding: var(--page-heading-gap) 1rem 3rem;
   }
   .mc__id {
     flex-basis: 100%;

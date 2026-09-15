@@ -65,55 +65,55 @@ const routes = [
     path: "/:locale/account",
     name: ROUTE.portal.account.profile,
     component: () => import("../pages/account-center/AccountCenter.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/account/password",
     name: ROUTE.portal.account.password,
     component: () => import("../pages/account-password/AccountPassword.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/account/edit",
     name: ROUTE.portal.account.edit,
     component: () => import("../pages/account-profile-edit/AccountProfileEdit.vue"),
-    meta: { gl: true, fadedScene: true, appear: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/account/avatar",
     name: ROUTE.portal.account.avatar,
     component: () => import("../pages/account-avatar/AccountAvatar.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/notifications",
     name: ROUTE.portal.notifications,
     component: () => import("../pages/notification-center/NotificationCenter.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/workspace/projects",
     name: ROUTE.workspace.projects.list,
     component: () => import("../pages/my-projects/MyProjects.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/workspace/projects/new",
     name: ROUTE.workspace.projects.create,
     component: MyProjectEdit,
-    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/workspace/projects/:projectId",
     name: ROUTE.workspace.projects.detail,
     component: () => import("../pages/my-projects/MyProjectManage.vue"),
-    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/workspace/projects/:projectId/edit",
     name: ROUTE.workspace.projects.edit,
     component: MyProjectEdit,
-    meta: { gl: true, fadedScene: true, appear: true, requiresAuth: true },
+    meta: { gl: false, fadedScene: true, appear: true, requiresAuth: true },
   },
   {
     path: "/:locale/results",
@@ -149,6 +149,10 @@ const router = new VueRouter({
   base: import.meta.env.BASE_URL,
 });
 
-registerGuards(router, { i18n, resolveCurrentUser: fetchCurrentUser });
+registerGuards(router, {
+  i18n,
+  resolveCurrentUser: fetchCurrentUser,
+  profileSetupRouteName: ROUTE.portal.account.edit,
+});
 
 export default router;

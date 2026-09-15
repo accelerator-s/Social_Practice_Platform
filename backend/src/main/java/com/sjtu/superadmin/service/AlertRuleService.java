@@ -91,6 +91,13 @@ public class AlertRuleService {
         }
     }
 
+    void fireLoginLock(String account) {
+        fire(AlertLevel.WARNING,
+            "账号 " + account + " 因登录失败次数过多被锁定",
+            "login-protection",
+            "alert:login-lock:" + account);
+    }
+
     private void evaluateUploadAnomalies(Instant cutoff) {
         long rejected = auditLogs.countByActionAndCreatedAtAfter(UploadAnomalyRecorder.ACTION, cutoff);
         if (rejected >= properties.uploadRejectThreshold()) {

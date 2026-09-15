@@ -12,14 +12,14 @@
         <BaseEmpty v-if="!shown.length" :text="$t('admin.projectReview.empty')" icon="alert" />
         <ul v-else class="prl__list">
           <li v-for="p in shown" :key="p.id">
-            <BaseCard pad="md" radius="8px" interactive @click.native="open(p)">
+            <BaseCard pad="md" radius="8px" interactive @click="open(p)">
               <div class="prl__row">
                 <span class="prl__name">{{ p.name }}</span>
                 <ReviewStatusTag :status="p.status" />
               </div>
               <p class="prl__sub">{{ p.owner }} · {{ p.school }}</p>
               <p class="prl__intro">{{ p.intro }}</p>
-              <p class="prl__meta">{{ p.province }} · {{ $t("admin.projectReview.submittedAt", { at: p.submittedAt }) }}</p>
+              <p class="prl__meta">{{ locationLine(p) }} · {{ $t("admin.projectReview.submittedAt", { at: p.submittedAt }) }}</p>
             </BaseCard>
           </li>
         </ul>
@@ -29,6 +29,7 @@
 
 <script>
 import { fetchProjectReviews } from "@shared/data/review.js";
+import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -72,6 +73,9 @@ export default {
     this.load();
   },
   methods: {
+    locationLine(p) {
+      return locationLineLabel(p.locations, (key, params) => this.$t(key, params));
+    },
     async load() {
       this.loading = true;
       this.projects = await fetchProjectReviews();
@@ -88,7 +92,7 @@ export default {
 .prl__main {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .prl__title {
   font-weight: 700;
@@ -137,7 +141,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .prl__main {
-    padding: 2rem 1rem 3rem;
+    padding: var(--page-heading-gap) 1rem 3rem;
   }
   .prl__list {
     margin-top: 1.1rem;

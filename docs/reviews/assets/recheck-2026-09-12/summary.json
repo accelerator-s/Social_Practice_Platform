@@ -1,0 +1,40 @@
+{
+  "routes": 46,
+  "devices": 3,
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "layoutZooms": [
+    0.8,
+    1,
+    1.25,
+    1.5,
+    2
+  ],
+  "zoomMethod": "CSS viewport reflow simulation; not mobile pinch zoom",
+  "pageChecks": 1380,
+  "buttonSpacingRechecks": 30,
+  "loadErrors": 0,
+  "horizontalOverflowCases": 0,
+  "returnSpacingMismatches": 0,
+  "crowdedPairsAfterRecheck": 0,
+  "flowChecksPassed": true,
+  "dialogCheckPassed": true,
+  "backendTests": {
+    "total": 163,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontendBuilds": [
+    "portal",
+    "unauth",
+    "admin",
+    "superadmin"
+  ],
+  "buildWarnings": [
+    "Chunks larger than 500 kB"
+  ],
+  "database": "isolated H2 in-memory database"
+}

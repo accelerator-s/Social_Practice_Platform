@@ -1,20 +1,56 @@
 package com.sjtu.project.service;
 
+import com.sjtu.project.domain.Project;
+import com.sjtu.project.domain.ProjectImageAsset;
 import com.sjtu.project.dto.ProjectImage;
+import com.sjtu.project.repository.ProjectImageAssetRepository;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
-// 从项目正文 Markdown 里抽取图片（![alt](src)），作为首页展示可选图池。
-// id 按出现顺序生成（img-1、img-2……），管理员选图存的是这个 id。
+// 首页展示可选图池：项目封面 + 正文 Markdown 图片 + 已上传但未在正文引用的图片。
+// Markdown 图片仍保留 img-1、img-2…… id，兼容已保存的首页配置。
 @Component
 public class ProjectImages {
 
     private static final Pattern IMAGE = Pattern.compile("!\\[([^\\]]*)]\\(([^)\\s]+)(?:\\s+\"[^\"]*\")?\\)");
+    private static final String COVER_ID = "cover";
+    private static final String UPLOAD_ID_PREFIX = "upload-";
 
-    public List<ProjectImage> list(String contentMarkdown) {
+    private final ProjectImageAssetRepository assets;
+
+    public ProjectImages(ProjectImageAssetRepository assets) {
+        this.assets = assets;
+    }
+
+    public List<ProjectImage> list(Project project) {
+        List<ProjectImage> images = new ArrayList<>();
+        Set<String> knownSources = new HashSet<>();
+
+        if (project.getCover() != null && !project.getCover().isBlank()) {
+            images.add(new ProjectImage(COVER_ID, "项目封面", project.getCover()));
+            knownSources.add(project.getCover());
+        }
+
+        List<ProjectImage> markdownImages = listMarkdown(project.getContentMarkdown());
+        images.addAll(markdownImages);
+        markdownImages.forEach(image -> knownSources.add(image.src()));
+
+        for (ProjectImageAsset asset : assets.findByProjectIdOrderByCreatedAtAscIdAsc(project.getId())) {
+            if (!knownSources.add(asset.getUrl())) continue;
+            String label = asset.getLabel() == null || asset.getLabel().isBlank()
+                ? "上传图片"
+                : asset.getLabel();
+            images.add(new ProjectImage(UPLOAD_ID_PREFIX + asset.getId(), label, asset.getUrl()));
+        }
+        return images;
+    }
+
+    private List<ProjectImage> listMarkdown(String contentMarkdown) {
         List<ProjectImage> images = new ArrayList<>();
         if (contentMarkdown == null || contentMarkdown.isBlank()) return images;
         Matcher matcher = IMAGE.matcher(contentMarkdown);
@@ -28,9 +64,9 @@ public class ProjectImages {
         return images;
     }
 
-    public String srcOf(String contentMarkdown, String imageId) {
+    public String srcOf(Project project, String imageId) {
         if (imageId == null || imageId.isBlank()) return null;
-        return list(contentMarkdown).stream()
+        return list(project).stream()
             .filter(img -> img.id().equals(imageId))
             .map(ProjectImage::src)
             .findFirst()

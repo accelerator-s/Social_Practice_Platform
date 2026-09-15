@@ -24,7 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// 学生报名：锁活动行判断名额，唯一约束兜底并发下的重复报名。
+// 报名时锁定活动行检查名额，唯一约束防止并发重复报名。
 @Service
 public class RegistrationService {
 

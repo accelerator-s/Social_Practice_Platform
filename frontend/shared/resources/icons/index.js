@@ -1,4 +1,4 @@
-// SVG 图标 path 数据集 —— 手绘/线性风，统一 24x24 viewBox。
+// SVG 图标 path 数据集：手绘/线性风，统一 24x24 viewBox。
 // 由 BaseIcon.vue 按 name 渲染；颜色用 currentColor 随主题。
 // 每项：{ paths: [{d, fill?}], viewBox?, stroke? }
 // 默认线性描边（stroke=currentColor, fill=none）；个别填充图标设 fill:"currentColor"。

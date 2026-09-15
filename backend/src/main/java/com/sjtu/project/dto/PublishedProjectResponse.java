@@ -8,8 +8,7 @@ public record PublishedProjectResponse(
     String id,
     String name,
     String owner,
-    String province,
-    List<Double> centroid,
+    List<ProjectLocationDto> locations,
     String summary,
     String text,
     boolean onHomepage,
@@ -18,6 +17,7 @@ public record PublishedProjectResponse(
 ) {
     public static PublishedProjectResponse from(
         Project p,
+        List<ProjectLocationDto> locations,
         String ownerName,
         String text,
         List<ProjectImage> images
@@ -26,8 +26,7 @@ public record PublishedProjectResponse(
             String.valueOf(p.getId()),
             p.getName(),
             ownerName,
-            p.getProvince(),
-            centroid(p),
+            locations,
             p.getSummary(),
             text,
             p.isOnHomepage(),
@@ -39,10 +38,5 @@ public record PublishedProjectResponse(
                 p.getDisplayImageId()
             )
         );
-    }
-
-    private static List<Double> centroid(Project p) {
-        if (p.getCentroidLng() == null || p.getCentroidLat() == null) return null;
-        return List.of(p.getCentroidLng(), p.getCentroidLat());
     }
 }

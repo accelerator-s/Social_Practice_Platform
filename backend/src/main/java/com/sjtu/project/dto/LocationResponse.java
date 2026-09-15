@@ -7,11 +7,7 @@ import java.util.List;
 public record LocationResponse(
     String id,
     String name,
-    String province,
-    Integer adcode,
-    String city,
-    Integer cityAdcode,
-    List<Double> centroid,
+    List<ProjectLocationDto> locations,
     int category,
     String categoryName,
     String pencilColor,
@@ -26,15 +22,11 @@ public record LocationResponse(
     String content,
     String cover
 ) {
-    public static LocationResponse from(Project p, String content) {
+    public static LocationResponse from(Project p, List<ProjectLocationDto> locations, String content) {
         return new LocationResponse(
             String.valueOf(p.getId()),
             p.getName(),
-            p.getProvince(),
-            p.getAdcode(),
-            p.getCity(),
-            p.getCityAdcode(),
-            centroid(p),
+            locations,
             p.getCategory(),
             p.getCategoryName(),
             p.getPencilColor(),
@@ -54,6 +46,7 @@ public record LocationResponse(
     // 首页地图投影：套用管理员策展的展示覆盖（标题/简介/封面/正文）。
     public static LocationResponse curated(
         Project p,
+        List<ProjectLocationDto> locations,
         String content,
         String name,
         String summary,
@@ -62,11 +55,7 @@ public record LocationResponse(
         return new LocationResponse(
             String.valueOf(p.getId()),
             name,
-            p.getProvince(),
-            p.getAdcode(),
-            p.getCity(),
-            p.getCityAdcode(),
-            centroid(p),
+            locations,
             p.getCategory(),
             p.getCategoryName(),
             p.getPencilColor(),
@@ -81,10 +70,5 @@ public record LocationResponse(
             content,
             cover
         );
-    }
-
-    private static List<Double> centroid(Project p) {
-        if (p.getCentroidLng() == null || p.getCentroidLat() == null) return null;
-        return List.of(p.getCentroidLng(), p.getCentroidLat());
     }
 }

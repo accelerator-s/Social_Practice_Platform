@@ -4,6 +4,7 @@
   <div class="md-editor">
     <MarkdownToolbar
       :uploading="uploading"
+      :can-upload="!!uploadImage"
       :previewing="previewing"
       @command="runCommand"
       @upload-image="onUploadImage"
@@ -14,6 +15,8 @@
       ref="input"
       class="md-editor__input"
       :value="value"
+      :aria-label="label || placeholder"
+      :readonly="uploading"
       :rows="rows"
       :placeholder="placeholder"
       @input="$emit('input', $event.target.value)"
@@ -38,7 +41,8 @@ export default {
     value: { type: String, default: "" },
     rows: { type: Number, default: 14 },
     placeholder: { type: String, default: "" },
-    // async (file) => url，未传则工具栏不渲染上传按钮以外的行为差异，仅上传时报错。
+    label: { type: String, default: "" },
+    // 未保存的项目不提供上传接口。
     uploadImage: { type: Function, default: null },
   },
   data() {
@@ -46,12 +50,14 @@ export default {
   },
   methods: {
     togglePreview() {
+      if (this.uploading) return;
       this.previewing = !this.previewing;
       if (!this.previewing) {
         this.$nextTick(() => this.$refs.input.focus());
       }
     },
     runCommand(command) {
+      if (this.uploading || this.previewing) return;
       const input = this.$refs.input;
       const text = this.value;
       const start = input.selectionStart;
@@ -109,11 +115,12 @@ export default {
       });
     },
     async onUploadImage(file) {
-      if (!this.uploadImage) return;
+      if (!this.uploadImage || this.uploading) return;
       const input = this.$refs.input;
       const start = input.selectionStart;
       const end = input.selectionEnd;
       this.uploading = true;
+      this.$emit("uploading", true);
       try {
         const url = await this.uploadImage(file);
         const alt = this.$t("common.markdown.imageAlt");
@@ -124,6 +131,7 @@ export default {
         this.$emit("upload-error", error);
       } finally {
         this.uploading = false;
+        this.$emit("uploading", false);
       }
     },
   },
@@ -131,10 +139,11 @@ export default {
 </script>
 
 <style scoped>
+.md-editor { min-width: 0; }
 .md-editor__input {
   display: block;
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 1rem;
   line-height: 1.7;
   width: 100%;
   padding: 0.7rem 0.8rem;

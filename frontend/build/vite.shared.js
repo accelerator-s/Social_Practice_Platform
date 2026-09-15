@@ -41,6 +41,9 @@ export function createConfig({
     root: appRoot,
     base,
     publicDir,
+    // 四个 dev server 会同时预构建不同的依赖集。隔离缓存避免彼此覆盖
+    // browserHash，否则懒加载页面会因 `504 Outdated Optimize Dep` 无法进入。
+    cacheDir: path.resolve(frontendRoot, "node_modules", `.vite-${appName}`),
     // .env 位于 frontend/ 根，而各 app root 在 apps/<app>/，需显式指回，否则
     // VITE_AMAP_KEY 读不到。
     envDir: frontendRoot,

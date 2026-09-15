@@ -1,13 +1,15 @@
 package com.sjtu.activity.dto;
 
 import com.sjtu.activity.domain.Activity;
+import com.sjtu.activity.domain.LocationSeqs;
 import java.time.LocalDate;
+import java.util.List;
 
 // 活动视图，对齐 frontend/shared/data/schema.js 的 Activity。
 // 不返回 registerFields，前端会回落默认的姓名/学号/联系方式/备注四项。
 public record ActivityResponse(
     String id,
-    String locationId,
+    String projectId,
     String title,
     String date,
     String endDate,
@@ -15,7 +17,8 @@ public record ActivityResponse(
     int capacity,
     long enrolled,
     String description,
-    String registrationStatus
+    String registrationStatus,
+    List<Integer> locationSeqs
 ) {
     public static ActivityResponse from(Activity a, long enrolled) {
         return from(a, enrolled, null);
@@ -32,7 +35,8 @@ public record ActivityResponse(
             a.getCapacity(),
             enrolled,
             a.getDescription(),
-            registrationStatus
+            registrationStatus,
+            LocationSeqs.parse(a.getLocationSeqs())
         );
     }
 

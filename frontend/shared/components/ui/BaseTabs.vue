@@ -1,4 +1,4 @@
-<!-- 页内筛选选项卡 —— 下划线高亮，配合 v-model 使用。
+<!-- 页内筛选选项卡：下划线高亮，配合 v-model 使用。
      用法：<BaseTabs v-model="filter" :items="[{ label, value }]" /> -->
 <template>
   <nav class="base-tabs" role="tablist">

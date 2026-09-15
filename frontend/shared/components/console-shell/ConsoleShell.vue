@@ -18,14 +18,16 @@
 
       <div class="console__actions base-topbar__actions">
         <LanguageToggle class="console__language" />
-        <TopbarNotificationLink :href="portalUrls.notifications" />
+        <TopbarNotificationLink class="compact-hide" :href="portalUrls.notifications" />
 
         <div
-          class="base-topbar__account"
-          @mouseenter="accountMenuOpen = true"
+          class="base-topbar__account compact-hide"
+          @keydown.esc.stop.prevent="closeAccountMenu"
+          @focusout="onAccountFocusOut"
           @mouseleave="accountMenuOpen = false"
         >
           <button
+            ref="accountTrigger"
             class="base-topbar__icon-action"
             type="button"
             :aria-label="$t('common.account.menu')"
@@ -55,7 +57,7 @@
         </div>
 
         <button
-          class="base-topbar__icon-action"
+          class="base-topbar__icon-action compact-hide"
           type="button"
           :aria-label="isDark ? $t('common.theme.toLight') : $t('common.theme.toDark')"
           @click="onToggleTheme"
@@ -103,6 +105,15 @@
     <transition name="console-drawer">
       <div v-if="drawerOpen" class="console__drawer" @click.self="drawerOpen = false">
         <nav class="console__drawer-panel">
+          <LanguageToggle class="console__drawer-language" />
+          <div class="console__group console__compact-actions">
+            <a class="console__navlink" :href="portalUrls.account">{{ $t("common.account.profile") }}</a>
+            <a class="console__navlink" :href="portalUrls.notifications">{{ $t("common.notifications") }}</a>
+            <a class="console__navlink" :href="portalUrls.password">{{ $t("common.account.changePassword") }}</a>
+            <a v-if="consoleSwitch" class="console__navlink" :href="switchUrl">{{ $t(consoleSwitch.key) }}</a>
+            <button class="console__navlink" type="button" @click="onToggleTheme">{{ isDark ? $t("common.theme.toLight") : $t("common.theme.toDark") }}</button>
+            <button class="console__navlink" type="button" @click="onLogout">{{ $t("common.account.logout") }}</button>
+          </div>
           <div class="console__group">
             <p class="console__group-caption">{{ $t("common.console.portalNav") }}</p>
             <a
@@ -151,7 +162,7 @@ export default {
   props: {
     // 品牌文案 i18n 键。
     brandKey: { type: String, required: true },
-    // 品牌链接与「概览」落点的路由名（各控制台的首页）。
+    // 品牌链接和「概览」都跳转到控制台首页。
     homeName: { type: String, required: true },
     // 左侧分组导航：[{ caption, items: [{ name, key, icon }] }]。
     navGroups: { type: Array, required: true },
@@ -210,6 +221,13 @@ export default {
     if (this._offTheme) this._offTheme();
   },
   methods: {
+    closeAccountMenu() {
+      this.accountMenuOpen = false;
+      this.$refs.accountTrigger?.focus();
+    },
+    onAccountFocusOut(event) {
+      if (!event.currentTarget.contains(event.relatedTarget)) this.accountMenuOpen = false;
+    },
     onToggleTheme() {
       toggleTheme();
     },
@@ -334,6 +352,9 @@ export default {
   z-index: 19;
   background: var(--shadow);
 }
+.console__drawer-language {
+  margin-bottom: 1.5rem;
+}
 .console__drawer-panel {
   position: absolute;
   top: 0;
@@ -379,5 +400,12 @@ export default {
   .console__brand {
     max-width: calc(100vw - 12rem);
   }
+}
+.console__compact-actions { display: none; }
+.console__compact-actions button { border: 0; background: transparent; font: inherit; text-align: left; }
+@media (max-width: 20rem) {
+  .compact-hide { display: none; }
+  .console__compact-actions { display: block; }
+  .console__brand { max-width: calc(100vw - 5rem); }
 }
 </style>

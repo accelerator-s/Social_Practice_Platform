@@ -118,6 +118,7 @@
 
 <script>
 import { fetchAllResults, fetchLocations, fetchResults } from "@shared/data/api.js";
+import { formatLocationSummary } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -208,8 +209,7 @@ export default {
       if (!query) return this.projects;
       return this.projects.filter((project) => [
         project.name,
-        project.province,
-        project.city,
+        ...(project.locations || []).flatMap((location) => [location.province, location.city]),
       ].some((value) => String(value || "").toLocaleLowerCase().includes(query)));
     },
   },
@@ -284,10 +284,13 @@ export default {
       this.page = 1;
     },
     projectPlace(project) {
-      const values = [project && project.province, project && project.city]
+      const { province, city, extraCount } = formatLocationSummary(project && project.locations);
+      const values = [province, city]
         .filter(Boolean)
         .filter((value, index, all) => all.indexOf(value) === index);
-      return values.join(" · ") || this.$t("portal.publicResults.placeUnknown");
+      if (!values.length) return this.$t("portal.publicResults.placeUnknown");
+      if (extraCount > 0) values.push(this.$t("common.location.more", { count: extraCount }));
+      return values.join(" · ");
     },
   },
 };
@@ -303,7 +306,7 @@ export default {
   z-index: 1;
   max-width: 64rem;
   margin: 0 auto;
-  padding: 6rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
 .pub-results__title {
   font-weight: 700;

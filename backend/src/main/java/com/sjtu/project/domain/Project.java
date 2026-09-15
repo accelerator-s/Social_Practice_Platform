@@ -28,23 +28,6 @@ public class Project {
     @Column(length = 500)
     private String summary;
 
-    @Column(length = 60)
-    private String province;
-
-    private Integer adcode;
-
-    @Column(length = 60)
-    private String city;
-
-    @Column(name = "city_adcode")
-    private Integer cityAdcode;
-
-    @Column(name = "centroid_lng")
-    private Double centroidLng;
-
-    @Column(name = "centroid_lat")
-    private Double centroidLat;
-
     @Column(nullable = false)
     private int category;
 
@@ -174,54 +157,6 @@ public class Project {
 
     public void setSummary(String summary) {
         this.summary = summary;
-    }
-
-    public String getProvince() {
-        return province;
-    }
-
-    public void setProvince(String province) {
-        this.province = province;
-    }
-
-    public Integer getAdcode() {
-        return adcode;
-    }
-
-    public void setAdcode(Integer adcode) {
-        this.adcode = adcode;
-    }
-
-    public String getCity() {
-        return city;
-    }
-
-    public void setCity(String city) {
-        this.city = city;
-    }
-
-    public Integer getCityAdcode() {
-        return cityAdcode;
-    }
-
-    public void setCityAdcode(Integer cityAdcode) {
-        this.cityAdcode = cityAdcode;
-    }
-
-    public Double getCentroidLng() {
-        return centroidLng;
-    }
-
-    public void setCentroidLng(Double centroidLng) {
-        this.centroidLng = centroidLng;
-    }
-
-    public Double getCentroidLat() {
-        return centroidLat;
-    }
-
-    public void setCentroidLat(Double centroidLat) {
-        this.centroidLat = centroidLat;
     }
 
     public int getCategory() {

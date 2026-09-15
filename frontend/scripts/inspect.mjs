@@ -1,4 +1,4 @@
-// 一次性页面巡检脚本（仅本地，临时）：用 Playwright + Chromium 遍历核心路由，
+// 本地页面巡检：用 Playwright + Chromium 遍历路由，
 // 亮/暗双主题各截一张全页图，并程序化检查：横向溢出、主题变量、空元素、对比度。
 // 用法：INSPECT_EMAIL=… INSPECT_PASSWORD=… node scripts/inspect.mjs
 // 凭据可选：未提供时跳过需要登录的路由，公开页照常巡检。
@@ -7,8 +7,7 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 
-const OUT = "/tmp/inspect-shots";
-fs.rmSync(OUT, { recursive: true, force: true });
+const OUT = process.env.INSPECT_OUT || `/tmp/inspect-shots-${Date.now()}`;
 fs.mkdirSync(OUT, { recursive: true });
 
 const PORTAL = "http://localhost:5173";
@@ -19,51 +18,57 @@ const ROLE_COOKIE = "social-practice-role";
 // {占位符} 表示详情页 id，登录后从各列表接口解析真实 id 填入，解析不到则跳过该条。
 const RAW_ROUTES = [
   ["portal", `${PORTAL}/zh`, "首页(3D地图)"],
+  ["portal", `${PORTAL}/zh?map=1`, "地图浏览"],
   ["portal", `${PORTAL}/zh/projects`, "项目库"],
   ["portal", `${PORTAL}/zh/projects/{projectId}`, "项目详情"],
   ["portal", `${PORTAL}/zh/projects/{projectId}/results`, "成果库"],
   ["portal", `${PORTAL}/zh/projects/{projectId}/apply`, "活动报名"],
-  ["unauth", "http://localhost:5174/unauth/zh/login", "登录"],
-  ["unauth", "http://localhost:5174/unauth/zh/register", "注册"],
-  ["unauth", "http://localhost:5174/unauth/zh/reset", "找回密码"],
+  ["unauth", "http://localhost:5173/unauth/zh/login", "登录"],
+  ["unauth", "http://localhost:5173/unauth/zh/register", "注册"],
+  ["unauth", "http://localhost:5173/unauth/zh/reset", "找回密码"],
   ["portal", `${PORTAL}/zh/account`, "用户中心"],
   ["portal", `${PORTAL}/zh/account/password`, "修改密码"],
   ["portal", `${PORTAL}/zh/account/edit`, "个人信息编辑"],
   ["portal", `${PORTAL}/zh/account/avatar`, "修改头像"],
   ["portal", `${PORTAL}/zh/notifications`, "通知中心"],
   ["portal", `${PORTAL}/zh/workspace/projects`, "我的项目"],
+  ["portal", `${PORTAL}/zh/workspace/projects/new`, "新建项目"],
   ["portal", `${PORTAL}/zh/workspace/projects/{wsProject1}`, "项目管理1"],
   ["portal", `${PORTAL}/zh/workspace/projects/{wsProject2}`, "项目管理2"],
   ["portal", `${PORTAL}/zh/workspace/projects/{wsDraft}/edit`, "四步申报编辑"],
   ["portal", `${PORTAL}/zh/results`, "公开成果库"],
   ["portal", `${PORTAL}/zh/results/{resultId}`, "公开成果详情"],
   ["portal", `${PORTAL}/zh/404`, "404"],
-  ["admin", "http://localhost:5175/admin/zh", "审核首页"],
-  ["admin", "http://localhost:5175/admin/zh/reviews/projects", "项目审核列表"],
-  ["admin", "http://localhost:5175/admin/zh/reviews/projects/{reviewProjectId}", "项目审核详情"],
-  ["admin", "http://localhost:5175/admin/zh/reviews/outcomes", "成果审核列表"],
-  ["admin", "http://localhost:5175/admin/zh/reviews/outcomes/{reviewOutcomeId}", "成果审核详情"],
-  ["admin", "http://localhost:5175/admin/zh/records", "审核记录"],
-  ["admin", "http://localhost:5175/admin/zh/manage/projects", "项目管理"],
-  ["admin", "http://localhost:5175/admin/zh/map-config", "首页地图配置"],
-  ["superadmin", "http://localhost:5176/superadmin/zh", "运维总览"],
-  ["superadmin", "http://localhost:5176/superadmin/zh/users", "用户管理列表"],
-  ["superadmin", "http://localhost:5176/superadmin/zh/users/{userId}", "用户详情"],
-  ["superadmin", "http://localhost:5176/superadmin/zh/governance", "行为异常检测"],
-  ["superadmin", "http://localhost:5176/superadmin/zh/monitoring", "流量监控"],
-  ["superadmin", "http://localhost:5176/superadmin/zh/alerts", "告警中心"],
-  ["superadmin", "http://localhost:5176/superadmin/zh/audit", "操作日志"],
-  ["superadmin", "http://localhost:5176/superadmin/zh/stats", "运行统计"],
+  ["portal", `${PORTAL}/zh/403`, "403"],
+  ["admin", "http://localhost:5173/admin/zh", "审核首页"],
+  ["admin", "http://localhost:5173/admin/zh/reviews/projects", "项目审核列表"],
+  ["admin", "http://localhost:5173/admin/zh/reviews/projects/{reviewProjectId}", "项目审核详情"],
+  ["admin", "http://localhost:5173/admin/zh/reviews/outcomes", "成果审核列表"],
+  ["admin", "http://localhost:5173/admin/zh/reviews/outcomes/{reviewOutcomeId}", "成果审核详情"],
+  ["admin", "http://localhost:5173/admin/zh/records", "审核记录"],
+  ["admin", "http://localhost:5173/admin/zh/manage/projects", "项目管理"],
+  ["admin", "http://localhost:5173/admin/zh/map-config", "首页地图配置"],
+  ["superadmin", "http://localhost:5173/superadmin/zh", "运维总览"],
+  ["superadmin", "http://localhost:5173/superadmin/zh/users", "用户管理列表"],
+  ["superadmin", "http://localhost:5173/superadmin/zh/admins", "管理员管理"],
+  ["superadmin", "http://localhost:5173/superadmin/zh/users/{userId}", "用户详情"],
+  ["superadmin", "http://localhost:5173/superadmin/zh/governance", "行为异常检测"],
+  ["superadmin", "http://localhost:5173/superadmin/zh/monitoring", "流量监控"],
+  ["superadmin", "http://localhost:5173/superadmin/zh/alerts", "告警中心"],
+  ["superadmin", "http://localhost:5173/superadmin/zh/audit", "操作日志"],
+  ["superadmin", "http://localhost:5173/superadmin/zh/stats", "运行统计"],
   // 英文抽检：确认 en 字典渲染、无缺键回退。
   ["portal", `${PORTAL}/en`, "首页(EN)"],
   ["portal", `${PORTAL}/en/projects`, "项目库(EN)"],
   ["portal", `${PORTAL}/en/projects/{projectId}`, "项目详情(EN)"],
   ["portal", `${PORTAL}/en/account`, "用户中心(EN)"],
-  ["unauth", "http://localhost:5174/unauth/en/login", "登录(EN)"],
-  ["admin", "http://localhost:5175/admin/en", "审核首页(EN)"],
+  ["unauth", "http://localhost:5173/unauth/en/login", "登录(EN)"],
+  ["admin", "http://localhost:5173/admin/en", "审核首页(EN)"],
 ];
 
-const THEMES = ["light", "dark"];
+const THEMES = process.env.INSPECT_THEMES
+  ? process.env.INSPECT_THEMES.split(",")
+  : ["light", "dark"];
 
 // 可选：只巡检指定应用（逗号分隔），便于聚焦某控制台快速回归，例如
 // INSPECT_APPS=admin,superadmin node scripts/inspect.mjs；缺省则全量。
@@ -71,7 +76,7 @@ const ONLY_APPS = process.env.INSPECT_APPS
   ? new Set(process.env.INSPECT_APPS.split(",").map((s) => s.trim()))
   : null;
 
-// —— 登录态：凭据存在时走真实登录接口拿后端签发的 cookie，不伪造任何 token。 ——
+// 使用登录接口签发的 cookie 访问受保护页面。
 // 走 portal 的 dev 代理（5173/api），保证 cookie 的 localhost 域与页面一致。
 let authCookies = null;
 let role = null;
@@ -116,7 +121,7 @@ let role = null;
 function requiredRole(app, url) {
   if (app === "superadmin") return "superadmin";
   if (app === "admin") return "admin";
-  if (/\/(zh|en)\/(account|notifications|workspace)(\/|$)/.test(url)) return "user";
+  if (app === "portal") return "user";
   return null;
 }
 
@@ -128,7 +133,7 @@ function roleSatisfies(need) {
   return role === need;
 }
 
-// —— 详情页 id 解析：调对应列表接口取第一条真实数据。 ——
+// 从列表接口获取详情页 id。
 async function api(pathname) {
   const headers = authCookies
     ? { cookie: authCookies.map((c) => `${c.name}=${c.value}`).join("; ") }
@@ -150,8 +155,10 @@ async function resolveId(key, fn) {
   }
 }
 
-await resolveId("projectId", async () => (await api("/locations"))[0]?.id);
-await resolveId("resultId", async () => (await api("/results"))[0]?.id);
+if (roleSatisfies("user")) {
+  await resolveId("projectId", async () => (await api("/locations"))[0]?.id);
+  await resolveId("resultId", async () => (await api("/results"))[0]?.id);
+}
 if (roleSatisfies("user")) {
   await resolveId("wsProject1", async () => (await api("/workspace/projects"))[0]?.id);
   await resolveId("wsProject2", async () => (await api("/workspace/projects"))[1]?.id);
@@ -173,6 +180,7 @@ if (roleSatisfies("superadmin")) {
 const ROUTES = [];
 for (const [app, rawUrl, label] of RAW_ROUTES) {
   if (ONLY_APPS && !ONLY_APPS.has(app)) continue;
+  if (process.env.INSPECT_LABELS && !process.env.INSPECT_LABELS.split(",").includes(label)) continue;
   const need = requiredRole(app, rawUrl);
   if (!roleSatisfies(need)) {
     console.log(`跳过(需 ${need} 登录态): ${app} / ${label}`);
@@ -193,7 +201,7 @@ for (const [app, rawUrl, label] of RAW_ROUTES) {
 if (idErrors.length) console.log("id 解析失败项:", idErrors.join(", "));
 
 // 页面内诊断：返回排版/主题/元素完整性相关的可量化信号。
-function diagnose() {
+function diagnose({ layoutOnly = false } = {}) {
   const docEl = document.documentElement;
   const cs = getComputedStyle(docEl);
   const themeVars = {};
@@ -212,6 +220,7 @@ function diagnose() {
   const inScrollRegion = (el) => {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       const ox = getComputedStyle(p).overflowX;
+      if (p.matches(".page-layer, .console__main, .console__body, .console")) continue;
       if ((ox === "auto" || ox === "scroll") && p.getBoundingClientRect().right <= vw + 2) return true;
     }
     return false;
@@ -295,7 +304,7 @@ function diagnose() {
   // 只检查叶子文本节点（避免父容器重复计 innerText），用户标准：所有文字都要看得清、不与背景融为一体。
   // 阈值 3.0：低于此值视为偏融背景；<1.6 视为严重（近乎不可读）。
   const lowContrast = [];
-  const textEls = [...document.querySelectorAll("p, h1, h2, h3, h4, h5, a, span, li, label, button, time, dt, dd, strong, small")];
+  const textEls = layoutOnly ? [] : [...document.querySelectorAll("p, h1, h2, h3, h4, h5, a, span, li, label, button, time, dt, dd, strong, small")];
   for (const el of textEls) {
     const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
     if (ownText.length < 2) continue; // 只看自己直接持有文本的元素
@@ -339,7 +348,7 @@ function diagnose() {
   const blocks = [...main.children].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 4 && r.width > 4);
   // 首屏覆盖：把首屏按 20px 行切片，统计有内容覆盖的行数。
   let coveredRows = 0;
-  const rows = Math.floor(vh / 20);
+  const rows = layoutOnly ? 0 : Math.floor(vh / 20);
   for (let i = 0; i < rows; i++) {
     const y = i * 20 + 5;
     const covered = [...main.querySelectorAll("*")].some((el) => {
@@ -364,6 +373,31 @@ function diagnose() {
   const contentWidthRatio = Math.round((mainRect.width / vw) * 100);
 
   return {
+    crowdedPairs: (() => {
+      const pairs = [];
+      for (const element of document.querySelectorAll(".base-form-item, .base-card, .base-btn")) {
+        const next = element.nextElementSibling;
+        if (!next || !next.matches(".base-form-item, .base-card, .base-btn")) continue;
+        const a = element.getBoundingClientRect(), b = next.getBoundingClientRect();
+        if (!a.width || !a.height || !b.width || !b.height) continue;
+        const sameRow = Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+        const gap = sameRow ? Math.max(a.left, b.left) - Math.min(a.right, b.right) : Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
+        if (gap < 8) pairs.push({ first: element.className, second: next.className, gap: Math.round(gap) });
+      }
+      return pairs;
+    })(),
+    returnLinkGaps: (() => {
+      const bar = document.querySelector(".base-topbar");
+      const back = document.querySelector(".page-layer .base-back-link, .console__main .base-back-link");
+      if (!bar || !back || !back.nextElementSibling) return null;
+      const rect = back.getBoundingClientRect();
+      return { above: Math.round(rect.top - bar.getBoundingClientRect().bottom), below: Math.round(back.nextElementSibling.getBoundingClientRect().top - rect.bottom) };
+    })(),
+    topGap: (() => {
+      const bar = document.querySelector(".base-topbar");
+      const heading = document.querySelector("main h1, .page-layer h1, .console__main h1");
+      return bar && heading ? Math.round(heading.getBoundingClientRect().top - bar.getBoundingClientRect().bottom) : null;
+    })(),
     dataTheme,
     themeVars,
     horizontalOverflow,
@@ -389,18 +423,25 @@ const DEVICES = [
   { name: "mobile", viewport: { width: 360, height: 800 }, mobile: true, dpr: 3 },
 ];
 
-const report = [];
+// 通过缩小 CSS 视口模拟浏览器缩放后的排版；不是移动端双指放大。
+const ZOOMS = (process.env.INSPECT_ZOOMS || "1").split(",").map(Number);
+if (ZOOMS.some((zoom) => !Number.isFinite(zoom) || zoom <= 0)) throw new Error("INSPECT_ZOOMS 必须为正数");
+const reportPath = path.join(OUT, "report.json");
+const report = process.env.INSPECT_RESUME && fs.existsSync(reportPath)
+  ? JSON.parse(fs.readFileSync(reportPath, "utf8")).filter((entry) => entry.ok) : [];
 
 const browser = await chromium.launch(
   process.env.INSPECT_BROWSER_EXECUTABLE
     ? { executablePath: process.env.INSPECT_BROWSER_EXECUTABLE }
     : {}
 );
-for (const device of DEVICES) {
+for (const device of DEVICES.filter((d) => !process.env.INSPECT_DEVICES
+  || process.env.INSPECT_DEVICES.split(",").includes(d.name))) {
+  for (const zoom of ZOOMS) {
   for (const theme of THEMES) {
     const ctx = await browser.newContext({
-      viewport: device.viewport,
-      deviceScaleFactor: device.dpr || 1,
+      viewport: { width: Math.round(device.viewport.width / zoom), height: Math.round(device.viewport.height / zoom) },
+      deviceScaleFactor: (device.dpr || 1) * zoom,
       isMobile: device.mobile,
       hasTouch: device.mobile,
       colorScheme: theme === "dark" ? "dark" : "light",
@@ -417,18 +458,36 @@ for (const device of DEVICES) {
 
     const page = await ctx.newPage();
     const pageErrors = [];
+    const pendingApi = new Set();
+    page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) pendingApi.add(request); });
+    page.on("requestfinished", (request) => pendingApi.delete(request));
+    page.on("requestfailed", (request) => pendingApi.delete(request));
     page.on("pageerror", (e) => pageErrors.push(String(e).slice(0, 200)));
     page.on("console", (m) => { if (m.type() === "error") pageErrors.push("console:" + m.text().slice(0, 160)); });
 
+    page.on("response", (response) => {
+      if (response.status() >= 400 && new URL(response.url()).pathname.startsWith("/api/")) {
+        pageErrors.push(`HTTP ${response.status()} ${new URL(response.url()).pathname}`);
+      }
+    });
+
     for (const [app, url, label] of ROUTES) {
-      const entry = { app, label, url, theme, device: device.name, ok: true, errors: [] };
+      if (report.some((entry) => entry.url === url && entry.theme === theme && entry.device === device.name && entry.zoom === zoom)) continue;
+      const entry = { app, label, url, theme, device: device.name, zoom, ok: true, errors: [] };
       try {
-        // 仅 portal 需等网络空闲（3D 地图异步加载 GeoJSON/纹理）；其余应用在 dev 下有 HMR
-        // 常驻 WebSocket，networkidle 永不触发会白等到超时，改用 domcontentloaded + 固定 settle。
-        const waitMode = app === "portal" ? "networkidle" : "domcontentloaded";
+        // 地图和外部服务可能持续请求；等待页面挂载后记录实际加载状态。
+        const waitMode = "domcontentloaded";
         await page.goto(url, { waitUntil: waitMode, timeout: 20000 });
-        await page.waitForTimeout(900); // 等接口数据渲染与过渡动画完成。
-        const diag = await page.evaluate(diagnose);
+        await page.waitForTimeout(Number(process.env.INSPECT_SETTLE_MS || 900));
+        const apiDeadline = Date.now() + 15000;
+        while (pendingApi.size && Date.now() < apiDeadline) await page.waitForTimeout(100);
+        if (pendingApi.size) throw new Error("接口请求超过 15 秒未完成");
+        await page.locator("h1:visible, .page-layer:visible, .auth-panel:visible, .console__main:visible").first().waitFor({ timeout: 15000 });
+        entry.finalUrl = page.url();
+        if (new URL(entry.finalUrl).pathname !== new URL(url).pathname) {
+          throw new Error(`意外跳转: ${url} -> ${entry.finalUrl}`);
+        }
+        const diag = await page.evaluate(diagnose, { layoutOnly: !!process.env.INSPECT_LAYOUT_ONLY });
         Object.assign(entry, diag);
         // 控制台壳把主内容放进内部滚动容器（overflow 隐藏），整页截图默认只到首屏；
         // 截图前临时放开高度/overflow，让文档回到自然流，fullPage 才能拍全下方内容。诊断已在此前完成。
@@ -444,25 +503,31 @@ for (const device of DEVICES) {
           });
           await page.waitForTimeout(150);
         }
-        const safe = `${app}__${label}__${device.name}__${theme}`.replace(/[^\w\u4e00-\u9fa5]+/g, "_");
+        const safe = `${app}__${label}__${device.name}__${theme}__zoom${zoom}`.replace(/[^\w\u4e00-\u9fa5]+/g, "_");
         const shot = path.join(OUT, safe + ".png");
-        await page.screenshot({ path: shot, fullPage: true });
-        entry.shot = shot;
-        entry.errors = pageErrors.splice(0).filter((x) => !/404|Outdated Optimize Dep|Failed to load resource/.test(x));
+        if (!process.env.INSPECT_SCREENSHOT_ZOOMS || process.env.INSPECT_SCREENSHOT_ZOOMS.split(",").map(Number).includes(zoom)) {
+          await page.screenshot({ path: shot, fullPage: true });
+          entry.shot = shot;
+        }
+        entry.errors = pageErrors.splice(0);
+        if (entry.errors.length) entry.ok = false;
       } catch (e) {
         entry.ok = false;
         entry.errors = [String(e).slice(0, 200), ...pageErrors.splice(0)];
       }
       report.push(entry);
+      fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
+      console.log(`[${device.name}/${theme}/${zoom}] ${label}: ${entry.ok ? "已检查" : "有错误"}`);
     }
     await ctx.close();
   }
+}
 }
 await browser.close();
 
 fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
 
-// 控制台精简汇总：只打印有问题的项。404/dep 噪声已在上面过滤。
+// 控制台精简汇总：保留脚本错误和失败请求，避免将重定向或加载失败当成通过。
 console.log("\n===== 巡检汇总 =====");
 for (const e of report) {
   const flags = [];
@@ -483,3 +548,5 @@ for (const e of report) {
 }
 console.log("\n截图与完整 report.json 位于:", OUT);
 console.log(`总页面数(${DEVICES.length}视口x${THEMES.length}主题):`, report.length);
+
+if (report.some((entry) => !entry.ok)) process.exitCode = 1;

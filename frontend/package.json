@@ -19,7 +19,9 @@
     "preview:portal": "vite preview --config vite.portal.config.js",
     "preview:unauth": "vite preview --config vite.unauth.config.js",
     "preview:admin": "vite preview --config vite.admin.config.js",
-    "preview:superadmin": "vite preview --config vite.superadmin.config.js"
+    "preview:superadmin": "vite preview --config vite.superadmin.config.js",
+    "inspect": "node scripts/inspect.mjs",
+    "inspect:browser": "playwright install chromium"
   },
   "dependencies": {
     "@amap/amap-jsapi-loader": "^1.0.1",
@@ -35,6 +37,7 @@
   },
   "devDependencies": {
     "concurrently": "^10.0.3",
+    "playwright": "1.60.0",
     "vite": "^4.5.14",
     "vite-plugin-glsl": "1.2.1",
     "vite-plugin-vue2": "2.0.3",

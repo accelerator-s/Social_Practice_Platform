@@ -18,19 +18,55 @@
               <div class="gov__row">
                 <div class="gov__id">
                   <span class="gov__name">{{ u.name }}</span>
+                  <span class="gov__account">
+                    {{ u.email || "-" }} · ID {{ u.userId }}
+                  </span>
                   <span class="gov__reason">{{ u.reason }}</span>
                 </div>
                 <BaseTag :variant="u.status === 'active' ? 'surface' : 'solid'">
-                  {{ u.status === "active" ? $t("superadmin.governance.statusActive") : $t("superadmin.governance.statusHandled") }}
+                  {{ governanceStatus(u.status) }}
                 </BaseTag>
+                <BaseTag :variant="u.accountStatus === 'disabled' ? 'solid' : 'chip'">
+                  {{ u.accountStatus === "disabled" ? $t("superadmin.governance.accountDisabled") : $t("superadmin.governance.accountActive") }}
+                </BaseTag>
+                <BaseButton variant="outline" size="sm" @click="viewUser(u)">
+                  {{ $t("superadmin.governance.viewUser") }}
+                </BaseButton>
                 <BaseButton
-                  v-if="u.status === 'active'"
+                  v-if="u.unlockAvailable"
+                  variant="solid"
+                  size="sm"
+                  :disabled="saving"
+                  @click="unlock(u)"
+                >
+                  {{ $t("superadmin.governance.unlockLogin") }}
+                </BaseButton>
+                <BaseButton
+                  v-if="u.status !== 'allowlisted'"
                   variant="outline"
                   size="sm"
                   :disabled="saving"
-                  @click="dispose(u, $t('superadmin.governance.kindUser'))"
+                  @click="setAllowlist(u, true)"
                 >
-                  {{ $t("superadmin.governance.disposeUser") }}
+                  {{ $t("superadmin.governance.allowlist") }}
+                </BaseButton>
+                <BaseButton
+                  v-if="u.status === 'allowlisted'"
+                  variant="outline"
+                  size="sm"
+                  :disabled="saving"
+                  @click="setAllowlist(u, false)"
+                >
+                  {{ $t("superadmin.governance.removeAllowlist") }}
+                </BaseButton>
+                <BaseButton
+                  v-if="u.accountStatus === 'active'"
+                  variant="outline"
+                  size="sm"
+                  :disabled="saving"
+                  @click="pendingDisable = u"
+                >
+                  {{ $t("superadmin.governance.disableUser") }}
                 </BaseButton>
               </div>
             </BaseCard>
@@ -74,11 +110,31 @@
         <BaseButton variant="solid" @click="showResult = false">{{ $t("superadmin.common.gotIt") }}</BaseButton>
       </template>
     </BaseDialog>
+
+    <BaseDialog
+      :open="Boolean(pendingDisable)"
+      :title="$t('superadmin.governance.disableTitle')"
+      size="sm"
+      @close="pendingDisable = null"
+    >
+      {{ $t("superadmin.governance.disableConfirm", { name: pendingDisable ? pendingDisable.name : "" }) }}
+      <template #footer>
+        <BaseButton variant="outline" @click="pendingDisable = null">{{ $t("superadmin.users.cancel") }}</BaseButton>
+        <BaseButton :disabled="saving" @click="disablePendingUser">{{ $t("superadmin.governance.disableUser") }}</BaseButton>
+      </template>
+    </BaseDialog>
   </div>
 </template>
 
 <script>
-import { fetchGovernance, disposeGovernanceFlag } from "@shared/data/superadmin.js";
+import {
+  fetchGovernance,
+  disposeGovernanceFlag,
+  unlockLoginFromGovernance,
+  allowlistGovernanceUser,
+  removeGovernanceUserAllowlist,
+  disableGovernanceUser,
+} from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -99,6 +155,7 @@ export default {
       saving: false,
       showResult: false,
       resultBody: "",
+      pendingDisable: null,
     };
   },
   created() {
@@ -132,6 +189,64 @@ export default {
         this.showResult = true;
       }
     },
+    async unlock(item) {
+      if (this.saving) return;
+      this.saving = true;
+      try {
+        const updated = await unlockLoginFromGovernance(item.id);
+        item.status = updated.status;
+        item.unlockAvailable = false;
+        this.resultBody = this.$t("superadmin.governance.unlockResult");
+      } catch (e) {
+        this.resultBody = this.$t("superadmin.common.actionFailed");
+      } finally {
+        this.saving = false;
+        this.showResult = true;
+      }
+    },
+    governanceStatus(status) {
+      if (status === "active") return this.$t("superadmin.governance.statusActive");
+      if (status === "allowlisted") return this.$t("superadmin.governance.statusAllowlisted");
+      return this.$t("superadmin.governance.statusHandled");
+    },
+    viewUser(item) {
+      this.$router.push(this.$loc({ name: this.$routes.superadmin.users.detail, params: { userId: item.userId } }));
+    },
+    async setAllowlist(item, enabled) {
+      if (this.saving) return;
+      this.saving = true;
+      try {
+        const updated = enabled
+          ? await allowlistGovernanceUser(item.id)
+          : await removeGovernanceUserAllowlist(item.id);
+        item.status = updated.status;
+        this.resultBody = this.$t(enabled
+          ? "superadmin.governance.allowlistResult"
+          : "superadmin.governance.removeAllowlistResult");
+      } catch (e) {
+        this.resultBody = this.$t("superadmin.common.actionFailed");
+      } finally {
+        this.saving = false;
+        this.showResult = true;
+      }
+    },
+    async disablePendingUser() {
+      if (!this.pendingDisable || this.saving) return;
+      const item = this.pendingDisable;
+      this.saving = true;
+      try {
+        const updated = await disableGovernanceUser(item.id);
+        item.status = updated.status;
+        item.accountStatus = "disabled";
+        this.resultBody = this.$t("superadmin.governance.disableResult");
+      } catch (e) {
+        this.resultBody = this.$t("superadmin.common.actionFailed");
+      } finally {
+        this.pendingDisable = null;
+        this.saving = false;
+        this.showResult = true;
+      }
+    },
   },
 };
 </script>
@@ -140,7 +255,7 @@ export default {
 .gov__main {
   max-width: 52rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .gov__title {
   font-weight: 700;
@@ -183,6 +298,11 @@ export default {
 .gov__reason {
   font-size: 0.8rem;
   opacity: 0.6;
+  margin-top: 0.2rem;
+}
+.gov__account {
+  font-size: 0.78rem;
+  opacity: 0.72;
   margin-top: 0.2rem;
 }
 </style>

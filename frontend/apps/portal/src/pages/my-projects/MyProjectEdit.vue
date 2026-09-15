@@ -27,26 +27,33 @@
           {{ $t("portal.myProjectEdit.rejectedNote", { note: rejectedNote }) }}
         </p>
 
-        <ol v-if="!isCreate" class="edit__steps">
+        <p class="edit__hint">{{ $t("portal.myProjectEdit.workflowHint") }}</p>
+        <div class="edit__actions">
+          <BaseButton variant="outline" :loading="saving" :disabled="submitting || imageUploading" @click="isCreate ? onCreate() : autoSave()">
+            {{ $t("portal.myProjectEdit.saveDraft") }}
+          </BaseButton>
+          <span class="edit__save-status" role="status">{{ $t(dirty ? "portal.myProjectEdit.unsaved" : "portal.myProjectEdit.saved") }}</span>
+        </div>
+        <ol class="edit__steps">
           <li
             v-for="(s, i) in steps"
             :key="s.value"
             class="edit__step"
-            :class="{ 'is-active': i === stepIndex, 'is-done': i < stepIndex }"
+            :class="{ 'is-active': i === stepIndex, 'is-done': stepComplete[i] }"
           >
-            <span class="edit__step-main" @click="goStep(i)">
+            <button type="button" class="edit__step-main" :disabled="busy" :aria-current="i === stepIndex ? 'step' : null" @click="goStep(i)">
               <span class="edit__step-circle">
-                <BaseIcon v-if="i < stepIndex" name="check" :size="14" />
+                <BaseIcon v-if="stepComplete[i]" name="check" :size="14" />
                 <template v-else>{{ i + 1 }}</template>
               </span>
-              <span v-if="i < stepIndex" class="edit__step-num">{{ i + 1 }}</span>
+              <span v-if="stepComplete[i]" class="edit__step-num">{{ i + 1 }}</span>
               <span class="edit__step-label">{{ s.label }}</span>
-            </span>
+            </button>
             <span class="edit__step-line" aria-hidden="true"></span>
           </li>
         </ol>
 
-        <section class="edit__panel">
+        <fieldset class="edit__panel" :disabled="busy">
           <BasicInfoForm
             v-show="step === 'basic'"
             :value="form"
@@ -54,12 +61,13 @@
             :is-create="isCreate"
             @input="onPatch"
           />
-          <template v-if="!isCreate">
+          <template>
             <ContentForm
               v-show="step === 'content'"
               :value="form"
               :errors="fieldErrors"
               :project-id="project && project.id"
+              @uploading="imageUploading = $event"
               @input="onPatch"
             />
             <OutcomesPlanForm
@@ -71,28 +79,25 @@
             <ScheduleForm
               v-show="step === 'schedule'"
               :value="form.schedule"
+              :locations="form.locations"
               :error="fieldErrors.schedule"
               @input="onPatch({ schedule: $event })"
             />
           </template>
-        </section>
+        </fieldset>
 
         <p v-if="error" class="edit__err">{{ error }}</p>
 
-        <div v-if="isCreate" class="edit__actions">
-          <BaseButton :loading="saving" @click="onCreate">
-            {{ $t("portal.myProjectEdit.create") }}
-          </BaseButton>
-        </div>
 
-        <template v-else>
+
+        <template>
           <div class="edit__nav">
             <div class="edit__nav-side">
               <BaseButton
                 v-if="stepIndex > 0"
                 variant="outline"
                 size="sm"
-                :disabled="saving || submitting"
+                :disabled="busy"
                 @click="goStep(stepIndex - 1)"
               >
                 {{ $t("portal.myProjectEdit.prev") }}
@@ -103,16 +108,17 @@
                 v-if="stepIndex < steps.length - 1"
                 variant="outline"
                 size="sm"
-                :disabled="saving"
+                :disabled="busy"
                 @click="goStep(stepIndex + 1)"
               >
                 {{ $t("portal.myProjectEdit.next") }}
               </BaseButton>
               <BaseButton
-                v-else
+                v-else-if="!isCreate"
                 class="edit__submit-button"
                 size="sm"
                 :loading="submitting"
+                :disabled="saving || imageUploading"
                 @click="onSubmitForReview"
               >
                 {{ $t("portal.myProjectEdit.submit") }}
@@ -137,6 +143,7 @@ import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
+import { completeSteps } from "../../components/my-projects/declare/declaration-validation.js";
 import BasicInfoForm from "../../components/my-projects/declare/BasicInfoForm.vue";
 import ContentForm from "../../components/my-projects/declare/ContentForm.vue";
 import OutcomesPlanForm from "../../components/my-projects/declare/OutcomesPlanForm.vue";
@@ -160,11 +167,7 @@ function emptyForm() {
     school: DEFAULT_SCHOOL,
     cover: "",
     coverFile: null,
-    centroid: null,
-    province: "",
-    adcode: null,
-    city: "",
-    cityAdcode: null,
+    locations: [],
     summary: "",
     content: "",
     outcomesPlan: [],
@@ -195,9 +198,15 @@ export default {
       saving: false,
       submitting: false,
       error: "",
+      imageUploading: false,
+      revision: 0,
+      savedRevision: 0,
     };
   },
   computed: {
+    dirty() { return this.revision !== this.savedRevision; },
+    busy() { return this.saving || this.submitting || this.imageUploading; },
+    stepComplete() { return completeSteps(this.form); },
     isCreate() {
       return this.$route.name === this.$routes.workspace.projects.create;
     },
@@ -227,13 +236,25 @@ export default {
       return this.project.reviewStatus === "rejected" ? this.project.reviewNote || "" : "";
     },
   },
+  beforeRouteLeave(to, from, next) { next(this.canLeave()); },
+  beforeRouteUpdate(to, from, next) {
+    next(to.params.projectId === from.params.projectId && to.name === from.name ? true : this.canLeave());
+  },
+  mounted() { window.addEventListener("beforeunload", this.onBeforeUnload); },
+  beforeDestroy() { window.removeEventListener("beforeunload", this.onBeforeUnload); },
   created() {
     this.load();
   },
   watch: {
     // /new 与 /:projectId/edit 复用同一组件实例，路由切换不会重跑 created，
     // 创建后跳编辑页需在此重置状态并重新加载。
-    $route() {
+    $route(to, from) {
+      if (to.name === from.name && to.params.projectId === from.params.projectId) {
+        this.applyStepQuery();
+        return;
+      }
+      this.revision = 0;
+      this.savedRevision = 0;
       this.project = null;
       this.form = emptyForm();
       this.stepIndex = 0;
@@ -243,6 +264,15 @@ export default {
     },
   },
   methods: {
+    canLeave() {
+      if (this.busy) return false;
+      return !this.dirty || window.confirm(this.$t("portal.myProjectEdit.leaveConfirm"));
+    },
+    onBeforeUnload(event) {
+      if (!this.dirty && !this.busy) return;
+      event.preventDefault();
+      event.returnValue = "";
+    },
     async load() {
       this.loading = true;
       this.error = "";
@@ -261,11 +291,7 @@ export default {
             school: p.school || "",
             cover: p.cover || "",
             coverFile: null,
-            centroid: p.centroid || null,
-            province: p.province || "",
-            adcode: p.adcode == null ? null : p.adcode,
-            city: p.city || "",
-            cityAdcode: p.cityAdcode == null ? null : p.cityAdcode,
+            locations: (p.locations || []).map((l) => ({ ...l })),
             summary: p.summary || "",
             content: p.content || "",
             outcomesPlan: (p.outcomesPlan || []).slice(),
@@ -288,19 +314,46 @@ export default {
       if (idx >= 0) this.stepIndex = idx;
     },
     onPatch(partial) {
-      this.form = { ...this.form, ...partial };
+      this.revision += 1;
+      let next = partial;
+      if (Array.isArray(partial.locations) && partial.locations !== this.form.locations) {
+        const schedule = this.remapScheduleSeqs(this.form.locations, partial.locations);
+        if (schedule) next = { ...partial, schedule };
+      }
+      this.form = { ...this.form, ...next };
+    },
+    // 地点增删后按对象引用重建「老下标 -> 新下标」映射，行程里失效的引用直接剔除。
+    remapScheduleSeqs(oldList, newList) {
+      const map = new Map();
+      (oldList || []).forEach((loc, i) => {
+        const j = newList.indexOf(loc);
+        if (j >= 0) map.set(i, j);
+      });
+      let changed = false;
+      const schedule = (this.form.schedule || []).map((row) => {
+        const seqs = Array.isArray(row.locations) ? row.locations : [];
+        const remapped = seqs
+          .map((s) => (map.has(s) ? map.get(s) : -1))
+          .filter((s) => s >= 0);
+        if (remapped.length === seqs.length && remapped.every((v, k) => v === seqs[k])) {
+          return row;
+        }
+        changed = true;
+        return { ...row, locations: remapped };
+      });
+      return changed ? schedule : null;
     },
     // 切步即保存：保存失败留在原步并显示错误，表单数据仍在内存不丢。
     async goStep(i) {
       if (i < 0 || i >= this.steps.length || i === this.stepIndex) return;
-      if (this.saving) return;
+      if (this.busy) return;
       if (!(await this.autoSave())) return;
       this.stepIndex = i;
-      this.fieldErrors = {};
     },
     async autoSave() {
+      if (this.busy) return false;
       if (this.isCreate || !this.project || !this.canEdit) return true;
-      if (this.step === "basic" && !this.validateBasic()) return false;
+      if (!this.validateBasic()) { this.stepIndex = 0; return false; }
       this.saving = true;
       this.error = "";
       try {
@@ -328,34 +381,24 @@ export default {
       this.fieldErrors = errors;
       return Object.keys(errors).length === 0;
     },
-    // 与后端 submit 完整性口径一致，返回首个未完成步骤的下标，-1 表示齐全。
     incompleteStepIndex() {
-      const f = this.form;
-      if (!String(f.name || "").trim()) {
-        return 0;
-      }
-      if (Number(f.category) === 9 && !String(f.categoryName || "").trim()) {
-        return 0;
-      }
-      if (!f.province || !Array.isArray(f.centroid) || f.centroid.length !== 2) {
-        return 0;
-      }
-      if (!String(f.summary || "").trim() || !String(f.content || "").trim()) return 1;
-      if (!f.outcomesPlan.some((s) => String(s || "").trim())) return 2;
-      if (!f.schedule.some((s) => String(s.phase || "").trim() && s.date && s.endDate)) return 3;
-      return -1;
+      return this.stepComplete.findIndex((complete) => !complete);
     },
     async onCreate() {
-      if (!this.validateBasic()) return;
+      if (this.busy) return;
+      if (!this.validateBasic()) { this.stepIndex = 0; return; }
       this.saving = true;
       this.error = "";
       try {
+        const revision = this.revision;
         const created = await createProject({ ...this.form, school: DEFAULT_SCHOOL });
+        this.savedRevision = revision;
+        this.saving = false;
         await this.$router.push(
           this.$loc({
             name: this.$routes.workspace.projects.edit,
             params: { projectId: created.id },
-            query: { step: "content" },
+            query: { step: this.step },
           })
         );
       } catch (e) {
@@ -365,19 +408,28 @@ export default {
       }
     },
     async saveSnapshot() {
+      const revision = this.revision;
+      const coverFile = this.form.coverFile;
       this.project = await saveMyProject({ id: this.project.id, ...this.form });
+      this.savedRevision = revision;
       this.form = {
         ...this.form,
         cover: this.project.cover || "",
-        coverFile: null,
+        coverFile: this.form.coverFile === coverFile ? null : this.form.coverFile,
       };
       return this.project;
     },
     async onSubmitForReview() {
+      if (this.busy) return;
       const missing = this.incompleteStepIndex();
       if (missing >= 0) {
-        // 只提示缺哪一步，不替用户切换页面。
-        if (missing === 0 && (!this.form.province || !Array.isArray(this.form.centroid) || this.form.centroid.length !== 2)) {
+        this.stepIndex = missing;
+        if (missing === 0) this.validateBasic();
+        if (missing === 1) this.fieldErrors = { summary: !this.form.summary.trim() ? this.$t("portal.myProjectEdit.requiredField") : "", content: !this.form.content.trim() ? this.$t("portal.myProjectEdit.requiredField") : "" };
+        if (missing === 2) this.fieldErrors = { outcomesPlan: this.$t("portal.myProjectEdit.requiredField") };
+        if (missing === 3) this.fieldErrors = { schedule: this.$t("portal.myProjectEdit.scheduleIncomplete") };
+        this.$nextTick(() => this.$el.querySelector(".edit__panel")?.scrollIntoView({ block: "start" }));
+        if (missing === 0 && (!Array.isArray(this.form.locations) || this.form.locations.length === 0)) {
           this.fieldErrors = { location: this.$t("portal.myProjectEdit.locationRequired") };
         } else if (missing === 0 && Number(this.form.category) === 9 && !String(this.form.categoryName || "").trim()) {
           this.fieldErrors = { category: this.$t("portal.myProjectEdit.customCategoryRequired") };
@@ -392,6 +444,7 @@ export default {
       try {
         await this.saveSnapshot();
         await submitProject(this.project.id);
+        this.submitting = false;
         await this.$router.push(
           this.$loc({
             name: this.$routes.workspace.projects.detail,
@@ -418,13 +471,11 @@ export default {
   z-index: 1;
   max-width: 52rem;
   margin: 0 auto;
-  padding: 4.5rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
-.edit__back {
-  margin-bottom: 0.8rem;
-}
+
 .edit__title {
-  margin: 1rem 0 0;
+  margin: 0;
   font-size: 1.7rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -453,12 +504,16 @@ export default {
   min-width: 0;
 }
 .edit__step-main {
+  border: 0;
+  background: transparent;
+  padding: 0.4rem 0;
+  text-align: left;
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.55rem;
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
 }
 .edit__step-main:hover .edit__step-circle {
   border-color: var(--pencil);
@@ -470,7 +525,7 @@ export default {
 .edit__step-main:hover .edit__step-label {
   color: var(--pencil);
 }
-/* 当前步下方的绿色粗线，稍微越过文字末端更接近视觉稿。 */
+/* 当前步骤的下划线与完成状态分开显示。 */
 .edit__step.is-active .edit__step-main::after {
   content: "";
   position: absolute;
@@ -526,7 +581,10 @@ export default {
 .edit__step.is-done .edit__step-line {
   background: var(--pencil);
 }
+.edit__hint { margin-top: 0.8rem; color: var(--ink-secondary); line-height: 1.7; }
+.edit__save-status { color: var(--ink-secondary); font-size: 0.875rem; align-self: center; }
 .edit__panel {
+  min-width: 0;
   margin-top: 1.4rem;
   padding: 1.8rem 2rem 2rem;
   background: var(--surface);
@@ -540,6 +598,11 @@ export default {
   color: var(--danger);
 }
 .edit__actions {
+  position: sticky;
+  top: 4rem;
+  z-index: 3;
+  padding: 0.65rem 0;
+  background: var(--paper);
   display: flex;
   gap: 0.8rem;
   margin-top: 1.4rem;
@@ -581,7 +644,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .edit__main {
-    padding: 4rem 1.1rem 3rem;
+    padding: var(--page-content-top) 1.1rem 3rem;
   }
   .edit__panel {
     padding: 1.2rem 1rem 1.4rem;
@@ -597,5 +660,8 @@ export default {
   .edit__nav-side >>> .base-btn {
     width: 100%;
   }
+}
+@media (max-width: 20rem) {
+  .edit__steps { grid-template-columns: 1fr; }
 }
 </style>

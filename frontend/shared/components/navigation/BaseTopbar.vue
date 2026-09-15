@@ -24,7 +24,7 @@ export default {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
-  height: 64px;
+  height: var(--topbar-height);
   padding: 0 2rem;
 }
 .base-topbar--surface {

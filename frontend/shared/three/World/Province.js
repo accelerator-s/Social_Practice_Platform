@@ -1,4 +1,4 @@
-// 单个省份 —— GeoJSON feature → THREE.Shape(含洞) → 平面 ShapeGeometry（不再挤出）
+// 单个省份：GeoJSON feature → THREE.Shape(含洞) → 平面 ShapeGeometry（不再挤出）
 //   + 独立的边界 LineSegments。
 // 旧版用 ExtrudeGeometry 对含大量微小岛屿环的 MultiPolygon 三角化不可靠，远看「细碎异常」；
 // 改为 ShapeGeometry（平面三角化更稳）+ shoelace 面积过滤退化环（剔除远岛碎点）。

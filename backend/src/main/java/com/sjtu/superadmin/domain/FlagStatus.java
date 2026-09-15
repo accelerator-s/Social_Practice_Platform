@@ -2,7 +2,8 @@ package com.sjtu.superadmin.domain;
 
 public enum FlagStatus {
     ACTIVE,
-    HANDLED;
+    HANDLED,
+    ALLOWLISTED;
 
     public String apiValue() {
         return name().toLowerCase();

@@ -17,6 +17,8 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     Optional<Registration> findByActivityIdAndUserId(Long activityId, Long userId);
 
+    long countByUserIdAndStatusIn(Long userId, Collection<RegistrationStatus> statuses);
+
     boolean existsByActivityId(Long activityId);
 
     boolean existsByActivityIdAndStatusIn(Long activityId, Collection<RegistrationStatus> statuses);

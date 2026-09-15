@@ -84,8 +84,8 @@
 </template>
 
 <script>
-import { login } from "@shared/data/account.js";
-import { goToAppRoute } from "@shared/navigation/app-links.js";
+import { login, needsProfileCompletion } from "@shared/data/account.js";
+import { goToAppRoute, resumeAppRoute } from "@shared/navigation/app-links.js";
 import AuthShell from "../../components/auth-shell/AuthShell.vue";
 
 export default {
@@ -137,8 +137,12 @@ export default {
       this.submitting = true;
       this.error = "";
       try {
-        await login(this.form);
-        goToAppRoute("portalHome", { locale: this.$route.params.locale });
+        const result = await login(this.form);
+        if (needsProfileCompletion(result.user)) {
+          goToAppRoute("profileSetup", { locale: this.$route.params.locale, returnTo: this.$route.query.returnTo });
+        } else {
+          resumeAppRoute(this.$route.query.returnTo, this.$route.params.locale);
+        }
       } catch (e) {
         this.error = e.message || this.$t("auth.login.failed");
       } finally {

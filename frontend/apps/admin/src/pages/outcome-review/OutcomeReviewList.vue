@@ -1,4 +1,4 @@
-<!-- 成果审核列表 —— 待审 / 已审成果，按状态筛选。点击进入详情审核。 -->
+<!-- 成果审核列表：待审 / 已审成果，按状态筛选。点击进入详情审核。 -->
 <template>
   <div class="orl__main">
       <HeadingSeparator :caption="$t('admin.outcomeReview.caption')" />
@@ -17,7 +17,7 @@
             pad="none"
             radius="8px"
             interactive
-            @click.native="open(o)"
+            @click="open(o)"
           >
             <div class="orl__cover" :style="coverStyle(o)"></div>
             <div class="orl__body">
@@ -99,7 +99,7 @@ export default {
 .orl__main {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .orl__title {
   font-weight: 700;
@@ -137,7 +137,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .orl__main {
-    padding: 2rem 1rem 3rem;
+    padding: var(--page-heading-gap) 1rem 3rem;
   }
 }
 </style>

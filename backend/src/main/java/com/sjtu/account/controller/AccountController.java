@@ -5,7 +5,6 @@ import com.sjtu.account.dto.AccountProfileUpdateRequest;
 import com.sjtu.account.dto.AccountProfileFieldUpdateRequest;
 import com.sjtu.account.dto.AccountStatsResponse;
 import com.sjtu.account.dto.AccountSetupRequest;
-import com.sjtu.account.dto.AccountSetupPreviewResponse;
 import com.sjtu.account.service.AccountService;
 import com.sjtu.auth.dto.OkResponse;
 import com.sjtu.superadmin.service.UploadAnomalyRecorder;
@@ -65,22 +64,14 @@ public class AccountController {
         return accountService.updateProfileField(currentUser, field, request.value());
     }
 
-    @GetMapping("/setup")
-    public AccountSetupPreviewResponse setupPreview(
-        @org.springframework.web.bind.annotation.RequestHeader("X-Profile-Setup-Code") String code,
-        HttpServletRequest servletRequest
-    ) {
-        return accountService.setupPreview(code, servletRequest);
-    }
-
     @PostMapping("/setup")
     public UserResponse completeSetup(
-        @org.springframework.web.bind.annotation.RequestHeader("X-Profile-Setup-Code") String code,
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
         @RequestPart("profile") AccountSetupRequest profile,
         @RequestPart(value = "avatar", required = false) MultipartFile avatar,
         HttpServletRequest servletRequest
     ) {
-        return accountService.completeSetup(code, profile, avatar, servletRequest);
+        return accountService.completeSetup(currentUser, profile, avatar, servletRequest);
     }
 
     @PostMapping("/avatar")

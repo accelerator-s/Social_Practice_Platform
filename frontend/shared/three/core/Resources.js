@@ -1,4 +1,4 @@
-// 资源加载 —— name -> source 清单。
+// 资源加载：name -> source 清单。
 // 加载地图揭示所需 perlin 纹理 + 中国省界 GeoJSON；全部就绪后 trigger("ready")。
 import * as THREE from "three";
 import EventEmitter from "./EventEmitter.js";

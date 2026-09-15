@@ -1,4 +1,4 @@
-<!-- 多行输入 —— 同 BaseInput 样式 + rows。视觉基线来自 ActivityForm textarea。 -->
+<!-- 多行输入框沿用 BaseInput 的样式，rows 指定行数。 -->
 <template>
   <textarea
     class="base-textarea"

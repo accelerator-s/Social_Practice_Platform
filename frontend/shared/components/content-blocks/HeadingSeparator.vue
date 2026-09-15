@@ -13,7 +13,9 @@ export default {
 
 <style scoped>
 .heading-separator {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
   align-items: center;
   gap: 0.8rem;
 }
@@ -26,6 +28,7 @@ export default {
 .heading-separator::after {
   content: "";
   width: 3rem;
+  flex-shrink: 0;
   height: 1px;
   background: var(--border);
 }

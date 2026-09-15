@@ -1,4 +1,4 @@
-// 语言状态 —— 记住用户选择的界面语言，供入口重定向与语言切换按钮共用。
+// 语言状态：记住用户选择的界面语言，供入口重定向与语言切换按钮共用。
 // 语言真正生效由路由 `/:locale` + guards 驱动；这里只负责持久化「用户偏好」。
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from "./index.js";
 

@@ -1,5 +1,8 @@
 <template>
-  <div class="registration page" v-if="location">
+  <div class="registration page">
+    <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
+    <div v-else-if="loadError" role="alert"><BaseEmpty :text="loadError" /><BaseButton @click="load">{{ $t("portal.common.retry") }}</BaseButton></div>
+    <template v-else-if="location">
     <BaseBackLink
       class="back"
       :to="$loc({ name: $routes.portal.projects.detail, params: { projectId: location.id } })"
@@ -11,18 +14,17 @@
       <h1 class="headline">{{ $t("ui.registration.header") }}</h1>
     </header>
 
-    <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
+    <p v-if="activePoint" class="point-filter">{{ $t("common.activityLocations.filtered", { place: activePoint.address || activePoint.city }) }} <BaseButton variant="outline" @click="clearPointFilter">{{ $t("common.activityLocations.showAll") }}</BaseButton></p>
+    <BaseEmpty v-if="!visibleActivities.length" :text="$t('ui.registration.empty')" />
 
-    <BaseEmpty v-else-if="!activities.length" :text="$t('ui.registration.empty')" />
-
-    <div class="layout" v-else-if="activities.length">
+    <div class="layout" v-else-if="visibleActivities.length">
       <aside class="list">
         <button
-          v-for="a in activities"
+          v-for="a in visibleActivities"
           :key="a.id"
           class="item"
           :class="{ active: a.id === selected }"
-          @click="selected = a.id"
+          @click="selectActivity(a.id)"
         >
           <span class="item-title">{{ a.title }}</span>
           <span class="item-date">{{ a.date }}</span>
@@ -42,7 +44,7 @@
             </div>
             <div>
               <dt>{{ $t("ui.registration.place") }}</dt>
-              <dd>{{ current.place }}</dd>
+              <dd><ActivityLocations :activity="current" :project="location" /></dd>
             </div>
             <div>
               <dt>{{ $t("ui.registration.capacity") }}</dt>
@@ -81,10 +83,13 @@
         <p v-if="actionError" class="registration-error">{{ actionError }}</p>
       </BaseCard>
     </div>
+    </template>
   </div>
 </template>
 
 <script>
+import { buildMapPoints, filterPointActivities } from "@shared/data/map-points.js";
+import ActivityLocations from "@shared/components/activities/ActivityLocations.vue";
 import {
   cancelRegistration,
   fetchActivities,
@@ -102,6 +107,7 @@ import ActivityForm from "../../components/activities/ActivityForm.vue";
 export default {
   name: "ProjectApplication",
   components: {
+    ActivityLocations,
     HeadingSeparator,
     BaseBackLink,
     BaseButton,
@@ -117,11 +123,19 @@ export default {
       membershipState: null,
       selected: null,
       loading: true,
+      loadError: "",
       cancelling: false,
       actionError: "",
     };
   },
   computed: {
+    activePoint() {
+      if (!this.location) return null;
+      return buildMapPoints([this.location]).find((point) => point.id === this.$route.query.pointId) || null;
+    },
+    visibleActivities() {
+      return this.activePoint ? filterPointActivities(this.activePoint, this.location.id, this.activities) : this.activities;
+    },
     current() {
       return this.activities.find((a) => a.id === this.selected) || null;
     },
@@ -133,6 +147,7 @@ export default {
   watch: {
     "$route.params.projectId": "load",
     "$route.query.activityId": "selectRequestedActivity",
+    "$route.query.pointId": "selectRequestedActivity",
   },
   created() {
     this.load();
@@ -141,27 +156,44 @@ export default {
     async load() {
       const id = this.$route.params.projectId;
       this.loading = true;
+      this.loadError = "";
       this.actionError = "";
       try {
-        [this.location, this.activities, this.membershipState] = await Promise.all([
+        const result = await Promise.all([
           fetchLocation(id),
           fetchActivities(id),
           fetchCurrentProjectMembership(id),
         ]);
+        if (id !== this.$route.params.projectId) return;
+        [this.location, this.activities, this.membershipState] = result;
         this.selectRequestedActivity();
+      } catch (e) {
+        if (id !== this.$route.params.projectId) return;
+        this.location = null;
+        this.loadError = e.message || this.$t("portal.myProjectEdit.loadFailed");
       } finally {
-        this.loading = false;
+        if (id === this.$route.params.projectId) this.loading = false;
       }
     },
+    selectActivity(activityId) {
+      this.selected = activityId;
+      this.$router.replace({ query: { ...this.$route.query, activityId } }).catch((error) => {
+        if (error.name !== "NavigationDuplicated") this.actionError = error.message;
+      });
+    },
+    clearPointFilter() {
+      const { pointId, ...query } = this.$route.query;
+      this.$router.replace({ query: { ...query, ...(this.selected ? { activityId: this.selected } : {}) } }).catch((error) => { this.actionError = error.message; });
+    },
     selectRequestedActivity() {
-      if (!this.activities.length) {
+      if (!this.visibleActivities.length) {
         this.selected = null;
         return;
       }
       const requested = String(this.$route.query.activityId || "");
-      this.selected = this.activities.some((activity) => activity.id === requested)
+      this.selected = this.visibleActivities.some((activity) => activity.id === requested)
         ? requested
-        : this.activities[0].id;
+        : this.visibleActivities[0].id;
       this.actionError = "";
     },
     hasActiveRegistration(activity) {
@@ -187,21 +219,23 @@ export default {
     isActivityFull(activity) {
       return !!activity && activity.capacity > 0 && activity.enrolled >= activity.capacity;
     },
-    onRegistered() {
-      if (!this.current) return;
-      this.current.registrationStatus = "pending";
-      this.current.enrolled += 1;
+    onRegistered(activityId) {
+      const activity = this.activities.find((item) => item.id === activityId);
+      if (!activity) return;
+      activity.registrationStatus = "pending";
+      activity.enrolled += 1;
       this.actionError = "";
     },
     async cancelCurrentRegistration() {
-      if (!this.current || !this.hasActiveRegistration(this.current)) return;
+      if (this.cancelling || !this.current || !this.hasActiveRegistration(this.current)) return;
+      const activity = this.current;
       if (!window.confirm(this.$t("portal.projectActivities.withdrawConfirm"))) return;
       this.cancelling = true;
       this.actionError = "";
       try {
-        await cancelRegistration(this.current.id);
-        this.current.registrationStatus = null;
-        this.current.enrolled = Math.max(0, this.current.enrolled - 1);
+        await cancelRegistration(activity.id);
+        activity.registrationStatus = null;
+        activity.enrolled = Math.max(0, activity.enrolled - 1);
       } catch (e) {
         this.actionError = e.message;
       } finally {
@@ -213,13 +247,12 @@ export default {
 </script>
 
 <style scoped>
+.point-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .page {
   min-height: 100%;
-  padding: 6rem 2rem 4rem;
+  padding: var(--page-content-top) 2rem 4rem;
 }
-.back {
-  margin-bottom: 2rem;
-}
+
 .head {
   max-width: 60rem;
   margin: 0 auto 2.4rem;
@@ -325,9 +358,8 @@ export default {
   grid-template-rows: 1rem auto;
 }
 .facts dt {
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  opacity: 0.55;
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
   margin: 0;
   line-height: 1;
 }
@@ -343,6 +375,14 @@ export default {
   margin: 0;
 }
 @media (max-width: 48rem) {
+  .list {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    gap: 0.6rem;
+  }
+  .item { flex: 0 0 14rem; }
   .layout {
     grid-template-columns: 1fr;
   }

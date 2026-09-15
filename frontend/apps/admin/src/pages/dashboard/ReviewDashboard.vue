@@ -31,7 +31,7 @@
                 pad="md"
                 radius="8px"
                 interactive
-                @click.native="openProject(p)"
+                @click="openProject(p)"
               >
                 <div class="rv-dash__row">
                   <span class="rv-dash__name">{{ p.name }}</span>
@@ -57,7 +57,7 @@
                 pad="md"
                 radius="8px"
                 interactive
-                @click.native="openOutcome(o)"
+                @click="openOutcome(o)"
               >
                 <div class="rv-dash__row">
                   <span class="rv-dash__name">{{ o.title }}</span>
@@ -143,7 +143,7 @@ export default {
 .rv-dash__main {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 2.4rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
 .rv-dash__title {
   font-weight: 700;
@@ -218,7 +218,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .rv-dash__main {
-    padding: 2rem 1rem 3rem;
+    padding: var(--page-heading-gap) 1rem 3rem;
   }
   .rv-dash__stats {
     margin-top: 1.4rem;

@@ -9,18 +9,18 @@ export default {
       title: "Sign In",
       welcome: {
         title: "Welcome back",
-        subtitle: "Sign in and continue your practice journey",
+        subtitle: "Sign in to browse projects, join activities or manage your team",
         explore: {
-          title: "Explore quality projects",
+          title: "Find practice projects",
           text: "Discover practice projects in rural education, eco-protection and more",
         },
         record: {
           title: "Record practice outcomes",
-          text: "Submit your actions and gains, and leave a trail of growth",
+          text: "Submit reports, photos and other practice outcomes",
         },
         connect: {
-          title: "Connect with more partners",
-          text: "Team up with like-minded partners and unite knowing with doing",
+          title: "Join a practice team",
+          text: "Join a project that interests you and take part with your team",
         },
         responsibility: {
           title: "Put social responsibility into action",
@@ -35,7 +35,7 @@ export default {
         },
       },
       registerPrompt: "No account yet?",
-      registerLink: "Register now!",
+      registerLink: "Create an account",
       accountLabel: "Account",
       accountPlaceholder: "Jaccount or email address",
       passwordLabel: "Password",
@@ -56,22 +56,22 @@ export default {
       subtitleVerify: "A verification code has been sent to {email}.",
       welcome: {
         title: "Join Zhixing Across the Land",
-        subtitle: "Learn through practice, grow through exploration",
+        subtitle: "Register with your SJTU email to take part",
         explore: {
-          title: "Discover quality projects",
-          text: "A rich pool of practice projects to broaden your horizons",
+          title: "Find practice projects",
+          text: "Browse projects and find out about their activities",
         },
         record: {
           title: "Record practice outcomes",
-          text: "Capture your growth and witness every step forward",
+          text: "Submit reports, photos and videos for review",
         },
         connect: {
-          title: "Connect with more partners",
-          text: "Team up with like-minded partners and unite knowing with doing",
+          title: "Join a practice team",
+          text: "Join a project that interests you and take part with your team",
         },
         verify: {
-          title: "Quick email activation",
-          text: "Verify with your campus email to activate your account",
+          title: "Verify your SJTU email",
+          text: "Enter the code from your email to finish registration",
         },
         tags: {
           map: "Practice map",
@@ -98,8 +98,8 @@ export default {
     reset: {
       aria: "Reset password",
       welcome: {
-        title: "Let's get you back in",
-        subtitle: "Three quick steps to reset your password",
+        title: "Reset your password",
+        subtitle: "Verify your registered email, then set a new password",
         email: {
           title: "Enter your registered email",
           text: "We'll email you a reset code",
@@ -130,7 +130,7 @@ export default {
       resetSubmit: "Reset password",
       codeError: "Enter the 6-digit code",
       passwordMismatch: "The new passwords do not match",
-      resetFailed: "Reset failed; please start the process again",
+      resetFailed: "Reset failed; please request a new code",
       back: "Back to sign in",
       failed: "Failed to send, please try again",
     },

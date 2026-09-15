@@ -1,4 +1,4 @@
-<!-- 成果库列表卡片 —— 与 ResultCard 同视觉，但点击进入「站内成果详情」路由（而非外链原始资源）。
+<!-- 成果库列表卡片：与 ResultCard 同视觉，但点击进入「站内成果详情」路由（而非外链原始资源）。
      供公开成果库列表页（PublicResults）使用，不改动既有 ResultCard 的外链行为。 -->
 <template>
   <BaseCard

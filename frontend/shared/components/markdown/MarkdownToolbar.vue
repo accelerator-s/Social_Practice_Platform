@@ -9,12 +9,13 @@
       class="md-toolbar__btn"
       :title="$t(item.labelKey)"
       :aria-label="$t(item.labelKey)"
-      :disabled="previewing"
+      :disabled="uploading || previewing"
       @click="$emit('command', item.command)"
     >
       <BaseIcon :name="item.icon" :size="17" />
     </button>
     <button
+      v-if="canUpload"
       type="button"
       class="md-toolbar__btn"
       :title="$t('common.markdown.image')"
@@ -33,6 +34,7 @@
     />
     <button
       type="button"
+      :disabled="uploading"
       class="md-toolbar__btn md-toolbar__btn--toggle"
       :class="{ 'is-on': previewing }"
       :title="$t(previewing ? 'common.markdown.edit' : 'common.markdown.preview')"
@@ -63,6 +65,7 @@ export default {
   name: "MarkdownToolbar",
   components: { BaseIcon },
   props: {
+    canUpload: { type: Boolean, default: false },
     uploading: { type: Boolean, default: false },
     previewing: { type: Boolean, default: false },
   },
@@ -96,8 +99,8 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 2.5rem;
+  height: 2.5rem;
   padding: 0;
   border: none;
   border-radius: 4px;

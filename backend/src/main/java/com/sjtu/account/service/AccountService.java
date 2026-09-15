@@ -4,7 +4,6 @@ import com.sjtu.account.dto.AccountPasswordUpdateRequest;
 import com.sjtu.account.dto.AccountProfileUpdateRequest;
 import com.sjtu.account.dto.AccountStatsResponse;
 import com.sjtu.account.dto.AccountSetupRequest;
-import com.sjtu.account.dto.AccountSetupPreviewResponse;
 import com.sjtu.auth.dto.OkResponse;
 import com.sjtu.notification.service.NotificationService;
 import com.sjtu.support.exception.BusinessException;
@@ -20,11 +19,8 @@ import com.sjtu.user.dto.UserResponse;
 import com.sjtu.user.repository.UserRepository;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Arrays;
-import java.security.SecureRandom;
 import java.time.Instant;
-import java.time.Duration;
-import java.util.Base64;
+import java.util.Arrays;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -43,7 +39,9 @@ public class AccountService {
     private final AuthProperties authProperties;
     private final AvatarStorageService avatarStorage;
     private final NotificationService notifications;
-    private final SecureRandom secureRandom = new SecureRandom();
+    private final com.sjtu.project.service.ProjectAccessService projectAccess;
+    private final com.sjtu.activity.repository.RegistrationRepository registrations;
+    private final com.sjtu.outcome.repository.OutcomeRepository outcomes;
 
     public AccountService(
         PermissionService permissions,
@@ -54,7 +52,10 @@ public class AccountService {
         TokenService tokenService,
         AuthProperties authProperties,
         AvatarStorageService avatarStorage,
-        NotificationService notifications
+        NotificationService notifications,
+        com.sjtu.project.service.ProjectAccessService projectAccess,
+        com.sjtu.activity.repository.RegistrationRepository registrations,
+        com.sjtu.outcome.repository.OutcomeRepository outcomes
     ) {
         this.permissions = permissions;
         this.users = users;
@@ -65,6 +66,9 @@ public class AccountService {
         this.authProperties = authProperties;
         this.avatarStorage = avatarStorage;
         this.notifications = notifications;
+        this.projectAccess = projectAccess;
+        this.registrations = registrations;
+        this.outcomes = outcomes;
     }
 
     public UserResponse currentUser(AuthenticatedUser currentUser) {
@@ -74,83 +78,62 @@ public class AccountService {
 
     public AccountStatsResponse stats(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_READ_SELF);
-        return new AccountStatsResponse(0, 0, 0, notifications.unreadCount(currentUser.id()));
-    }
-
-    @Transactional
-    public String issueProfileSetup(User user) {
-        byte[] bytes = new byte[32];
-        secureRandom.nextBytes(bytes);
-        String secret = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        String code = user.getId() + "." + secret;
-        user.setProfileSetupTokenHash(passwordEncoder.encode(code));
-        user.setProfileSetupExpiresAt(Instant.now().plus(Duration.ofMinutes(20)));
-        user.setProfileSetupCompletedAt(null);
-        return code;
-    }
-
-    @Transactional(readOnly = true)
-    public AccountSetupPreviewResponse setupPreview(String code, HttpServletRequest servletRequest) {
-        rateLimits.checkProfileSetupPreviewAllowed(servletRequest.getRemoteAddr());
-        User user = findSetupUser(code);
-        return new AccountSetupPreviewResponse(user.getName(), user.getEmail());
+        return new AccountStatsResponse(
+            registrations.countByUserIdAndStatusIn(currentUser.id(), java.util.List.of(
+                com.sjtu.activity.domain.RegistrationStatus.PENDING,
+                com.sjtu.activity.domain.RegistrationStatus.APPROVED)),
+            projectAccess.listParticipating(currentUser.id()).size(),
+            outcomes.countBySubmitterId(currentUser.id()),
+            notifications.unreadCount(currentUser.id())
+        );
     }
 
     @Transactional
     public UserResponse completeSetup(
-        String code,
+        AuthenticatedUser currentUser,
         AccountSetupRequest request,
         MultipartFile avatar,
         HttpServletRequest servletRequest
     ) {
+        permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_UPDATE_SELF);
         rateLimits.checkProfileSetupCompleteAllowed(servletRequest.getRemoteAddr());
-        User user = findSetupUser(code);
+        User user = findSelf(currentUser);
         String name = normalizeField(request.name(), 80);
         if (name == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "NAME_REQUIRED", "请输入姓名");
         }
         String studentId = normalizeField(request.studentId(), 32);
-        if (studentId != null && users.findByStudentId(studentId).filter(found -> !found.getId().equals(user.getId())).isPresent()) {
+        if (studentId == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "STUDENT_ID_REQUIRED", "请输入学号");
+        }
+        if (user.getStudentId() != null && !user.getStudentId().equals(studentId)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "STUDENT_ID_ALREADY_SET", "学号设置后不能再修改");
+        }
+        if (users.findByStudentId(studentId).filter(found -> !found.getId().equals(user.getId())).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, "STUDENT_ID_ALREADY_USED", "学号已被使用");
         }
-        if (studentId != null) user.setStudentId(studentId);
+        String phone = normalizeField(request.phone(), 32);
+        if (phone == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "PHONE_REQUIRED", "请输入手机");
+        }
+        String college = normalizeField(request.college(), 120);
+        if (college == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "COLLEGE_REQUIRED", "请输入学院");
+        }
+        String grade = normalizeField(request.grade(), 40);
+        if (grade == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "GRADE_REQUIRED", "请输入年级");
+        }
         user.setName(name);
-        user.setPhone(normalizeField(request.phone(), 32));
-        user.setCollege(normalizeField(request.college(), 120));
-        user.setGradeLabel(normalizeField(request.grade(), 40));
+        user.setStudentId(studentId);
+        user.setPhone(phone);
+        user.setCollege(college);
+        user.setGradeLabel(grade);
         user.setBio(normalizeField(request.bio(), 500));
         if (avatar != null && !avatar.isEmpty()) {
             user.setAvatarUrl(avatarStorage.store(user.getId(), avatar));
         }
-        user.setProfileSetupCompletedAt(Instant.now());
-        user.setProfileSetupTokenHash(null);
-        user.setProfileSetupExpiresAt(null);
         return UserResponse.from(user);
-    }
-
-    private User findSetupUser(String code) {
-        if (code == null || code.isBlank()) throw invalidSetupCode();
-        int separator = code.indexOf('.');
-        if (separator < 1) throw invalidSetupCode();
-        Long userId;
-        try {
-            userId = Long.valueOf(code.substring(0, separator));
-        } catch (NumberFormatException e) {
-            throw invalidSetupCode();
-        }
-        User user = users.findById(userId).orElseThrow(this::invalidSetupCode);
-        if (user.getProfileSetupTokenHash() == null
-            || user.getProfileSetupCompletedAt() != null
-            || user.getProfileSetupExpiresAt() == null
-            || !user.getProfileSetupExpiresAt().isAfter(Instant.now())
-            || !passwordEncoder.matches(code, user.getProfileSetupTokenHash())) {
-            throw invalidSetupCode();
-        }
-        return user;
-    }
-
-    private BusinessException invalidSetupCode() {
-        return new BusinessException(HttpStatus.FORBIDDEN, "PROFILE_SETUP_INVALID", "资料设置链接已失效");
     }
 
     @Transactional

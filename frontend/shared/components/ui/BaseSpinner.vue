@@ -1,4 +1,4 @@
-<!-- 加载旋转环 —— 纯 CSS keyframes，色用 var(--pencil)。 -->
+<!-- 加载旋转环：纯 CSS keyframes，色用 var(--pencil)。 -->
 <template>
   <span
     class="base-spinner"

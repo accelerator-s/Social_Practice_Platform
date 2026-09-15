@@ -103,11 +103,11 @@ export default {
 </script>
 
 <style scoped>
-.ud__main { max-width: 48rem; margin: 0 auto; padding: 2rem 2rem 4rem; }
-.ud__back { margin-bottom: 1.4rem; }
+.ud__main { max-width: 48rem; margin: 0 auto; padding: var(--page-heading-gap) 2rem 4rem; }
+
 .ud__head { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.4rem; }
 .ud__title { font-weight: 700; font-size: 2.1rem; }
-.ud__meta { margin-top: 1.6rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.ud__meta { margin-top: 1.6rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
 .ud__meta dt { font-size: 0.74rem; opacity: 0.55; }
 .ud__meta dd { font-size: 0.92rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
 .ud__status-note { margin-top: 1.5rem; padding: 0.9rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }

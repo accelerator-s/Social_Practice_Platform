@@ -23,11 +23,14 @@ function declarationBody(payload = {}) {
   return {
     name: payload.name,
     summary: payload.summary,
-    province: payload.province,
-    adcode: payload.adcode ?? null,
-    city: payload.city,
-    cityAdcode: payload.cityAdcode ?? null,
-    centroid: payload.centroid,
+    locations: (Array.isArray(payload.locations) ? payload.locations : []).map((location) => ({
+      province: location.province,
+      adcode: location.adcode ?? null,
+      city: location.city,
+      cityAdcode: location.cityAdcode ?? null,
+      address: location.address || "",
+      centroid: location.centroid,
+    })),
     category: payload.category ?? 0,
     categoryName: payload.categoryName || "",
     school: payload.school,
@@ -141,7 +144,7 @@ export async function fetchProjectActivities(projectId) {
 /**
  * 新建活动。
  * @param {string} projectId
- * @param {{ title: string, date: string, endDate?: string, place: string, capacity?: number, description?: string }} payload
+ * @param {{ title: string, date: string, endDate?: string, place: string, capacity?: number, description?: string, locationSeqs: number[] }} payload
  */
 export async function createProjectActivity(projectId, payload) {
   return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/activities`), {

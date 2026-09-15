@@ -224,11 +224,9 @@ export default {
 .ord__main {
   max-width: 68rem;
   margin: 0 auto;
-  padding: 2rem 2rem 4rem;
+  padding: var(--page-heading-gap) 2rem 4rem;
 }
-.ord__back {
-  margin-bottom: 1.4rem;
-}
+
 .ord__head {
   display: flex;
   align-items: center;
@@ -277,7 +275,7 @@ export default {
 .ord__meta {
   margin-top: 1.4rem;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: 0.9rem;
 }
 .ord__meta dt {
@@ -364,7 +362,7 @@ export default {
 }
 @media (max-width: 36rem) {
   .ord__main {
-    padding: 1.5rem 1rem 3rem;
+    padding: var(--page-heading-gap) 1rem 3rem;
   }
   .ord__preview {
     height: 13rem;

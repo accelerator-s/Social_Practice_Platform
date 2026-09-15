@@ -26,6 +26,13 @@
           <BaseInput id="act-capacity" type="number" v-model="form.capacity" />
         </BaseFormItem>
       </div>
+      <BaseFormItem stacked :label="$t('portal.activitiesPanel.fieldLocations')" required>
+        <LocationSeqPicker
+          :locations="locations"
+          :value="form.locationSeqs"
+          @input="form.locationSeqs = $event"
+        />
+      </BaseFormItem>
       <BaseFormItem stacked :label="$t('portal.activitiesPanel.fieldDescription')" for-id="act-desc">
         <BaseTextarea id="act-desc" v-model="form.description" :rows="3" />
       </BaseFormItem>
@@ -50,6 +57,9 @@
             <span class="acts__title">{{ a.title }}</span>
             <span class="acts__meta">
               {{ a.date }}<template v-if="a.endDate"> ~ {{ a.endDate }}</template> · {{ a.place }}
+            </span>
+            <span v-if="locationNames(a)" class="acts__meta">
+              {{ $t("portal.activitiesPanel.locationsLabel") }}：{{ locationNames(a) }}
             </span>
             <span class="acts__meta">
               {{ $t("portal.activitiesPanel.enrolled", { n: a.enrolled }) }} ·
@@ -144,9 +154,18 @@ import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
 import BaseInput from "@shared/components/ui/form/BaseInput.vue";
 import BaseTextarea from "@shared/components/ui/form/BaseTextarea.vue";
 import StatusTag from "../shell/StatusTag.vue";
+import LocationSeqPicker from "./LocationSeqPicker.vue";
 
 function emptyForm() {
-  return { title: "", date: "", endDate: "", place: "", capacity: 0, description: "" };
+  return {
+    title: "",
+    date: "",
+    endDate: "",
+    place: "",
+    capacity: 0,
+    description: "",
+    locationSeqs: [],
+  };
 }
 
 export default {
@@ -159,12 +178,14 @@ export default {
     BaseInput,
     BaseTextarea,
     StatusTag,
+    LocationSeqPicker,
   },
   props: {
     projectId: { type: String, required: true },
     applications: { type: Array, default: () => [] },
     canManage: { type: Boolean, default: false },
     listingStatus: { type: String, default: "offline" },
+    locations: { type: Array, default: () => [] },
   },
   data() {
     return {
@@ -185,6 +206,18 @@ export default {
     this.load();
   },
   methods: {
+    locationNames(activity) {
+      const seqs = Array.isArray(activity.locationSeqs) ? activity.locationSeqs : [];
+      return seqs
+        .map((seq) => {
+          const loc = this.locations[seq];
+          if (!loc) return "";
+          const base = loc.city || loc.province || "";
+          return [base, loc.address].filter(Boolean).join(" · ");
+        })
+        .filter(Boolean)
+        .join("、");
+    },
     applicationsFor(activityId) {
       return this.applications.filter(
         (application) => String(application.activityId) === String(activityId)
@@ -283,6 +316,7 @@ export default {
         place: a.place,
         capacity: a.capacity,
         description: a.description || "",
+        locationSeqs: Array.isArray(a.locationSeqs) ? a.locationSeqs.slice() : [],
       };
       this.error = "";
     },
@@ -296,6 +330,10 @@ export default {
         this.error = this.$t("portal.activitiesPanel.requiredHint");
         return;
       }
+      if (!this.form.locationSeqs.length) {
+        this.error = this.$t("portal.activitiesPanel.locationsRequired");
+        return;
+      }
       this.saving = true;
       this.error = "";
       const payload = {
@@ -305,6 +343,7 @@ export default {
         place: this.form.place,
         capacity: Number(this.form.capacity) || 0,
         description: this.form.description,
+        locationSeqs: this.form.locationSeqs,
       };
       try {
         if (this.editingId) {
