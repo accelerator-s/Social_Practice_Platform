@@ -118,8 +118,7 @@ abstract class ProjectTestSupport {
         );
     }
 
-    void submitAndApprove(String student, String admin, long id) throws Exception {
-        post("/api/workspace/projects/" + id + "/submit", student, null);
+    void approveProject(String student, String admin, long id) throws Exception {
         HttpResponse<String> decision = post(
             "/api/admin/projects/reviews/" + id + "/decision",
             admin,
@@ -129,7 +128,7 @@ abstract class ProjectTestSupport {
     }
 
     long createProject(String cookie, Map<String, Object> payload) throws Exception {
-        HttpResponse<String> response = post("/api/workspace/projects", cookie, payload);
+        HttpResponse<String> response = post("/api/workspace/projects/submit", cookie, payload);
         assertThat(response.statusCode()).isEqualTo(200);
         return json(response).get("id").asLong();
     }

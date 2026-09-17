@@ -172,12 +172,15 @@ export default {
     },
   },
   watch: {
-    "value.coverFile"(file) {
-      if (!file) {
+    "value.coverFile": {
+      immediate: true,
+      handler(file) {
         this.revokeLocalPreview();
+        this.localPreview = file ? URL.createObjectURL(file) : "";
+        this.previewFailed = false;
         this.coverError = "";
-        if (this.$refs.coverInput) this.$refs.coverInput.value = "";
-      }
+        if (!file && this.$refs.coverInput) this.$refs.coverInput.value = "";
+      },
     },
     "value.cover"() {
       this.previewFailed = false;

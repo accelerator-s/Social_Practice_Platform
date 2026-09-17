@@ -45,6 +45,14 @@ public class ProjectContentImageStorageService {
         return PUBLIC_PREFIX + fileName;
     }
 
+    public void delete(String url) {
+        if (url == null || !url.startsWith(PUBLIC_PREFIX)) return;
+        Path file = contentDir.resolve(url.substring(PUBLIC_PREFIX.length())).normalize();
+        if (!file.getParent().equals(contentDir)) return;
+        try { java.nio.file.Files.deleteIfExists(file); }
+        catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
+    }
+
     private String randomHex() {
         byte[] buffer = new byte[16];
         random.nextBytes(buffer);

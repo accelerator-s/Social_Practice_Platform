@@ -1,12 +1,8 @@
 <template>
   <div class="edit">
     <main class="edit__main">
-      <BaseBackLink v-if="isCreate" class="edit__back" :to="$loc(backRoute)">
-        {{ $t("portal.myProjectEdit.backToList") }}
-      </BaseBackLink>
-      <!-- 编辑模式返回前先自动保存，走按钮而非直接跳转。 -->
-      <BaseBackLink v-else class="edit__back" @click="onBack">
-        {{ $t("portal.myProjectEdit.back") }}
+      <BaseBackLink class="edit__back" :to="$loc(backRoute)">
+        {{ $t(isCreate ? "portal.myProjectEdit.backToList" : "portal.myProjectEdit.back") }}
       </BaseBackLink>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
@@ -28,12 +24,7 @@
         </p>
 
         <p class="edit__hint">{{ $t("portal.myProjectEdit.workflowHint") }}</p>
-        <div class="edit__actions">
-          <BaseButton variant="outline" :loading="saving" :disabled="submitting || imageUploading" @click="isCreate ? onCreate() : autoSave()">
-            {{ $t("portal.myProjectEdit.saveDraft") }}
-          </BaseButton>
-          <span class="edit__save-status" role="status">{{ $t(dirty ? "portal.myProjectEdit.unsaved" : "portal.myProjectEdit.saved") }}</span>
-        </div>
+        <p v-if="revision || restored || localError" class="edit__save-status" role="status">{{ submitted ? $t("portal.myProjectManage.statusPending") : localError || $t(localSaving || dirty ? "portal.myProjectEdit.localSaving" : "portal.myProjectEdit.localSaved") }}</p>
         <ol class="edit__steps">
           <li
             v-for="(s, i) in steps"
@@ -53,7 +44,7 @@
           </li>
         </ol>
 
-        <fieldset class="edit__panel" :disabled="busy">
+        <fieldset class="edit__panel" :disabled="busy || submitted">
           <BasicInfoForm
             v-show="step === 'basic'"
             :value="form"
@@ -66,7 +57,6 @@
               v-show="step === 'content'"
               :value="form"
               :errors="fieldErrors"
-              :project-id="project && project.id"
               @uploading="imageUploading = $event"
               @input="onPatch"
             />
@@ -114,11 +104,11 @@
                 {{ $t("portal.myProjectEdit.next") }}
               </BaseButton>
               <BaseButton
-                v-else-if="!isCreate"
+                v-else
                 class="edit__submit-button"
                 size="sm"
                 :loading="submitting"
-                :disabled="saving || imageUploading"
+                :disabled="imageUploading || submitted"
                 @click="onSubmitForReview"
               >
                 {{ $t("portal.myProjectEdit.submit") }}
@@ -132,12 +122,8 @@
 </template>
 
 <script>
-import {
-  createProject,
-  fetchMyProject,
-  saveMyProject,
-  submitProject,
-} from "@shared/data/my-projects.js";
+import { fetchMyProject, submitDeclaration } from "@shared/data/my-projects.js";
+import localDeclarationMixin from "../../components/my-projects/declare/local-declaration-mixin.js";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -156,7 +142,7 @@ const STEPS = [
   { labelKey: "portal.myProjectEdit.stepSchedule", value: "schedule" },
 ];
 
-const EDITABLE_STATUS = ["draft", "rejected"];
+const EDITABLE_STATUS = ["rejected"];
 const DEFAULT_SCHOOL = "上海交通大学";
 
 function emptyForm() {
@@ -167,6 +153,7 @@ function emptyForm() {
     school: DEFAULT_SCHOOL,
     cover: "",
     coverFile: null,
+    inlineImages: [],
     locations: [],
     summary: "",
     content: "",
@@ -177,6 +164,7 @@ function emptyForm() {
 
 export default {
   name: "MyProjectEdit",
+  mixins: [localDeclarationMixin],
   components: {
     BaseBackLink,
     BaseButton,
@@ -195,8 +183,8 @@ export default {
       stepIndex: 0,
       form: emptyForm(),
       fieldErrors: {},
-      saving: false,
       submitting: false,
+      submitted: false,
       error: "",
       imageUploading: false,
       revision: 0,
@@ -205,7 +193,7 @@ export default {
   },
   computed: {
     dirty() { return this.revision !== this.savedRevision; },
-    busy() { return this.saving || this.submitting || this.imageUploading; },
+    busy() { return this.submitting || this.imageUploading; },
     stepComplete() { return completeSteps(this.form); },
     isCreate() {
       return this.$route.name === this.$routes.workspace.projects.create;
@@ -236,9 +224,9 @@ export default {
       return this.project.reviewStatus === "rejected" ? this.project.reviewNote || "" : "";
     },
   },
-  beforeRouteLeave(to, from, next) { next(this.canLeave()); },
-  beforeRouteUpdate(to, from, next) {
-    next(to.params.projectId === from.params.projectId && to.name === from.name ? true : this.canLeave());
+  async beforeRouteLeave(to, from, next) { next(await this.canLeave()); },
+  async beforeRouteUpdate(to, from, next) {
+    next(to.params.projectId === from.params.projectId && to.name === from.name ? true : await this.canLeave());
   },
   mounted() { window.addEventListener("beforeunload", this.onBeforeUnload); },
   beforeDestroy() { window.removeEventListener("beforeunload", this.onBeforeUnload); },
@@ -246,8 +234,7 @@ export default {
     this.load();
   },
   watch: {
-    // /new 与 /:projectId/edit 复用同一组件实例，路由切换不会重跑 created，
-    // 创建后跳编辑页需在此重置状态并重新加载。
+    // 创建页和修改页复用组件，切换项目时重置本地保存标识。
     $route(to, from) {
       if (to.name === from.name && to.params.projectId === from.params.projectId) {
         this.applyStepQuery();
@@ -255,6 +242,11 @@ export default {
       }
       this.revision = 0;
       this.savedRevision = 0;
+      (this.form.inlineImages || []).forEach((image) => URL.revokeObjectURL(image.url));
+      this.submitted = false;
+      this.restored = false;
+      this.localKey = "";
+      this.localError = "";
       this.project = null;
       this.form = emptyForm();
       this.stepIndex = 0;
@@ -264,9 +256,10 @@ export default {
     },
   },
   methods: {
-    canLeave() {
+    async canLeave() {
       if (this.busy) return false;
-      return !this.dirty || window.confirm(this.$t("portal.myProjectEdit.leaveConfirm"));
+      if (await this.persistLocal()) return true;
+      return window.confirm(this.$t("portal.myProjectEdit.leaveConfirm"));
     },
     onBeforeUnload(event) {
       if (!this.dirty && !this.busy) return;
@@ -276,11 +269,8 @@ export default {
     async load() {
       this.loading = true;
       this.error = "";
-      if (this.isCreate) {
-        this.loading = false;
-        return;
-      }
       try {
+        if (this.isCreate) { await this.restoreLocal(); return; }
         this.project = await fetchMyProject(this.$route.params.projectId);
         if (this.project) {
           const p = this.project;
@@ -291,12 +281,14 @@ export default {
             school: p.school || "",
             cover: p.cover || "",
             coverFile: null,
+            inlineImages: [],
             locations: (p.locations || []).map((l) => ({ ...l })),
             summary: p.summary || "",
             content: p.content || "",
             outcomesPlan: (p.outcomesPlan || []).slice(),
             schedule: (p.schedule || []).map((s) => ({ ...s })),
           };
+          await this.restoreLocal();
           this.applyStepQuery();
         }
       } catch (e) {
@@ -306,7 +298,7 @@ export default {
         this.loading = false;
       }
     },
-    // 创建后跳编辑页带 step 参数，直接落在下一步继续填写。
+    // 从工作台跳转时可以指定填写步骤。
     applyStepQuery() {
       const target = this.$route.query.step;
       if (!target) return;
@@ -321,6 +313,7 @@ export default {
         if (schedule) next = { ...partial, schedule };
       }
       this.form = { ...this.form, ...next };
+      this.scheduleLocalSave();
     },
     // 地点增删后按对象引用重建「老下标 -> 新下标」映射，行程里失效的引用直接剔除。
     remapScheduleSeqs(oldList, newList) {
@@ -343,32 +336,11 @@ export default {
       });
       return changed ? schedule : null;
     },
-    // 切步即保存：保存失败留在原步并显示错误，表单数据仍在内存不丢。
-    async goStep(i) {
-      if (i < 0 || i >= this.steps.length || i === this.stepIndex) return;
-      if (this.busy) return;
-      if (!(await this.autoSave())) return;
+    goStep(i) {
+      if (i < 0 || i >= this.steps.length || i === this.stepIndex || this.busy) return;
       this.stepIndex = i;
-    },
-    async autoSave() {
-      if (this.busy) return false;
-      if (this.isCreate || !this.project || !this.canEdit) return true;
-      if (!this.validateBasic()) { this.stepIndex = 0; return false; }
-      this.saving = true;
-      this.error = "";
-      try {
-        await this.saveSnapshot();
-        return true;
-      } catch (e) {
-        this.error = e.message || this.$t("portal.myProjectEdit.saveFailed");
-        return false;
-      } finally {
-        this.saving = false;
-      }
-    },
-    async onBack() {
-      if (!(await this.autoSave())) return;
-      this.$router.push(this.$loc(this.backRoute));
+      this.revision += 1;
+      this.scheduleLocalSave();
     },
     validateBasic() {
       const errors = {};
@@ -384,43 +356,8 @@ export default {
     incompleteStepIndex() {
       return this.stepComplete.findIndex((complete) => !complete);
     },
-    async onCreate() {
-      if (this.busy) return;
-      if (!this.validateBasic()) { this.stepIndex = 0; return; }
-      this.saving = true;
-      this.error = "";
-      try {
-        const revision = this.revision;
-        const created = await createProject({ ...this.form, school: DEFAULT_SCHOOL });
-        this.savedRevision = revision;
-        this.saving = false;
-        await this.$router.push(
-          this.$loc({
-            name: this.$routes.workspace.projects.edit,
-            params: { projectId: created.id },
-            query: { step: this.step },
-          })
-        );
-      } catch (e) {
-        this.error = e.message || this.$t("portal.myProjectEdit.saveFailed");
-      } finally {
-        this.saving = false;
-      }
-    },
-    async saveSnapshot() {
-      const revision = this.revision;
-      const coverFile = this.form.coverFile;
-      this.project = await saveMyProject({ id: this.project.id, ...this.form });
-      this.savedRevision = revision;
-      this.form = {
-        ...this.form,
-        cover: this.project.cover || "",
-        coverFile: this.form.coverFile === coverFile ? null : this.form.coverFile,
-      };
-      return this.project;
-    },
     async onSubmitForReview() {
-      if (this.busy) return;
+      if (this.busy || this.submitted) return;
       const missing = this.incompleteStepIndex();
       if (missing >= 0) {
         this.stepIndex = missing;
@@ -442,8 +379,16 @@ export default {
       this.submitting = true;
       this.error = "";
       try {
-        await this.saveSnapshot();
-        await submitProject(this.project.id);
+        const submitted = await submitDeclaration({ ...this.form, id: this.project?.id, school: DEFAULT_SCHOOL });
+        this.project = submitted;
+        this.submitted = true;
+        try { await this.clearLocal(); }
+        catch (_) {
+          this.savedRevision = this.revision;
+          this.error = this.$t("portal.myProjectEdit.localCleanupFailed");
+          return;
+        }
+
         this.submitting = false;
         await this.$router.push(
           this.$loc({
@@ -582,7 +527,7 @@ export default {
   background: var(--pencil);
 }
 .edit__hint { margin-top: 0.8rem; color: var(--ink-secondary); line-height: 1.7; }
-.edit__save-status { color: var(--ink-secondary); font-size: 0.875rem; align-self: center; }
+.edit__save-status { color: var(--ink-secondary); font-size: 0.875rem; margin-top: 0.5rem; }
 .edit__panel {
   min-width: 0;
   margin-top: 1.4rem;
@@ -596,16 +541,6 @@ export default {
   margin-top: 1rem;
   font-size: 0.85rem;
   color: var(--danger);
-}
-.edit__actions {
-  position: sticky;
-  top: 4rem;
-  z-index: 3;
-  padding: 0.65rem 0;
-  background: var(--paper);
-  display: flex;
-  gap: 0.8rem;
-  margin-top: 1.4rem;
 }
 /* 与「上一步」outline 小号按钮取齐：补上 solid 小号少掉的竖向内边距，宽度对齐三字按钮。 */
 .edit__nav .edit__submit-button.base-btn--sm {
@@ -648,10 +583,6 @@ export default {
   }
   .edit__panel {
     padding: 1.2rem 1rem 1.4rem;
-  }
-  .edit__actions {
-    align-items: stretch;
-    flex-direction: column;
   }
   .edit__nav {
     flex-direction: column-reverse;

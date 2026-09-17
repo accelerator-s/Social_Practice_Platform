@@ -399,7 +399,7 @@ class ProjectMembershipIntegrationTest {
     }
 
     private long approvedProject(String owner, String admin) throws Exception {
-        HttpResponse<String> created = post("/api/workspace/projects", owner, Map.of(
+        HttpResponse<String> created = post("/api/workspace/projects/submit", owner, Map.of(
             "name", "Membership Test",
             "summary", "Membership integration test.",
             "locations", List.of(Map.of(
@@ -417,7 +417,6 @@ class ProjectMembershipIntegrationTest {
             ))
         ));
         long projectId = body(created).get("id").asLong();
-        post("/api/workspace/projects/" + projectId + "/submit", owner, null);
         assertThat(post(
             "/api/admin/projects/reviews/" + projectId + "/decision",
             admin,

@@ -587,7 +587,6 @@ class OutcomeIntegrationTest {
     }
 
     private void submitAndApprove(String owner, String admin, long id) throws Exception {
-        post("/api/workspace/projects/" + id + "/submit", owner, null);
         HttpResponse<String> decision = post(
             "/api/admin/projects/reviews/" + id + "/decision",
             admin,
@@ -597,7 +596,7 @@ class OutcomeIntegrationTest {
     }
 
     private long createProject(String cookie, Map<String, Object> payload) throws Exception {
-        HttpResponse<String> response = post("/api/workspace/projects", cookie, payload);
+        HttpResponse<String> response = post("/api/workspace/projects/submit", cookie, payload);
         assertThat(response.statusCode()).isEqualTo(200);
         return json(response).get("id").asLong();
     }

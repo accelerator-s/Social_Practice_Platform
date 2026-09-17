@@ -32,12 +32,10 @@
           <p v-if="declareError" class="manage__error manage__declare-error">{{ declareError }}</p>
           <DeclarationStatusCard
             class="manage__declare-card"
-            :busy="declareBusy"
             :review-status="project.reviewStatus"
             :review-note="project.reviewNote || ''"
             :can-manage="canManage"
             @edit="goEditDeclaration"
-            @submit="onSubmitForReview"
           />
         </template>
 
@@ -105,7 +103,6 @@
 <script>
 import {
   fetchMyProject,
-  submitProject,
   decideApplication,
   submitOutcome,
   resubmitOutcome,
@@ -161,7 +158,6 @@ export default {
       tab: "schedule",
       actionError: "",
       memberActionBusy: false,
-      declareBusy: false,
       recruitmentSaving: false,
       recruitmentError: "",
       memberLimitSaving: false,
@@ -233,17 +229,6 @@ export default {
         if (e && e.name === "NavigationDuplicated") return;
         this.declareError = this.$t("portal.myProjectManage.editFailed");
       }
-    },
-    async onSubmitForReview() {
-      if (this.declareBusy) return;
-      this.declareBusy = true;
-      this.declareError = "";
-      try {
-        await submitProject(this.project.id);
-        await this.load();
-      } catch (e) {
-        this.declareError = e.message || this.$t("portal.myProjectManage.submitFailed");
-      } finally { this.declareBusy = false; }
     },
     async onDecide({ id, status }) {
       if (this.memberActionBusy) return;

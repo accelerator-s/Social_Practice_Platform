@@ -35,7 +35,7 @@ const RAW_ROUTES = [
   ["portal", `${PORTAL}/zh/workspace/projects/new`, "新建项目"],
   ["portal", `${PORTAL}/zh/workspace/projects/{wsProject1}`, "项目管理1"],
   ["portal", `${PORTAL}/zh/workspace/projects/{wsProject2}`, "项目管理2"],
-  ["portal", `${PORTAL}/zh/workspace/projects/{wsDraft}/edit`, "四步申报编辑"],
+  ["portal", `${PORTAL}/zh/workspace/projects/{wsEditable}/edit`, "四步申报编辑"],
   ["portal", `${PORTAL}/zh/results`, "公开成果库"],
   ["portal", `${PORTAL}/zh/results/{resultId}`, "公开成果详情"],
   ["portal", `${PORTAL}/zh/404`, "404"],
@@ -162,10 +162,10 @@ if (roleSatisfies("user")) {
 if (roleSatisfies("user")) {
   await resolveId("wsProject1", async () => (await api("/workspace/projects"))[0]?.id);
   await resolveId("wsProject2", async () => (await api("/workspace/projects"))[1]?.id);
-  await resolveId("wsDraft", async () => {
+  await resolveId("wsEditable", async () => {
     const list = await api("/workspace/projects");
-    const draft = list.find((p) => p && p.reviewStatus === "draft");
-    return draft ? draft.id : null;
+    const editable = list.find((p) => p && p.reviewStatus === "rejected");
+    return editable ? editable.id : null;
   });
 }
 if (roleSatisfies("admin")) {

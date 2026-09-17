@@ -129,7 +129,7 @@ public class SuperadminOverviewTrendsService {
         return points;
     }
 
-    // 项目不含草稿：草稿是负责人未送审的私有状态，不属于审核视角。
+    // 统计已提交审核的项目。
     private OverviewTrendsResponse.ReviewDistribution reviewDistribution() {
         OverviewTrendsResponse.StatusCounts projectCounts = new OverviewTrendsResponse.StatusCounts(
             projects.countByReviewStatus(ProjectReviewStatus.SUBMITTED),

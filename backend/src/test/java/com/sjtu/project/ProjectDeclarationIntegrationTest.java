@@ -29,13 +29,6 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         payload.put("school", "交通大学");
         long id = createProject(student, payload);
 
-        HttpResponse<String> saved = put("/api/workspace/projects/" + id, student, payload);
-        assertThat(saved.statusCode()).isEqualTo(200);
-
-        // 保存后再保存同一快照，各申报字段不得被清空（防 PUT 覆盖回归）。
-        HttpResponse<String> savedAgain = put("/api/workspace/projects/" + id, student, payload);
-        assertThat(savedAgain.statusCode()).isEqualTo(200);
-
         JsonNode detail = json(get("/api/workspace/projects/" + id, student));
         assertThat(detail.get("name").asText()).isEqualTo("满满项目");
         assertThat(detail.get("summary").asText()).isNotBlank();
@@ -51,7 +44,7 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         assertThat(detail.get("content").asText()).contains("## 宝塔山");
         assertThat(detail.get("outcomesPlan")).hasSize(1);
         assertThat(detail.get("schedule")).hasSize(1);
-        assertThat(detail.get("reviewStatus").asText()).isEqualTo("draft");
+        assertThat(detail.get("reviewStatus").asText()).isEqualTo("pending");
     }
 
     // 多地点按提交顺序回显；更新为整表替换，不残留旧地点。
@@ -75,7 +68,10 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         payload.put("locations", List.of(
             Map.of("province", "云南省", "city", "昆明市", "centroid", List.of(102.71, 25.05))
         ));
-        HttpResponse<String> updated = put("/api/workspace/projects/" + id, student, payload);
+        var rejected = projects.findById(id).orElseThrow();
+        rejected.setReviewStatus(com.sjtu.project.domain.ProjectReviewStatus.REJECTED);
+        projects.saveAndFlush(rejected);
+        HttpResponse<String> updated = post("/api/workspace/projects/" + id + "/resubmit", student, payload);
         assertThat(updated.statusCode()).isEqualTo(200);
         JsonNode after = json(updated);
         assertThat(after.get("locations")).hasSize(1);
@@ -103,17 +99,15 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         assertThat(detail.get("locations").get(0).get("province").asText()).isEqualTo("上海市");
     }
 
-    // 草稿允许没有地点，但送审必须至少一个。
+    // 提交必须至少包含一个有效地点。
     @Test
-    void submitRejectsDraftWithoutLocations() throws Exception {
+    void submitRejectsMissingLocations() throws Exception {
         createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
         String student = loginCookie("student@sjtu.edu.cn");
 
         Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
         payload.put("locations", List.of());
-        long id = createProject(student, payload);
-
-        HttpResponse<String> submitted = post("/api/workspace/projects/" + id + "/submit", student, null);
+        HttpResponse<String> submitted = post("/api/workspace/projects/submit", student, payload);
         assertThat(submitted.statusCode()).isEqualTo(400);
         assertThat(json(submitted).get("error").asText()).isEqualTo("PROJECT_INCOMPLETE");
     }
@@ -126,9 +120,8 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
 
         Map<String, Object> unbound = new java.util.LinkedHashMap<>(projectPayload());
         unbound.put("schedule", List.of(Map.of("phase", "前期调研", "date", "2026-08-01")));
-        long unboundId = createProject(student, unbound);
         HttpResponse<String> unboundSubmit =
-            post("/api/workspace/projects/" + unboundId + "/submit", student, null);
+            post("/api/workspace/projects/submit", student, unbound);
         assertThat(unboundSubmit.statusCode()).isEqualTo(400);
         assertThat(json(unboundSubmit).get("error").asText()).isEqualTo("PROJECT_INCOMPLETE");
 
@@ -139,20 +132,19 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
             "endDate", "2026-08-01",
             "locations", List.of(3)
         )));
-        long outOfRangeId = createProject(student, outOfRange);
         HttpResponse<String> outOfRangeSubmit =
-            post("/api/workspace/projects/" + outOfRangeId + "/submit", student, null);
+            post("/api/workspace/projects/submit", student, outOfRange);
         assertThat(outOfRangeSubmit.statusCode()).isEqualTo(400);
         assertThat(json(outOfRangeSubmit).get("error").asText()).isEqualTo("PROJECT_INCOMPLETE");
     }
 
     @Test
-    void submitRejectsIncompleteDraft() throws Exception {
+    void submitRejectsIncompleteMaterials() throws Exception {
         createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
         String student = loginCookie("student@sjtu.edu.cn");
-        long id = createProject(student, Map.of("name", "只有名字"));
+        Map<String, Object> payload = Map.of("name", "只有名字");
 
-        HttpResponse<String> submitted = post("/api/workspace/projects/" + id + "/submit", student, null);
+        HttpResponse<String> submitted = post("/api/workspace/projects/submit", student, payload);
 
         assertThat(submitted.statusCode()).isEqualTo(400);
         assertThat(json(submitted).get("error").asText()).isEqualTo("PROJECT_INCOMPLETE");
@@ -173,8 +165,7 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         )) {
             Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
             payload.put("schedule", List.of(valid, invalid));
-            long id = createProject(student, payload);
-            assertThat(post("/api/workspace/projects/" + id + "/submit", student, null).statusCode()).isEqualTo(400);
+            assertThat(post("/api/workspace/projects/submit", student, payload).statusCode()).isEqualTo(400);
         }
     }
 
@@ -186,12 +177,11 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         String admin = loginCookie("admin@sjtu.edu.cn");
         long id = createProject(student, projectPayload());
         assertThat(json(get("/api/workspace/projects/stats", student)).get("ongoingCount").asInt()).isZero();
-        post("/api/workspace/projects/" + id + "/submit", student, null);
-        assertThat(json(get("/api/workspace/projects/stats", student)).get("ongoingCount").asInt()).isZero();
         post("/api/admin/projects/reviews/" + id + "/decision", admin,
             Map.of("decision", "rejected", "note", "补充材料"));
         assertThat(json(get("/api/workspace/projects/stats", student)).get("ongoingCount").asInt()).isZero();
-        submitAndApprove(student, admin, id);
+        assertThat(post("/api/workspace/projects/" + id + "/resubmit", student, projectPayload()).statusCode()).isEqualTo(200);
+        approveProject(student, admin, id);
         assertThat(json(get("/api/workspace/projects/stats", student)).get("ongoingCount").asInt()).isEqualTo(1);
     }
 
@@ -211,7 +201,6 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         String admin = loginCookie("admin@sjtu.edu.cn");
 
         long id = createProject(student, projectPayload());
-        post("/api/workspace/projects/" + id + "/submit", student, null);
         post(
             "/api/admin/projects/reviews/" + id + "/decision",
             admin,
@@ -238,7 +227,6 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         )));
         payload.put("school", "交通大学");
         long id = createProject(student, payload);
-        post("/api/workspace/projects/" + id + "/submit", student, null);
 
         JsonNode detail = json(get("/api/admin/projects/reviews/" + id, admin));
         assertThat(detail.get("locations").get(0).get("city").asText()).isEqualTo("延安市");

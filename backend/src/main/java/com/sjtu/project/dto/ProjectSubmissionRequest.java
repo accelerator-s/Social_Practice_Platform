@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-// 项目申报材料请求。草稿允许不完整，送审时由 submit 统一校验完整性。
-public record ProjectSaveRequest(
+// 提交审核时一次性校验完整申报材料。
+public record ProjectSubmissionRequest(
     @NotBlank(message = "请填写项目名称")
     @Size(max = 120, message = "项目名称过长")
     String name,

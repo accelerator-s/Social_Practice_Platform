@@ -24,7 +24,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
     private static final String COVER_PREFIX = "/uploads/project-covers/";
 
     @Test
-    void draftSubmitApproveMakesProjectPublic() throws Exception {
+    void submitApproveMakesProjectPublic() throws Exception {
         createUser("student@sjtu.edu.cn", "林知行", Role.STUDENT);
         createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String student = loginCookie("student@sjtu.edu.cn");
@@ -34,7 +34,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
 
         assertThat(bodyList(get("/api/locations", student))).isEmpty();
 
-        HttpResponse<String> submitted = post("/api/workspace/projects/" + id + "/submit", student, null);
+        HttpResponse<String> submitted = get("/api/workspace/projects/" + id, student);
         assertThat(submitted.statusCode()).isEqualTo(200);
         assertThat(json(submitted).get("reviewStatus").asText()).isEqualTo("pending");
 
@@ -77,7 +77,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
         payload.put("content", markdown);
         long id = createProject(student, payload);
-        submitAndApprove(student, admin, id);
+        approveProject(student, admin, id);
 
         String published = json(get("/api/locations/" + id, student)).get("content").asText();
         assertThat(published).isEqualTo(markdown);
@@ -104,7 +104,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         Map<String, Object> payload = new java.util.LinkedHashMap<>(projectPayload());
         payload.put("name", "x".repeat(121));
 
-        HttpResponse<String> response = post("/api/workspace/projects", student, payload);
+        HttpResponse<String> response = post("/api/workspace/projects/submit", student, payload);
 
         assertThat(response.statusCode()).isEqualTo(400);
         assertThat(json(response).get("error").asText()).isEqualTo("VALIDATION_FAILED");
@@ -125,7 +125,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         assertThat(workspace.get("category").asInt()).isEqualTo(9);
         assertThat(workspace.get("categoryName").asText()).isEqualTo("非遗技艺调研");
 
-        submitAndApprove(student, admin, id);
+        approveProject(student, admin, id);
         JsonNode published = json(get("/api/locations/" + id, student));
         assertThat(published.get("categoryName").asText()).isEqualTo("非遗技艺调研");
     }
@@ -137,7 +137,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
         long id = createProject(student, projectPayload());
-        submitAndApprove(student, admin, id);
+        approveProject(student, admin, id);
 
         HttpResponse<String> response = put(
             "/api/admin/projects/published/" + id + "/config",
@@ -156,7 +156,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
 
         HttpResponse<String> created = writeProjectMultipart(
             "POST",
-            "/api/workspace/projects",
+            "/api/workspace/projects/submit",
             student,
             projectPayload(),
             pngBytes(2048, 1280),
@@ -183,13 +183,19 @@ class ProjectIntegrationTest extends ProjectTestSupport {
 
         Map<String, Object> jsonUpdate = new java.util.LinkedHashMap<>(projectPayload());
         jsonUpdate.put("cover", "https://attacker.invalid/tracking.svg");
-        HttpResponse<String> ignoredUrl = put("/api/workspace/projects/" + id, student, jsonUpdate);
+        var project = projects.findById(id).orElseThrow();
+        project.setReviewStatus(com.sjtu.project.domain.ProjectReviewStatus.REJECTED);
+        projects.saveAndFlush(project);
+        HttpResponse<String> ignoredUrl = post("/api/workspace/projects/" + id + "/resubmit", student, jsonUpdate);
         assertThat(ignoredUrl.statusCode()).isEqualTo(200);
         assertThat(json(ignoredUrl).get("cover").asText()).isEqualTo(firstCover);
 
+        project = projects.findById(id).orElseThrow();
+        project.setReviewStatus(com.sjtu.project.domain.ProjectReviewStatus.REJECTED);
+        projects.saveAndFlush(project);
         HttpResponse<String> replaced = writeProjectMultipart(
-            "PUT",
-            "/api/workspace/projects/" + id,
+            "POST",
+            "/api/workspace/projects/" + id + "/resubmit",
             student,
             projectPayload(),
             pngBytes(320, 200),
@@ -214,7 +220,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
 
         HttpResponse<String> created = writeProjectMultipart(
             "POST",
-            "/api/workspace/projects",
+            "/api/workspace/projects/submit",
             student,
             payload,
             pngBytes(320, 200),
@@ -224,7 +230,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         assertThat(created.statusCode()).isEqualTo(200);
         long id = json(created).get("id").asLong();
         String cover = json(created).get("cover").asText();
-        submitAndApprove(student, admin, id);
+        approveProject(student, admin, id);
 
         JsonNode images = json(get("/api/admin/projects/published", admin)).get(0).get("images");
         assertThat(images).hasSize(1);
@@ -252,7 +258,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         byte[] disguised = "not an image".getBytes(StandardCharsets.UTF_8);
         HttpResponse<String> invalid = writeProjectMultipart(
             "POST",
-            "/api/workspace/projects",
+            "/api/workspace/projects/submit",
             student,
             projectPayload(),
             disguised,
@@ -265,8 +271,8 @@ class ProjectIntegrationTest extends ProjectTestSupport {
 
         long id = createProject(student, projectPayload());
         HttpResponse<String> foreign = writeProjectMultipart(
-            "PUT",
-            "/api/workspace/projects/" + id,
+            "POST",
+            "/api/workspace/projects/" + id + "/resubmit",
             other,
             projectPayload(),
             pngBytes(32, 32),
@@ -286,7 +292,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         String admin = loginCookie("admin@sjtu.edu.cn");
 
         long id = createProject(student, projectPayload());
-        submitAndApprove(student, admin, id);
+        approveProject(student, admin, id);
 
         JsonNode published = json(get("/api/admin/projects/published", admin));
         assertThat(published).hasSize(1);
@@ -328,7 +334,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         String admin = loginCookie("admin@sjtu.edu.cn");
 
         long id = createProject(student, projectPayload());
-        submitAndApprove(student, admin, id);
+        approveProject(student, admin, id);
 
         JsonNode managed = json(get("/api/admin/projects/managed", admin));
         assertThat(managed).hasSize(1);
@@ -357,7 +363,6 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         String admin = loginCookie("admin@sjtu.edu.cn");
 
         long id = createProject(student, projectPayload());
-        post("/api/workspace/projects/" + id + "/submit", student, null);
 
         HttpResponse<String> missingNote = post(
             "/api/admin/projects/reviews/" + id + "/decision",
@@ -388,7 +393,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         assertThat(get("/api/admin/projects/reviews", student).statusCode()).isEqualTo(403);
 
         long id = createProject(student, projectPayload());
-        HttpResponse<String> foreignEdit = put("/api/workspace/projects/" + id, other, projectPayload());
+        HttpResponse<String> foreignEdit = post("/api/workspace/projects/" + id + "/resubmit", other, projectPayload());
         assertThat(foreignEdit.statusCode()).isEqualTo(404);
     }
 
@@ -412,7 +417,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         assertThat(json(missingResult).get("error").asText()).isEqualTo("RESULT_NOT_FOUND");
 
         long id = createProject(student, projectPayload());
-        submitAndApprove(student, admin, id);
+        approveProject(student, admin, id);
         assertThat(bodyList(get("/api/locations/" + id + "/activities", student))).isEmpty();
         assertThat(bodyList(get("/api/locations/" + id + "/results", student))).isEmpty();
 

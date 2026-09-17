@@ -1,7 +1,6 @@
 package com.sjtu.project.domain;
 
 public enum ProjectReviewStatus {
-    DRAFT("draft"),
     SUBMITTED("pending"),
     APPROVED("approved"),
     REJECTED("rejected");

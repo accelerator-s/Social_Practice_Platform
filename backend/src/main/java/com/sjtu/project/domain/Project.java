@@ -127,7 +127,7 @@ public class Project {
     @PrePersist
     void beforeCreate() {
         Instant now = Instant.now();
-        if (reviewStatus == null) reviewStatus = ProjectReviewStatus.DRAFT;
+        if (reviewStatus == null) reviewStatus = ProjectReviewStatus.SUBMITTED;
         if (stage == null) stage = ProjectStage.ONGOING;
         if (listingStatus == null) listingStatus = ProjectListingStatus.ONLINE;
         createdAt = now;

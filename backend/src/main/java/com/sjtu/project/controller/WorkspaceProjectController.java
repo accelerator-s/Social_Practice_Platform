@@ -1,7 +1,6 @@
 package com.sjtu.project.controller;
 
-import com.sjtu.project.dto.ContentImageResponse;
-import com.sjtu.project.dto.ProjectSaveRequest;
+import com.sjtu.project.dto.ProjectSubmissionRequest;
 import com.sjtu.project.dto.WorkspaceProjectResponse;
 import com.sjtu.project.dto.WorkspaceProjectStatsResponse;
 import com.sjtu.project.service.WorkspaceProjectService;
@@ -16,9 +15,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -59,71 +57,57 @@ public class WorkspaceProjectController {
         return workspace.getMine(currentUser, id);
     }
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public WorkspaceProjectResponse create(
-        @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @Valid @RequestBody ProjectSaveRequest request
-    ) {
-        return workspace.create(currentUser, request);
-    }
-
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public WorkspaceProjectResponse createWithCover(
-        @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @Valid @RequestPart("project") ProjectSaveRequest request,
-        @RequestPart("cover") MultipartFile cover,
-        HttpServletRequest servletRequest
-    ) {
-        String ip = servletRequest.getRemoteAddr();
-        return anomalies.guard("project-cover", currentUser.id(), currentUser.user().getName(), ip, () -> {
-            rateLimits.checkProjectCoverUploadAllowed(ip, currentUser.id());
-            return workspace.create(currentUser, request, cover);
-        });
-    }
-
-    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public WorkspaceProjectResponse update(
-        @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @PathVariable Long id,
-        @Valid @RequestBody ProjectSaveRequest request
-    ) {
-        return workspace.update(currentUser, id, request);
-    }
-
-    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public WorkspaceProjectResponse updateWithCover(
-        @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @PathVariable Long id,
-        @Valid @RequestPart("project") ProjectSaveRequest request,
-        @RequestPart("cover") MultipartFile cover,
-        HttpServletRequest servletRequest
-    ) {
-        String ip = servletRequest.getRemoteAddr();
-        return anomalies.guard("project-cover", currentUser.id(), currentUser.user().getName(), ip, () -> {
-            rateLimits.checkProjectCoverUploadAllowed(ip, currentUser.id());
-            return workspace.update(currentUser, id, request, cover);
-        });
-    }
-
-    @PostMapping(value = "/{id}/content-images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ContentImageResponse uploadContentImage(
-        @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @PathVariable Long id,
-        @RequestPart("image") MultipartFile image,
-        HttpServletRequest servletRequest
-    ) {
-        String ip = servletRequest.getRemoteAddr();
-        return anomalies.guard("content-image", currentUser.id(), currentUser.user().getName(), ip, () -> {
-            rateLimits.checkContentImageUploadAllowed(ip, currentUser.id());
-            return workspace.uploadContentImage(currentUser, id, image);
-        });
-    }
-
-    @PostMapping("/{id}/submit")
+    @PostMapping(value = "/submit", consumes = MediaType.APPLICATION_JSON_VALUE)
     public WorkspaceProjectResponse submit(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
-        @PathVariable Long id
+        @Valid @RequestBody ProjectSubmissionRequest request
     ) {
-        return workspace.submit(currentUser, id);
+        return workspace.submitNew(currentUser, request, null, List.of());
+    }
+
+    @PostMapping(value = "/{id}/resubmit", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public WorkspaceProjectResponse resubmit(
+        @AuthenticationPrincipal AuthenticatedUser currentUser, @PathVariable Long id,
+        @Valid @RequestBody ProjectSubmissionRequest request
+    ) {
+        return workspace.resubmit(currentUser, id, request, null, List.of());
+    }
+
+    @PostMapping(value = "/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public WorkspaceProjectResponse submit(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @Valid @RequestPart("project") ProjectSubmissionRequest request,
+        @RequestPart(value = "cover", required = false) MultipartFile cover,
+        @RequestPart(value = "images", required = false) List<MultipartFile> images,
+        HttpServletRequest servletRequest
+    ) {
+        return write(currentUser, null, request, cover, images, servletRequest);
+    }
+
+    @PostMapping(value = "/{id}/resubmit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public WorkspaceProjectResponse resubmit(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long id,
+        @Valid @RequestPart("project") ProjectSubmissionRequest request,
+        @RequestPart(value = "cover", required = false) MultipartFile cover,
+        @RequestPart(value = "images", required = false) List<MultipartFile> images,
+        HttpServletRequest servletRequest
+    ) {
+        return write(currentUser, id, request, cover, images, servletRequest);
+    }
+
+    private WorkspaceProjectResponse write(
+        AuthenticatedUser currentUser, Long id, ProjectSubmissionRequest request,
+        MultipartFile cover, List<MultipartFile> images, HttpServletRequest servletRequest
+    ) {
+        String ip = servletRequest.getRemoteAddr();
+        return anomalies.guard("project-submission", currentUser.id(), currentUser.user().getName(), ip, () -> {
+            if (cover != null) rateLimits.checkProjectCoverUploadAllowed(ip, currentUser.id());
+            if (images != null) {
+                for (MultipartFile ignored : images) rateLimits.checkContentImageUploadAllowed(ip, currentUser.id());
+            }
+            return id == null ? workspace.submitNew(currentUser, request, cover, images)
+                : workspace.resubmit(currentUser, id, request, cover, images);
+        });
     }
 }

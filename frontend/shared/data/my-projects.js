@@ -1,4 +1,5 @@
 // 我的项目工作台数据：走后端 /api/workspace/projects。
+import { declarationAttachments } from "./local-declarations.js";
 import { apiPath, http, uploadMultipart } from "./http-client.js";
 
 export async function fetchMyProjects() {
@@ -40,49 +41,17 @@ function declarationBody(payload = {}) {
   };
 }
 
-function projectWrite(path, method, payload = {}) {
-  const project = declarationBody(payload);
-  if (!payload.coverFile) {
-    return http(path, { method, body: JSON.stringify(project) });
-  }
-
+export async function submitDeclaration(payload = {}) {
+  const { content, images } = declarationAttachments(payload.content, payload.inlineImages);
+  const project = declarationBody({ ...payload, content });
   const form = new FormData();
   form.append("project", new Blob([JSON.stringify(project)], { type: "application/json" }));
-  form.append("cover", payload.coverFile);
-  return http(path, { method, body: form });
-}
-
-export async function createProject(payload = {}) {
-  return projectWrite(apiPath("/workspace/projects"), "POST", payload);
-}
-
-export async function saveMyProject(payload = {}) {
-  return projectWrite(
-    apiPath(`/workspace/projects/${encodeURIComponent(payload.id)}`),
-    "PUT",
-    payload
-  );
-}
-
-/**
- * 上传正文插图，返回 { url }，由编辑器写入 Markdown 图片语法。
- * @param {string} projectId
- * @param {File} file
- */
-export async function uploadContentImage(projectId, file) {
-  const form = new FormData();
-  form.append("image", file);
-  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/content-images`), {
-    method: "POST",
-    body: form,
-  });
-}
-
-/** 草稿或被驳回的项目送审。 */
-export async function submitProject(id) {
-  return http(apiPath(`/workspace/projects/${encodeURIComponent(id)}/submit`), {
-    method: "POST",
-  });
+  if (payload.coverFile) form.append("cover", payload.coverFile);
+  images.forEach((file) => form.append("images", file));
+  const path = payload.id
+    ? `/workspace/projects/${encodeURIComponent(payload.id)}/resubmit`
+    : "/workspace/projects/submit";
+  return http(apiPath(path), { method: "POST", body: form });
 }
 
 /**

@@ -36,6 +36,14 @@ public class GlobalExceptionHandler {
             .body(new ErrorResponse("NOT_FOUND", "接口不存在"));
     }
 
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotAllowed(
+        org.springframework.web.HttpRequestMethodNotSupportedException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+            .body(new ErrorResponse("METHOD_NOT_ALLOWED", "接口不支持此操作"));
+    }
+
     // multipart 超限由容器在进 controller 前抛出，这里兜成通用上传错误。
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException exception) {

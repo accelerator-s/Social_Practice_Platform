@@ -68,7 +68,7 @@ public class RegistrationService {
 
         Activity activity = activities.findByIdForUpdate(activityId)
             .orElseThrow(RegistrationService::activityNotFound);
-        // 项目未发布时对外等同活动不存在，避免泄露草稿 / 下架项目。
+        // 项目未发布时对外等同活动不存在，避免泄露未审核或下架项目。
         projects.findByIdAndReviewStatusAndListingStatus(
                 activity.getProjectId(), ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
             .orElseThrow(RegistrationService::activityNotFound);

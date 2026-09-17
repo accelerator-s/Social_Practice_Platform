@@ -17,10 +17,9 @@ import com.sjtu.project.domain.ProjectMembershipRequestType;
 import com.sjtu.project.domain.ProjectMembershipStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.domain.ProjectStage;
-import com.sjtu.project.dto.ContentImageResponse;
 import com.sjtu.project.dto.ProjectLocationDto;
 import com.sjtu.project.dto.ProjectMemberResponse;
-import com.sjtu.project.dto.ProjectSaveRequest;
+import com.sjtu.project.dto.ProjectSubmissionRequest;
 import com.sjtu.project.dto.WorkspaceProjectResponse;
 import com.sjtu.project.dto.WorkspaceProjectStatsResponse;
 import com.sjtu.project.repository.ProjectRepository;
@@ -152,70 +151,74 @@ public class WorkspaceProjectService {
     }
 
     @Transactional
-    public WorkspaceProjectResponse create(AuthenticatedUser currentUser, ProjectSaveRequest request) {
-        return create(currentUser, request, null);
-    }
-
-    @Transactional
-    public WorkspaceProjectResponse create(
-        AuthenticatedUser currentUser,
-        ProjectSaveRequest request,
-        MultipartFile cover
+    public WorkspaceProjectResponse submitNew(
+        AuthenticatedUser currentUser, ProjectSubmissionRequest request, MultipartFile cover, List<MultipartFile> images
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_CREATE);
+        permissions.requirePermission(currentUser, PermissionKeys.PROJECT_SUBMIT);
         Project project = new Project();
         project.setOwnerId(currentUser.id());
-        project.setReviewStatus(ProjectReviewStatus.DRAFT);
+        project.setReviewStatus(ProjectReviewStatus.SUBMITTED);
         project.setStage(ProjectStage.ONGOING);
         applyRequest(project, request);
         projects.saveAndFlush(project);
         replaceLocations(project, request.locations());
-        replaceCoverAfterCommit(project, cover);
-        return toResponse(currentUser, project);
+        return finishSubmission(currentUser, project, cover, images);
     }
 
     @Transactional
-    public WorkspaceProjectResponse update(
-        AuthenticatedUser currentUser,
-        Long id,
-        ProjectSaveRequest request
-    ) {
-        return update(currentUser, id, request, null);
-    }
-
-    @Transactional
-    public WorkspaceProjectResponse update(
-        AuthenticatedUser currentUser,
-        Long id,
-        ProjectSaveRequest request,
-        MultipartFile cover
+    public WorkspaceProjectResponse resubmit(
+        AuthenticatedUser currentUser, Long id, ProjectSubmissionRequest request, MultipartFile cover, List<MultipartFile> images
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_UPDATE_OWN);
+        permissions.requirePermission(currentUser, PermissionKeys.PROJECT_SUBMIT);
         Project project = access.requireOwner(id, currentUser.id());
         requireEditable(project);
         applyRequest(project, request);
         replaceLocations(project, request.locations());
-        replaceCoverAfterCommit(project, cover);
-        return toResponse(currentUser, projects.save(project));
+        return finishSubmission(currentUser, project, cover, images);
     }
 
-    // 正文插图与正文编辑同权限、同状态限制：仅项目所有者在可编辑状态下上传。
-    @Transactional
-    public ContentImageResponse uploadContentImage(
-        AuthenticatedUser currentUser,
-        Long id,
-        MultipartFile image
+    private WorkspaceProjectResponse finishSubmission(
+        AuthenticatedUser currentUser, Project project, MultipartFile cover, List<MultipartFile> images
     ) {
-        permissions.requirePermission(currentUser, PermissionKeys.PROJECT_UPDATE_OWN);
-        Project project = access.requireOwner(id, currentUser.id());
-        requireEditable(project);
-        String url = contentImageStorage.store(project.getId(), image);
-        ProjectImageAsset asset = new ProjectImageAsset();
-        asset.setProjectId(project.getId());
-        asset.setUrl(url);
-        asset.setLabel(imageLabel(image));
-        imageAssets.save(asset);
-        return new ContentImageResponse(url);
+        requireComplete(project);
+        List<MultipartFile> files = images == null ? List.of() : images;
+        if (files.size() > 20) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "TOO_MANY_IMAGES", "正文图片最多 20 张");
+        }
+        String content = project.getContentMarkdown();
+        for (int i = 0; i < files.size(); i++) {
+            String marker = "/__declaration_image_" + i + "__";
+            if (!content.contains(marker)) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "UNREFERENCED_IMAGE", "正文中缺少上传图片的引用");
+            }
+            MultipartFile image = files.get(i);
+            String url = contentImageStorage.store(project.getId(), image);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) contentImageStorage.delete(url);
+                }
+            });
+            ProjectImageAsset asset = new ProjectImageAsset();
+            asset.setProjectId(project.getId());
+            asset.setUrl(url);
+            asset.setLabel(imageLabel(image));
+            imageAssets.save(asset);
+            content = content.replace(marker, url);
+        }
+        if (content.contains("/__declaration_image_") || content.contains("data:image/")) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "MISSING_CONTENT_IMAGE", "正文图片未完整上传");
+        }
+        project.setContentMarkdown(content);
+        replaceCoverAfterCommit(project, cover);
+        project.setReviewStatus(ProjectReviewStatus.SUBMITTED);
+        project.setSubmittedAt(Instant.now());
+        project.setReviewedAt(null);
+        project.setReviewerId(null);
+        project.setReviewNote(null);
+        return toResponse(currentUser, projects.save(project));
     }
 
     private static String imageLabel(MultipartFile image) {
@@ -244,27 +247,6 @@ public class WorkspaceProjectService {
                 "项目已发布，不可直接编辑"
             );
         }
-    }
-
-    @Transactional
-    public WorkspaceProjectResponse submit(AuthenticatedUser currentUser, Long id) {
-        permissions.requirePermission(currentUser, PermissionKeys.PROJECT_SUBMIT);
-        Project project = access.requireOwner(id, currentUser.id());
-        if (project.getReviewStatus() != ProjectReviewStatus.DRAFT
-            && project.getReviewStatus() != ProjectReviewStatus.REJECTED) {
-            throw new BusinessException(
-                HttpStatus.CONFLICT,
-                "PROJECT_NOT_SUBMITTABLE",
-                "当前状态不可提交审核"
-            );
-        }
-        requireComplete(project);
-        project.setReviewStatus(ProjectReviewStatus.SUBMITTED);
-        project.setSubmittedAt(Instant.now());
-        project.setReviewedAt(null);
-        project.setReviewerId(null);
-        project.setReviewNote(null);
-        return toResponse(currentUser, projects.save(project));
     }
 
     // 申报材料齐全才允许送审；缺项不向前端罗列细节。
@@ -311,7 +293,7 @@ public class WorkspaceProjectService {
         return isBlank(value) ? null : value;
     }
 
-    private void applyRequest(Project project, ProjectSaveRequest request) {
+    private void applyRequest(Project project, ProjectSubmissionRequest request) {
         project.setName(request.name());
         project.setSummary(request.summary());
         project.setCategory(request.category() == null ? 0 : request.category());
@@ -349,12 +331,12 @@ public class WorkspaceProjectService {
         });
     }
 
-    // 地点整表替换：草稿可为空，送审再校验至少一个地点。
-    private void replaceLocations(Project project, List<ProjectSaveRequest.LocationInput> inputs) {
+    // 地点整表替换，完整性校验在同一提交事务内完成。
+    private void replaceLocations(Project project, List<ProjectSubmissionRequest.LocationInput> inputs) {
         locations.deleteByProjectId(project.getId());
         if (inputs == null) return;
         int seq = 0;
-        for (ProjectSaveRequest.LocationInput input : inputs) {
+        for (ProjectSubmissionRequest.LocationInput input : inputs) {
             if (input == null || input.centroid() == null || input.centroid().size() < 2) continue;
             Double lng = input.centroid().get(0);
             Double lat = input.centroid().get(1);

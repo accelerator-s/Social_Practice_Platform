@@ -1,4 +1,4 @@
-<!-- 申报第二步：项目简介 + Markdown 正文（工具栏图标切换编辑/预览，插图上传到项目资源下）。 -->
+<!-- 正文插图先保存在浏览器，随申报材料一并提交。 -->
 <template>
   <div class="content-form">
     <BaseFormItem
@@ -21,13 +21,12 @@
         :value="value.content || ''"
         :rows="16"
         :placeholder="$t('common.markdown.hint')"
-        :upload-image="projectId ? doUploadImage : null"
+        :upload-image="doUploadImage"
         :label="$t('portal.myProjectEdit.contentBlocks')"
         @uploading="$emit('uploading', $event)"
         @input="onContentInput"
         @upload-error="onUploadError"
       />
-      <p v-if="!projectId" class="content-form__hint">{{ $t("portal.myProjectEdit.saveBeforeImage") }}</p>
       <p v-if="uploadError" class="content-form__upload-error">{{ uploadError }}</p>
     </BaseFormItem>
   </div>
@@ -37,7 +36,6 @@
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
 import BaseTextarea from "@shared/components/ui/form/BaseTextarea.vue";
 import MarkdownEditor from "@shared/components/markdown/MarkdownEditor.vue";
-import { uploadContentImage } from "@shared/data/my-projects.js";
 
 export default {
   name: "ContentForm",
@@ -46,8 +44,6 @@ export default {
     // value: { summary, content }，content 为 Markdown 原文。
     value: { type: Object, required: true },
     errors: { type: Object, default: () => ({}) },
-    // 正文可以先写，上传插图需要已保存的项目。
-    projectId: { type: [String, Number], default: null },
   },
   data() {
     return { uploadError: "" };
@@ -62,8 +58,14 @@ export default {
     },
     async doUploadImage(file) {
       this.uploadError = "";
-      const resp = await uploadContentImage(this.projectId, file);
-      return resp.url;
+      if (!["image/png", "image/jpeg"].includes(file.type)) {
+        throw new Error(this.$t("portal.myProjectEdit.coverInvalidType"));
+      }
+      if (file.size > 5 * 1024 * 1024) throw new Error(this.$t("portal.myProjectEdit.imageTooLarge"));
+      const url = URL.createObjectURL(file);
+      this.patch({ inlineImages: [...(this.value.inlineImages || []), { url, file }] });
+      await this.$nextTick();
+      return url;
     },
     onUploadError(error) {
       this.uploadError =

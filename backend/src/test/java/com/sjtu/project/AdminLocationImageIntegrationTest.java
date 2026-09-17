@@ -120,7 +120,7 @@ class AdminLocationImageIntegrationTest extends ProjectTestSupport {
         String student = loginCookie("student@sjtu.edu.cn");
         String admin = loginCookie("admin@sjtu.edu.cn");
         long id = createProject(student, projectPayload());
-        submitAndApprove(student, admin, id);
+        approveProject(student, admin, id);
         return id;
     }
 

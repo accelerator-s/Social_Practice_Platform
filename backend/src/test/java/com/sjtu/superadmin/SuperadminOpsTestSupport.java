@@ -144,10 +144,9 @@ abstract class SuperadminOpsTestSupport {
     }
 
     long createApprovedProject(String owner, String admin) throws Exception {
-        HttpResponse<String> created = post("/api/workspace/projects", owner, projectPayload());
+        HttpResponse<String> created = post("/api/workspace/projects/submit", owner, projectPayload());
         assertThat(created.statusCode()).isEqualTo(200);
         long projectId = json(created).get("id").asLong();
-        post("/api/workspace/projects/" + projectId + "/submit", owner, null);
         HttpResponse<String> decision = post(
             "/api/admin/projects/reviews/" + projectId + "/decision",
             admin,

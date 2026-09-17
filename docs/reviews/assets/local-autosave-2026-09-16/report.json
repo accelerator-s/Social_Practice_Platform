@@ -1,0 +1,12 @@
+{
+  "accountKeyIsolation": true,
+  "storageFailureVisible": true,
+  "localTextRestored": true,
+  "coverAndInlineImageRestored": true,
+  "noEditingWrites": true,
+  "failedSubmissionRestored": true,
+  "submittedOnceAfterRetry": true,
+  "localClearedAfterSuccess": true,
+  "projectId": "2",
+  "errors": []
+}
