@@ -1,5 +1,3 @@
-<!-- 成果库列表卡片：与 ResultCard 同视觉，但点击进入「站内成果详情」路由（而非外链原始资源）。
-     供公开成果库列表页（PublicResults）使用，不改动既有 ResultCard 的外链行为。 -->
 <template>
   <BaseCard
     as="router-link"
@@ -8,7 +6,8 @@
     :to="$loc({ name: $routes.portal.results.detail, params: { resultId: result.id } })"
   >
     <div class="thumb">
-      <img :src="thumbImage" :alt="$t('portal.resultGalleryCard.coverAlt', { title: result.title })" @error="onThumbError" />
+      <ContentImage class="thumb-media" :src="result.thumbnail" :alt="result.title" />
+
       <BaseTag variant="solid" class="type">{{ typeLabel }}</BaseTag>
     </div>
     <div class="meta">
@@ -19,8 +18,7 @@
 </template>
 
 <script>
-import { activityPlaceholderImage } from "@shared/data/media.js";
-import { getTheme, onThemeChange } from "@shared/theme.js";
+import ContentImage from "@shared/components/ui/ContentImage.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 
@@ -32,39 +30,12 @@ const TYPE_KEYS = {
 
 export default {
   name: "ResultGalleryCard",
-  components: { BaseCard, BaseTag },
+  components: { BaseCard, BaseTag, ContentImage },
   props: { result: { type: Object, required: true } },
-  data() {
-    return { thumbFailed: false, theme: getTheme() };
-  },
-  mounted() {
-    this._offTheme = onThemeChange((theme) => {
-      this.theme = theme;
-    });
-  },
-  beforeDestroy() {
-    if (this._offTheme) this._offTheme();
-  },
   computed: {
     typeLabel() {
       const key = TYPE_KEYS[this.result.type];
       return key ? this.$t(key) : this.$t("portal.resultGalleryCard.typeDefault");
-    },
-    thumbImage() {
-      if (this.thumbFailed || !this.result.thumbnail) {
-        return activityPlaceholderImage(this.theme);
-      }
-      return this.result.thumbnail;
-    },
-  },
-  watch: {
-    "result.id"() {
-      this.thumbFailed = false;
-    },
-  },
-  methods: {
-    onThumbError() {
-      this.thumbFailed = true;
     },
   },
 };
@@ -81,7 +52,7 @@ export default {
   background-color: var(--placeholder);
   overflow: hidden;
 }
-.thumb img {
+.thumb-media {
   position: absolute;
   inset: 0;
   width: 100%;

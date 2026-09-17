@@ -17,7 +17,7 @@
 
         <BaseCard as="section" class="result-page__media" radius="8px">
           <div v-if="result.type === 'image'" class="result-page__image">
-            <img :src="result.url" :alt="result.title" />
+            <ContentImage :src="result.url" :alt="result.title" />
           </div>
           <video
             v-else-if="result.type === 'video'"
@@ -28,7 +28,7 @@
             preload="metadata"
           ></video>
           <div v-else class="result-page__thumb">
-            <img :src="thumbImage" :alt="$t('portal.publicResultDetail.coverAlt', { title: result.title })" @error="onThumbError" />
+            <ContentImage class="result-page__cover" :src="result.thumbnail" :alt="$t('portal.publicResultDetail.coverAlt', { title: result.title })" />
           </div>
         </BaseCard>
 
@@ -61,8 +61,7 @@
 
 <script>
 import { fetchResult, fetchLocation } from "@shared/data/api.js";
-import { activityPlaceholderImage } from "@shared/data/media.js";
-import { getTheme, onThemeChange } from "@shared/theme.js";
+import ContentImage from "@shared/components/ui/ContentImage.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
@@ -79,6 +78,7 @@ const TYPE_KEYS = {
 export default {
   name: "PublicResultDetail",
   components: {
+    ContentImage,
     HeadingSeparator,
     BaseBackLink,
     BaseCard,
@@ -87,19 +87,13 @@ export default {
     BaseLoading,
   },
   data() {
-    return { result: null, location: null, loading: true, thumbFailed: false, theme: getTheme() };
+    return { result: null, location: null, loading: true };
   },
   computed: {
     typeLabel() {
       if (!this.result) return "";
       const key = TYPE_KEYS[this.result.type];
       return key ? this.$t(key) : this.$t("portal.publicResultDetail.typeDefault");
-    },
-    thumbImage() {
-      if (this.thumbFailed || !this.result || !this.result.thumbnail) {
-        return activityPlaceholderImage(this.theme);
-      }
-      return this.result.thumbnail;
     },
   },
   watch: {
@@ -108,27 +102,15 @@ export default {
   created() {
     this.load();
   },
-  mounted() {
-    this._offTheme = onThemeChange((theme) => {
-      this.theme = theme;
-    });
-  },
-  beforeDestroy() {
-    if (this._offTheme) this._offTheme();
-  },
   methods: {
     async load() {
       this.loading = true;
       this.location = null;
-      this.thumbFailed = false;
       this.result = await fetchResult(this.$route.params.resultId);
       if (this.result && this.result.projectId) {
         this.location = await fetchLocation(this.result.projectId);
       }
       this.loading = false;
-    },
-    onThumbError() {
-      this.thumbFailed = true;
     },
     formatSize(bytes) {
       if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -178,19 +160,20 @@ export default {
   justify-content: center;
   background: var(--placeholder);
 }
-.result-page__image img {
+.result-page__image ::v-deep img {
   width: 100%;
   max-height: 38rem;
   display: block;
   object-fit: contain;
 }
+.result-page__image > .content-image { width: 100%; }
 .result-page__video {
   width: 100%;
   max-height: 38rem;
   display: block;
   background: #111;
 }
-.result-page__thumb img {
+.result-page__cover {
   position: absolute;
   inset: 0;
   width: 100%;

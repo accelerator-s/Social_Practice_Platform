@@ -2,17 +2,7 @@
 <template>
   <transition name="dock-pane" mode="out-in">
     <article :key="selected.id" class="map-dock-pane">
-      <div
-        v-if="coverVisible"
-        class="map-dock-pane__cover"
-        :class="{ 'is-placeholder': isPlaceholder(selected.cover) }"
-      >
-        <img
-          :src="selected.cover"
-          :alt="$t('common.map.previewAlt', { name: selected.name })"
-          @error="coverFailed = true"
-        />
-      </div>
+      <ContentImage class="map-dock-pane__cover" :src="selected.cover" :alt="$t('common.map.previewAlt', { name: selected.name })" />
       <h4 class="map-dock-pane__name">{{ selected.name }}</h4>
       <p v-if="selected.summary" class="map-dock-pane__summary">
         {{ selected.summary }}
@@ -51,34 +41,15 @@
 </template>
 
 <script>
-import { isActivityPlaceholder } from "../../data/media.js";
+import ContentImage from "../ui/ContentImage.vue";
 
 export default {
   name: "MapDockProjectPane",
+  components: { ContentImage },
   props: {
     selected: {
       type: Object,
       required: true,
-    },
-  },
-  data() {
-    return {
-      coverFailed: false,
-    };
-  },
-  computed: {
-    coverVisible() {
-      return !!this.selected.cover && !this.coverFailed;
-    },
-  },
-  watch: {
-    "selected.id"() {
-      this.coverFailed = false;
-    },
-  },
-  methods: {
-    isPlaceholder(src) {
-      return isActivityPlaceholder(src);
     },
   },
 };

@@ -1,0 +1,104 @@
+[
+  {
+    "width": 1440,
+    "theme": "light",
+    "ok": true,
+    "checks": [
+      "project-cover",
+      "two-line-summary",
+      "no-overflow",
+      "load-error",
+      "same-id-new-cover",
+      "missing-cover",
+      "no-placeholder-or-activity-request",
+      "result-thumbnail",
+      "result-original",
+      "map-same-project-new-image"
+    ]
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "ok": true,
+    "checks": [
+      "project-cover",
+      "two-line-summary",
+      "no-overflow",
+      "load-error",
+      "same-id-new-cover",
+      "missing-cover",
+      "no-placeholder-or-activity-request",
+      "result-thumbnail",
+      "result-original",
+      "map-same-project-new-image"
+    ]
+  },
+  {
+    "width": 768,
+    "theme": "light",
+    "ok": true,
+    "checks": [
+      "project-cover",
+      "two-line-summary",
+      "no-overflow",
+      "load-error",
+      "same-id-new-cover",
+      "missing-cover",
+      "no-placeholder-or-activity-request",
+      "result-thumbnail",
+      "result-original",
+      "map-same-project-new-image"
+    ]
+  },
+  {
+    "width": 768,
+    "theme": "dark",
+    "ok": true,
+    "checks": [
+      "project-cover",
+      "two-line-summary",
+      "no-overflow",
+      "load-error",
+      "same-id-new-cover",
+      "missing-cover",
+      "no-placeholder-or-activity-request",
+      "result-thumbnail",
+      "result-original",
+      "map-same-project-new-image"
+    ]
+  },
+  {
+    "width": 360,
+    "theme": "light",
+    "ok": true,
+    "checks": [
+      "project-cover",
+      "two-line-summary",
+      "no-overflow",
+      "load-error",
+      "same-id-new-cover",
+      "missing-cover",
+      "no-placeholder-or-activity-request",
+      "result-thumbnail",
+      "result-original",
+      "map-same-project-new-image"
+    ]
+  },
+  {
+    "width": 360,
+    "theme": "dark",
+    "ok": true,
+    "checks": [
+      "project-cover",
+      "two-line-summary",
+      "no-overflow",
+      "load-error",
+      "same-id-new-cover",
+      "missing-cover",
+      "no-placeholder-or-activity-request",
+      "result-thumbnail",
+      "result-original",
+      "map-same-project-new-image"
+    ]
+  }
+]

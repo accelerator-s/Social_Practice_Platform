@@ -76,16 +76,13 @@ public class ProjectCatalogService {
     }
 
     private LocationResponse toLocation(Project project, List<ProjectLocationDto> projectLocations) {
-        return LocationResponse.from(project, projectLocations, nullToEmpty(project.getContentMarkdown()));
+        return LocationResponse.from(project, projectLocations, nullToEmpty(project.getContentMarkdown()), images.previewOf(project));
     }
 
     private LocationResponse toHomepageLocation(Project project, List<ProjectLocationDto> projectLocations) {
         String name = firstNonBlank(project.getDisplayTitle(), project.getName());
         String summary = firstNonBlank(project.getDisplaySummary(), project.getSummary());
-        String cover = firstNonBlank(
-            images.srcOf(project, project.getDisplayImageId()),
-            project.getCover()
-        );
+        String cover = images.previewOf(project);
         String content = firstNonBlank(
             project.getDisplayText(),
             nullToEmpty(project.getContentMarkdown())

@@ -1,12 +1,5 @@
 // 地图浮层数据装配：hover 小卡（hoverCard）与点击后的停靠面板（dockData）。
 // 宿主组件（AppShell）需提供 data：hoverPreview、dockPanel、theme。
-import {
-  activityPlaceholderImage,
-  hoverImageCandidates,
-  isActivityPlaceholder as isActivityPlaceholderImage,
-  projectImageCandidates,
-  selectPreviewActivity,
-} from "../../data/media.js";
 
 export default {
   computed: {
@@ -20,24 +13,6 @@ export default {
     },
   },
   methods: {
-    // 管理员配置的地点图优先于活动图与项目图。
-    hoverPreviewImageCandidates(project, activities = [], locationImage = "") {
-      const activity = selectPreviewActivity(activities) || {};
-      const candidates = [
-        ...(locationImage ? [locationImage] : []),
-        ...hoverImageCandidates(activity, this.theme),
-        ...projectImageCandidates(project || {}, this.theme),
-      ];
-      const realImages = candidates.filter(
-        (src) => !isActivityPlaceholderImage(src)
-      );
-      return [
-        ...new Set([...realImages, activityPlaceholderImage(this.theme)]),
-      ];
-    },
-    isPlaceholderImage(src) {
-      return isActivityPlaceholderImage(src);
-    },
     pointLocationImage(point, projectId) {
       const meta = point && point.metaByProjectId && point.metaByProjectId[projectId];
       return (meta && meta.image) || "";
@@ -131,12 +106,7 @@ export default {
           id: selectedProject.id,
           name: selectedProject.name || "未命名项目",
           summary: this.cleanText(selectedProject.summary, 76),
-          cover:
-            this.hoverPreviewImageCandidates(
-              selectedProject,
-              all,
-              this.pointLocationImage(point, selectedProject.id)
-            )[0] || "",
+          cover: this.pointLocationImage(point, selectedProject.id) || selectedProject.cover,
           hasRegistration: all.length > 0 && !!selectedProject.hasRegistration,
           activities,
 
@@ -169,15 +139,9 @@ export default {
       const projects = payload.projects || [];
       const groups = payload.activitiesByProjectId || {};
       // 只有单项目形态展示缩略图，多项目形态是纯文字，不解析图片。
-      let image = "";
-      if (projects.length === 1) {
-        image =
-          this.hoverPreviewImageCandidates(
-            projects[0],
-            groups[projects[0].id] || [],
-            this.pointLocationImage(payload.point, projects[0].id)
-          )[0] || activityPlaceholderImage(this.theme);
-      }
+      const image = projects.length === 1
+        ? this.pointLocationImage(payload.point, projects[0].id) || projects[0].cover
+        : "";
 
       this.hoverPreview = {
         key: payload.point.id,
@@ -189,14 +153,6 @@ export default {
         focusLabelBox: payload.focusLabelBox,
         x: payload.screen.x,
         y: payload.screen.y,
-      };
-    },
-    onHoverPreviewImageError() {
-      if (!this.hoverPreview || !this.hoverPreview.image) return;
-      if (isActivityPlaceholderImage(this.hoverPreview.image)) return;
-      this.hoverPreview = {
-        ...this.hoverPreview,
-        image: activityPlaceholderImage(this.theme),
       };
     },
   },

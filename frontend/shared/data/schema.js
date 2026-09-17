@@ -51,19 +51,6 @@
  * @property {number} capacity
  * @property {number} enrolled
  * @property {"pending"|"approved"|null} registrationStatus 当前用户的有效报名状态
- * @property {string} [image]             活动预览图（地图 hover 优先使用）
- * @property {string} [imageUrl]          活动预览图别名
- * @property {string} [cover]             活动封面图别名
- * @property {string} [thumbnail]         活动缩略图别名
- * @property {string} [poster]            活动海报图别名
- * @property {string} [photo]             活动照片别名
- * @property {string} [picture]           活动图片别名
- * @property {string} [mediaUrl]          资源图片 URL 别名
- * @property {any} [media]                资源对象/数组，地图 hover 会自动提取图片
- * @property {any[]} [images]             图片资源列表
- * @property {any[]} [gallery]            图集资源列表
- * @property {any[]} [resources]          资源列表
- * @property {any[]} [assets]             资源列表
  * @property {string} description       可含 HTML
  * @property {RegisterField[]} registerFields
  */
@@ -197,23 +184,6 @@ export function createActivity(raw = {}) {
     capacity: typeof raw.capacity === "number" ? raw.capacity : 0,
     enrolled: typeof raw.enrolled === "number" ? raw.enrolled : 0,
     registrationStatus: raw.registrationStatus || null,
-    image: raw.image || "",
-    imageUrl: raw.imageUrl || "",
-    cover: raw.cover || "",
-    thumbnail: raw.thumbnail || "",
-    poster: raw.poster || "",
-    photo: raw.photo || "",
-    picture: raw.picture || "",
-    mediaUrl: raw.mediaUrl || "",
-    media: raw.media,
-    images: Array.isArray(raw.images) ? raw.images : raw.images ? [raw.images] : [],
-    gallery: Array.isArray(raw.gallery) ? raw.gallery : raw.gallery ? [raw.gallery] : [],
-    resources: Array.isArray(raw.resources)
-      ? raw.resources
-      : raw.resources
-        ? [raw.resources]
-        : [],
-    assets: Array.isArray(raw.assets) ? raw.assets : raw.assets ? [raw.assets] : [],
     description: raw.description || "",
     registerFields:
       Array.isArray(raw.registerFields) && raw.registerFields.length

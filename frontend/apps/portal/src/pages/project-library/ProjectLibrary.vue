@@ -16,7 +16,6 @@
         v-for="loc in filteredLocations"
         :key="loc.id"
         :location="loc"
-        :activity="activitiesByProjectId[loc.id]"
       />
     </BaseGrid>
   </div>
@@ -30,14 +29,13 @@ import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import ProjectCard from "../../components/projects/ProjectCard.vue";
-import { fetchAllActivities, fetchLocations } from "@shared/data/api.js";
-import { selectPreviewActivity } from "@shared/data/media.js";
+import { fetchLocations } from "@shared/data/api.js";
 
 export default {
   name: "ProjectLibrary",
   components: { BaseInput, BaseButton, HeadingSeparator, BaseGrid, BaseEmpty, BaseLoading, ProjectCard },
   data() {
-    return { locations: [], activitiesByProjectId: {}, loading: true, error: "", search: "" };
+    return { locations: [], loading: true, error: "", search: "" };
   },
   computed: {
     filteredLocations() {
@@ -54,17 +52,6 @@ export default {
       this.error = "";
       try {
         this.locations = await fetchLocations();
-        this.loading = false;
-        const activities = await fetchAllActivities();
-        const groups = {};
-        for (const activity of activities) {
-          if (!activity || !activity.projectId) continue;
-          if (!groups[activity.projectId]) groups[activity.projectId] = [];
-          groups[activity.projectId].push(activity);
-        }
-        const previews = {};
-        for (const loc of this.locations) previews[loc.id] = selectPreviewActivity(groups[loc.id]);
-        this.activitiesByProjectId = previews;
       } catch (e) {
         this.error = e.message || this.$t("portal.myProjectEdit.loadFailed");
       } finally { this.loading = false; }

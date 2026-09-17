@@ -5,7 +5,8 @@
     class="result-card"
     :to="$loc({ name: $routes.portal.results.detail, params: { resultId: result.id } })"
   >
-    <div class="thumb" :style="thumbStyle">
+    <div class="thumb">
+      <ContentImage class="thumb-media" :src="result.thumbnail" :alt="result.title" />
       <BaseTag variant="solid" class="type">{{ typeLabel }}</BaseTag>
     </div>
     <div class="meta">
@@ -16,6 +17,7 @@
 </template>
 
 <script>
+import ContentImage from "@shared/components/ui/ContentImage.vue";
 // 成果库卡片。type: image|video|article。
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -28,17 +30,12 @@ const TYPE_KEYS = {
 
 export default {
   name: "ResultCard",
-  components: { BaseCard, BaseTag },
+  components: { BaseCard, BaseTag, ContentImage },
   props: { result: { type: Object, required: true } },
   computed: {
     typeLabel() {
       const key = TYPE_KEYS[this.result.type];
       return key ? this.$t(key) : this.$t("portal.resultCard.typeDefault");
-    },
-    thumbStyle() {
-      return this.result.thumbnail
-        ? { backgroundImage: `url(${this.result.thumbnail})` }
-        : {};
     },
   },
 };
@@ -56,6 +53,7 @@ export default {
   background-size: cover;
   background-position: center;
 }
+.thumb-media { position: absolute; inset: 0; width: 100%; height: 100%; }
 .type {
   position: absolute;
   top: 0.6rem;

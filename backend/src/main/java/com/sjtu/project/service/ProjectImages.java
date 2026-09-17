@@ -64,6 +64,15 @@ public class ProjectImages {
         return images;
     }
 
+    public String previewOf(Project project) {
+        String selected = srcOf(project, project.getDisplayImageId());
+        if (selected != null && !selected.isBlank()) return selected;
+        if (project.getCover() != null && !project.getCover().isBlank()) return project.getCover();
+        List<ProjectImage> markdown = listMarkdown(project.getContentMarkdown());
+        if (!markdown.isEmpty()) return markdown.getFirst().src();
+        return list(project).stream().map(ProjectImage::src).findFirst().orElse(null);
+    }
+
     public String srcOf(Project project, String imageId) {
         if (imageId == null || imageId.isBlank()) return null;
         return list(project).stream()

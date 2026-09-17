@@ -8,6 +8,7 @@ export default {
     myProjects: "My Projects",
   },
   common: {
+    media: { empty: "No image", failed: "Image could not be loaded" },
     brand: "Practice · Mountains and Seas",
     account: {
       profile: "Account",

@@ -1,0 +1,26 @@
+{
+  "database": "isolated H2",
+  "uploadedCover": true,
+  "checks": [
+    {
+      "path": "projects",
+      "source": "/uploads/project-covers/1-c31ed32edf22a0f187532451088efe9d.jpg",
+      "loaded": true
+    },
+    {
+      "path": "results",
+      "source": "/api/outcomes/1/resource",
+      "loaded": true
+    },
+    {
+      "path": "projects/1/results",
+      "source": "/api/outcomes/1/resource",
+      "loaded": true
+    },
+    {
+      "path": "results/1",
+      "source": "/api/outcomes/1/resource",
+      "loaded": true
+    }
+  ]
+}

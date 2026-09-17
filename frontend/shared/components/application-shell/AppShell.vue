@@ -26,7 +26,6 @@
     <MapHoverPreview
       :preview="hoverCard"
       :preview-style="hoverPreviewStyle"
-      @image-error="onHoverPreviewImageError"
     />
     <MapDockPanel
       :dock="dockData"
@@ -41,10 +40,6 @@
 <script>
 // 应用壳：挂载 Experience、注入点击针→停靠面板、按 route.meta.gl 控制场景显隐/淡化。
 import AppMenu from "../navigation/AppMenu.vue";
-import {
-  activityPlaceholderImage,
-  isActivityPlaceholder as isActivityPlaceholderImage,
-} from "../../data/media.js";
 import { getTheme, onThemeChange, readMapColors } from "../../theme.js";
 import MapDockPanel from "../map-overlays/MapDockPanel.vue";
 import MapHoverPreview from "../map-overlays/MapHoverPreview.vue";
@@ -79,15 +74,6 @@ export default {
     // 主题切换时，重新读 CSS 变量并扇出到 3D 地图。
     this._offTheme = onThemeChange((theme) => {
       this.theme = theme;
-      if (
-        this.hoverPreview &&
-        isActivityPlaceholderImage(this.hoverPreview.image)
-      ) {
-        this.hoverPreview = {
-          ...this.hoverPreview,
-          image: activityPlaceholderImage(theme),
-        };
-      }
       this.$nextTick(() => this.experience?.setTheme(readMapColors()));
     });
     await this.ensureScene();

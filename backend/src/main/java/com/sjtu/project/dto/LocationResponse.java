@@ -22,7 +22,7 @@ public record LocationResponse(
     String content,
     String cover
 ) {
-    public static LocationResponse from(Project p, List<ProjectLocationDto> locations, String content) {
+    public static LocationResponse from(Project p, List<ProjectLocationDto> locations, String content, String cover) {
         return new LocationResponse(
             String.valueOf(p.getId()),
             p.getName(),
@@ -39,7 +39,7 @@ public record LocationResponse(
             p.isMemberRecruitmentEnabled(),
             p.getSummary(),
             content,
-            p.getCover()
+            cover
         );
     }
 

@@ -8,6 +8,7 @@ export default {
     myProjects: "我的项目",
   },
   common: {
+    media: { empty: "暂无图片", failed: "图片加载失败" },
     brand: "交我实践·知行山海",
     account: {
       profile: "用户中心",

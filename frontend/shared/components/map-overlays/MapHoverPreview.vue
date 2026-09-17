@@ -9,17 +9,7 @@
       :style="previewStyle"
     >
       <template v-if="preview.mode === 'single'">
-        <div
-          class="map-hover-preview__image"
-          :class="{ 'is-placeholder': isPlaceholderImage(preview.image) }"
-        >
-          <img
-            v-if="preview.image"
-            :src="preview.image"
-            :alt="$t('common.map.previewAlt', { name: preview.title })"
-            @error="$emit('image-error')"
-          />
-        </div>
+        <ContentImage class="map-hover-preview__image" :src="preview.image" :alt="$t('common.map.previewAlt', { name: preview.title })" />
         <div class="map-hover-preview__body">
           <h2>{{ preview.title }}</h2>
           <p class="map-hover-preview__meta">
@@ -54,10 +44,11 @@
 </template>
 
 <script>
-import { isActivityPlaceholder } from "../../data/media.js";
+import ContentImage from "../ui/ContentImage.vue";
 
 export default {
   name: "MapHoverPreview",
+  components: { ContentImage },
   props: {
     preview: {
       type: Object,
@@ -66,11 +57,6 @@ export default {
     previewStyle: {
       type: Object,
       default: () => ({}),
-    },
-  },
-  methods: {
-    isPlaceholderImage(src) {
-      return isActivityPlaceholder(src);
     },
   },
 };
