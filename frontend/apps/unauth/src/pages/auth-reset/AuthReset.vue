@@ -1,5 +1,5 @@
 <template>
-  <AuthShell compact center-panel :hero="hero" :panel-aria="$t('auth.reset.aria')">
+  <LoginScene flow :hero="hero" :panel-aria="$t('auth.reset.aria')">
     <div class="auth-card auth-card--register">
       <h2 class="auth-card__title">{{ $t("auth.reset.title") }}</h2>
       <p class="auth-card__hint">
@@ -126,17 +126,17 @@
         </router-link>
       </div>
     </div>
-  </AuthShell>
+  </LoginScene>
 </template>
 
 <script>
 import { required, email, minLen, validateModel } from "@shared/components/ui/form/validators.js";
 import { requestPasswordReset, resetPassword } from "@shared/data/account.js";
-import AuthShell from "../../components/auth-shell/AuthShell.vue";
+import LoginScene from "../../components/auth-shell/LoginScene.vue";
 
 export default {
   name: "AuthReset",
-  components: { AuthShell },
+  components: { LoginScene },
   data() {
     return {
       step: "request",
@@ -251,16 +251,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-/* 第一步只有一个输入框，按钮保持通栏但压低高度，避免头重脚轻；第二步表单与注册页同构，用默认尺寸 */
-.auth-reset__submit {
-  height: clamp(2.7rem, 4.6vh, 3rem);
-  margin-top: clamp(0.2rem, 1.6vh, 0.9rem);
-  font-size: clamp(0.95rem, 1.15vw, 1.15rem);
-}
-/* 本页卡片较矮，步骤列表整体下移，与右侧卡片重心对齐 */
-.auth-page >>> .auth-hero__features {
-  margin-top: clamp(1.8rem, 8vh, 4.5rem);
-}
-</style>

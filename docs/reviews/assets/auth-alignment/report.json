@@ -1,0 +1,66 @@
+[
+  {
+    "locale": "zh",
+    "theme": "light",
+    "width": 1764,
+    "matchingHero": true,
+    "matchingBackgroundPixels": true,
+    "stableDuringValidationAndVerification": true
+  },
+  {
+    "locale": "zh",
+    "theme": "light",
+    "width": 1440,
+    "matchingHero": true,
+    "matchingBackgroundPixels": true,
+    "stableDuringValidationAndVerification": true
+  },
+  {
+    "locale": "zh",
+    "theme": "dark",
+    "width": 1764,
+    "matchingHero": true,
+    "matchingBackgroundPixels": true,
+    "stableDuringValidationAndVerification": true
+  },
+  {
+    "locale": "zh",
+    "theme": "dark",
+    "width": 1440,
+    "matchingHero": true,
+    "matchingBackgroundPixels": true,
+    "stableDuringValidationAndVerification": true
+  },
+  {
+    "locale": "en",
+    "theme": "light",
+    "width": 1764,
+    "matchingHero": true,
+    "matchingBackgroundPixels": true,
+    "stableDuringValidationAndVerification": true
+  },
+  {
+    "locale": "en",
+    "theme": "light",
+    "width": 1440,
+    "matchingHero": true,
+    "matchingBackgroundPixels": true,
+    "stableDuringValidationAndVerification": true
+  },
+  {
+    "locale": "en",
+    "theme": "dark",
+    "width": 1764,
+    "matchingHero": true,
+    "matchingBackgroundPixels": true,
+    "stableDuringValidationAndVerification": true
+  },
+  {
+    "locale": "en",
+    "theme": "dark",
+    "width": 1440,
+    "matchingHero": true,
+    "matchingBackgroundPixels": true,
+    "stableDuringValidationAndVerification": true
+  }
+]

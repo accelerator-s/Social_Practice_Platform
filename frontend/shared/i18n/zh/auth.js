@@ -6,13 +6,16 @@ export default {
     },
     login: {
       aria: "登录",
+      eyebrow: "实践 · 连接 · 成长",
+      copyright: "交我实践 知行山海",
+      signature: "知行合一 山海可期",
       title: "账号登录",
       welcome: {
         title: "欢迎回来",
-        subtitle: "登录后查看项目、报名活动或管理团队",
+        subtitle: "在实践中发现更大的世界，在行动中遇见更好的自己。",
         explore: {
           title: "查找实践项目",
-          text: "发现乡村教育、生态环保等实践项目",
+          text: "发现多样教育、生态环保等实践项目",
         },
         record: {
           title: "记录实践成果",
@@ -37,15 +40,15 @@ export default {
       registerPrompt: "还没有账号？",
       registerLink: "注册账号",
       accountLabel: "账号",
-      accountPlaceholder: "请输入 jaccount 或邮箱",
+      accountPlaceholder: "请输入邮箱或账号",
       passwordLabel: "密码",
-      passwordPlaceholder: "请输入密码",
+      passwordPlaceholder: "请输入本站密码",
       showPassword: "显示密码",
       hidePassword: "隐藏密码",
       forgot: "忘记密码？",
       submitting: "登录中",
       submit: "登录",
-      quote: "以实践丈量山河，以行动连接校园",
+      quote: "以实践丈量山河，以行动连接校园。",
       failed: "登录失败，请重试",
     },
     register: {

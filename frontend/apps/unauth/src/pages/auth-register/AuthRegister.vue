@@ -1,5 +1,5 @@
 <template>
-  <AuthShell compact :hero="hero" :panel-aria="$t('auth.register.aria')">
+  <LoginScene flow shared-welcome :hero="hero" :panel-aria="$t('auth.register.aria')">
     <div class="auth-card auth-card--register auth-card--signup">
       <h2 class="auth-card__title">
         {{ step === "form" ? $t("auth.register.titleForm") : $t("auth.register.titleVerify") }}
@@ -133,18 +133,19 @@
         </router-link>
       </div>
     </div>
-  </AuthShell>
+  </LoginScene>
 </template>
 
 <script>
 import { required, email, minLen, validateModel } from "@shared/components/ui/form/validators.js";
 import { register, verifyEmail } from "@shared/data/account.js";
 import { crossAppUrl } from "@shared/navigation/app-links.js";
-import AuthShell from "../../components/auth-shell/AuthShell.vue";
+import { authWelcome } from "../../components/auth-shell/auth-welcome.js";
+import LoginScene from "../../components/auth-shell/LoginScene.vue";
 
 export default {
   name: "AuthRegister",
-  components: { AuthShell },
+  components: { LoginScene },
   data() {
     return {
       step: "form",
@@ -165,35 +166,7 @@ export default {
   },
   computed: {
     hero() {
-      return {
-        title: this.$t("auth.register.welcome.title"),
-        subtitle: this.$t("auth.register.welcome.subtitle"),
-        features: [
-          {
-            icon: "map",
-            title: this.$t("auth.register.welcome.explore.title"),
-            text: this.$t("auth.register.welcome.explore.text"),
-          },
-          {
-            icon: "clipboard",
-            title: this.$t("auth.register.welcome.record.title"),
-            text: this.$t("auth.register.welcome.record.text"),
-          },
-          {
-            icon: "partners",
-            title: this.$t("auth.register.welcome.connect.title"),
-            text: this.$t("auth.register.welcome.connect.text"),
-          },
-          {
-            icon: "mail",
-            title: this.$t("auth.register.welcome.verify.title"),
-            text: this.$t("auth.register.welcome.verify.text"),
-          },
-        ],
-        tags: ["map", "apply", "outcome", "team"].map((key) =>
-          this.$t(`auth.register.welcome.tags.${key}`)
-        ),
-      };
+      return authWelcome((key) => this.$t(key), "auth.register.welcome.title");
     },
   },
   methods: {

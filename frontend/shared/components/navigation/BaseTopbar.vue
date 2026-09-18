@@ -54,6 +54,7 @@ export default {
 }
 .base-topbar__icon-action {
   position: relative;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -1,10 +1,5 @@
 <template>
   <aside class="auth-hero">
-    <div class="auth-hero__bg" aria-hidden="true">
-      <div class="auth-hero__img" :style="bgStyle"></div>
-      <div class="auth-hero__veil"></div>
-    </div>
-
     <div class="auth-hero__content">
       <h1 class="auth-hero__title">{{ title }}</h1>
       <p class="auth-hero__subtitle">{{ subtitle }}</p>
@@ -68,12 +63,6 @@ export default {
     icons() {
       return ICONS;
     },
-    bgStyle() {
-      return {
-        "--auth-hero-light-image": `url(${import.meta.env.BASE_URL}img/auth-background-light.png)`,
-        "--auth-hero-dark-image": `url(${import.meta.env.BASE_URL}img/auth-background-dark.png)`,
-      };
-    },
   },
 };
 </script>
@@ -81,52 +70,6 @@ export default {
 <style scoped>
 .auth-hero {
   min-height: 100%;
-}
-.auth-hero__bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.auth-hero__img {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 50vw;
-  background-image: var(--auth-hero-light-image);
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: left center;
-}
-.auth-hero__veil {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 50vw;
-  background:
-    linear-gradient(90deg, transparent 64%, var(--login-bg) 100%),
-    linear-gradient(
-      180deg,
-      rgba(247, 249, 248, 0.66) 0%,
-      rgba(247, 249, 248, 0.32) 46%,
-      rgba(247, 249, 248, 0) 78%
-    );
-}
-:root[data-theme="dark"] .auth-hero__img {
-  background-image: var(--auth-hero-dark-image);
-}
-:root[data-theme="dark"] .auth-hero__veil {
-  background:
-    linear-gradient(90deg, transparent 64%, var(--login-bg) 100%),
-    linear-gradient(
-      180deg,
-      rgba(10, 15, 17, 0.74) 0%,
-      rgba(10, 15, 17, 0.38) 40%,
-      rgba(10, 15, 17, 0.24) 70%,
-      rgba(10, 15, 17, 0.34) 100%
-    );
 }
 .auth-hero__content {
   position: relative;

@@ -1,0 +1,162 @@
+[
+  {
+    "locale": "zh",
+    "width": 1764,
+    "height": 892,
+    "scroll": 892,
+    "cardTop": 126,
+    "cardBottom": 726.59375,
+    "footerTop": 832,
+    "footerBottom": 849
+  },
+  {
+    "locale": "zh",
+    "width": 1920,
+    "height": 900,
+    "scroll": 900,
+    "cardTop": 137.125,
+    "cardBottom": 790.484375,
+    "footerTop": 835.203125,
+    "footerBottom": 853.203125
+  },
+  {
+    "locale": "zh",
+    "width": 1440,
+    "height": 900,
+    "scroll": 900,
+    "cardTop": 110.90625,
+    "cardBottom": 608.53125,
+    "footerTop": 851.90625,
+    "footerBottom": 864.90625
+  },
+  {
+    "locale": "zh",
+    "width": 1366,
+    "height": 768,
+    "scroll": 768,
+    "cardTop": 107.46875,
+    "cardBottom": 584.359375,
+    "footerTop": 721.703125,
+    "footerBottom": 734.703125
+  },
+  {
+    "locale": "zh",
+    "width": 1024,
+    "height": 768,
+    "scroll": 768,
+    "cardTop": 96,
+    "cardBottom": 672.59375,
+    "footerTop": 733.59375,
+    "footerBottom": 750.59375
+  },
+  {
+    "locale": "zh",
+    "width": 390,
+    "height": 844,
+    "scroll": 844,
+    "cardTop": 88,
+    "cardBottom": 646.1875,
+    "footerTop": 703.1875,
+    "footerBottom": 717.1875
+  },
+  {
+    "locale": "zh",
+    "width": 390,
+    "height": 740,
+    "scroll": 740,
+    "cardTop": 88,
+    "cardBottom": 646.1875,
+    "footerTop": 703.1875,
+    "footerBottom": 717.1875
+  },
+  {
+    "locale": "zh",
+    "width": 320,
+    "height": 568,
+    "scroll": 729,
+    "cardTop": 88,
+    "cardBottom": 646.1875,
+    "footerTop": 703.1875,
+    "footerBottom": 717.1875
+  },
+  {
+    "locale": "en",
+    "width": 1764,
+    "height": 892,
+    "scroll": 892,
+    "cardTop": 126,
+    "cardBottom": 726.59375,
+    "footerTop": 832,
+    "footerBottom": 849
+  },
+  {
+    "locale": "en",
+    "width": 1920,
+    "height": 900,
+    "scroll": 900,
+    "cardTop": 137.125,
+    "cardBottom": 790.484375,
+    "footerTop": 835.203125,
+    "footerBottom": 853.203125
+  },
+  {
+    "locale": "en",
+    "width": 1440,
+    "height": 900,
+    "scroll": 900,
+    "cardTop": 110.90625,
+    "cardBottom": 608.53125,
+    "footerTop": 851.90625,
+    "footerBottom": 864.90625
+  },
+  {
+    "locale": "en",
+    "width": 1366,
+    "height": 768,
+    "scroll": 768,
+    "cardTop": 107.46875,
+    "cardBottom": 584.359375,
+    "footerTop": 721.703125,
+    "footerBottom": 734.703125
+  },
+  {
+    "locale": "en",
+    "width": 1024,
+    "height": 768,
+    "scroll": 768,
+    "cardTop": 96,
+    "cardBottom": 672.59375,
+    "footerTop": 732.59375,
+    "footerBottom": 749.59375
+  },
+  {
+    "locale": "en",
+    "width": 390,
+    "height": 844,
+    "scroll": 844,
+    "cardTop": 88,
+    "cardBottom": 646.1875,
+    "footerTop": 729.1875,
+    "footerBottom": 743.1875
+  },
+  {
+    "locale": "en",
+    "width": 390,
+    "height": 740,
+    "scroll": 755,
+    "cardTop": 88,
+    "cardBottom": 646.1875,
+    "footerTop": 729.1875,
+    "footerBottom": 743.1875
+  },
+  {
+    "locale": "en",
+    "width": 320,
+    "height": 568,
+    "scroll": 809,
+    "cardTop": 88,
+    "cardBottom": 677.1875,
+    "footerTop": 783.1875,
+    "footerBottom": 797.1875
+  }
+]

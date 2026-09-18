@@ -1,5 +1,5 @@
 <template>
-  <AuthShell :hero="hero" :panel-aria="$t('auth.login.aria')">
+  <LoginScene :hero="hero" :panel-aria="$t('auth.login.aria')">
     <div class="auth-card auth-card--login">
       <h2 class="auth-card__title">{{ $t("auth.login.title") }}</h2>
       <p class="auth-card__hint">
@@ -21,6 +21,7 @@
               id="login-account"
               v-model="form.account"
               type="text"
+              autocomplete="username"
               :placeholder="$t('auth.login.accountPlaceholder')"
             />
           </span>
@@ -41,6 +42,7 @@
             <input
               id="login-password"
               v-model="form.password"
+              autocomplete="current-password"
               :type="showPassword ? 'text' : 'password'"
               :placeholder="$t('auth.login.passwordPlaceholder')"
             />
@@ -59,38 +61,27 @@
           </span>
         </div>
 
-        <p v-if="error" class="auth-card__error">{{ error }}</p>
+        <p v-if="error" id="login-error" class="auth-card__error" role="alert">{{ error }}</p>
 
-        <button class="auth-card__submit" type="submit" :disabled="submitting">
-          {{ submitting ? $t("auth.login.submitting") : $t("auth.login.submit") }}
+        <button class="auth-card__submit" type="submit" :disabled="submitting" :aria-busy="submitting">
+          <span>{{ submitting ? $t("auth.login.submitting") : $t("auth.login.submit") }}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
         </button>
       </form>
     </div>
 
-    <template #quote>
-      <p class="login-quote">
-        <span class="login-quote__line"></span>
-        <span class="login-quote__text">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3l7 3v5c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6l7-3Z" />
-            <path d="M9 11.6l2.1 2.1 4-4.2" />
-          </svg>
-          {{ $t("auth.login.quote") }}
-        </span>
-        <span class="login-quote__line"></span>
-      </p>
-    </template>
-  </AuthShell>
+  </LoginScene>
 </template>
 
 <script>
 import { login, needsProfileCompletion } from "@shared/data/account.js";
 import { goToAppRoute, resumeAppRoute } from "@shared/navigation/app-links.js";
-import AuthShell from "../../components/auth-shell/AuthShell.vue";
+import { authWelcome } from "../../components/auth-shell/auth-welcome.js";
+import LoginScene from "../../components/auth-shell/LoginScene.vue";
 
 export default {
   name: "AuthLogin",
-  components: { AuthShell },
+  components: { LoginScene },
   data() {
     return {
       form: { account: "", password: "" },
@@ -101,39 +92,12 @@ export default {
   },
   computed: {
     hero() {
-      return {
-        title: this.$t("auth.login.welcome.title"),
-        subtitle: this.$t("auth.login.welcome.subtitle"),
-        features: [
-          {
-            icon: "map",
-            title: this.$t("auth.login.welcome.explore.title"),
-            text: this.$t("auth.login.welcome.explore.text"),
-          },
-          {
-            icon: "clipboard",
-            title: this.$t("auth.login.welcome.record.title"),
-            text: this.$t("auth.login.welcome.record.text"),
-          },
-          {
-            icon: "partners",
-            title: this.$t("auth.login.welcome.connect.title"),
-            text: this.$t("auth.login.welcome.connect.text"),
-          },
-          {
-            icon: "shield",
-            title: this.$t("auth.login.welcome.responsibility.title"),
-            text: this.$t("auth.login.welcome.responsibility.text"),
-          },
-        ],
-        tags: ["rural", "eco", "culture", "community", "industry"].map((key) =>
-          this.$t(`auth.login.welcome.tags.${key}`)
-        ),
-      };
+      return authWelcome((key) => this.$t(key));
     },
   },
   methods: {
     async onLogin() {
+      if (this.submitting) return;
       this.submitting = true;
       this.error = "";
       try {
@@ -152,44 +116,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-.login-quote {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 0.85rem;
-  width: 100%;
-  color: var(--ink-secondary);
-  font-size: clamp(0.85rem, 1.24vw, 1.2rem);
-  white-space: nowrap;
-}
-.login-quote__text {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-.login-quote__text svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: none;
-}
-.login-quote__text svg path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.login-quote__line {
-  height: 1px;
-  background: var(--border);
-}
-@media (max-width: 48rem) {
-  .login-quote {
-    font-size: 0.78rem;
-    white-space: normal;
-    text-align: center;
-  }
-}
-</style>

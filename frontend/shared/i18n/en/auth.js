@@ -6,10 +6,13 @@ export default {
     },
     login: {
       aria: "Sign In",
+      eyebrow: "Practice · Connect · Grow",
+      copyright: "Practice · Mountains and Seas",
+      signature: "Learn through action",
       title: "Sign In",
       welcome: {
         title: "Welcome back",
-        subtitle: "Sign in to browse projects, join activities or manage your team",
+        subtitle: "Discover a wider world through practice, and grow through action.",
         explore: {
           title: "Find practice projects",
           text: "Discover practice projects in rural education, eco-protection and more",
@@ -37,15 +40,15 @@ export default {
       registerPrompt: "No account yet?",
       registerLink: "Create an account",
       accountLabel: "Account",
-      accountPlaceholder: "Jaccount or email address",
+      accountPlaceholder: "Email or account name",
       passwordLabel: "Password",
-      passwordPlaceholder: "Enter your password",
+      passwordPlaceholder: "Platform password",
       showPassword: "Show password",
       hidePassword: "Hide password",
       forgot: "Forgot password?",
       submitting: "Signing in",
       submit: "Sign In",
-      quote: "Measure the land through practice, connect campuses through action",
+      quote: "Measure the land through practice, connect campuses through action.",
       failed: "Sign in failed, please try again",
     },
     register: {
