@@ -48,10 +48,6 @@ public class RequestMetricBucket {
         return id;
     }
 
-    public Instant getBucketStart() {
-        return bucketStart;
-    }
-
     public void setBucketStart(Instant bucketStart) {
         this.bucketStart = bucketStart;
     }
@@ -78,10 +74,6 @@ public class RequestMetricBucket {
 
     public void setErrorCount(int errorCount) {
         this.errorCount = errorCount;
-    }
-
-    public long getTotalMillis() {
-        return totalMillis;
     }
 
     public void setTotalMillis(long totalMillis) {

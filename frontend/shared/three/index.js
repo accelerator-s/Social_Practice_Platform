@@ -202,14 +202,6 @@ class Experience {
     } else if (this._mapFillRequested) {
       this.revealMapFill();
     }
-    // 转交揭示完成回调（封面标题退场）。
-    if (this._onRevealDone) this.map.onRevealDone(this._onRevealDone);
-  }
-
-  /** 注册地图揭示完成回调（封面标题退场对齐）。 */
-  onMapReady(fn) {
-    this._onRevealDone = fn;
-    if (this.map) this.map.onRevealDone(fn);
   }
 
   _handleMapHover(payload) {

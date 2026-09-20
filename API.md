@@ -28,9 +28,12 @@ URL 结构统一为 **`{应用部署前缀}/:locale/{页面路径}`**：语言�
 | GET | `/:locale/projects/:projectId/results` | `portal.projects.results` | 项目成果 |
 | GET | `/:locale/projects/:projectId/apply` | `portal.projects.apply` | 活动报名 |
 | GET | `/:locale/account` | `portal.account.profile` | 用户中心 |
+| GET | `/:locale/account/edit` | `portal.account.edit` | 个人信息编辑 |
+| GET | `/:locale/account/avatar` | `portal.account.avatar` | 修改头像 |
 | GET | `/:locale/account/password` | `portal.account.password` | 修改密码 |
 | GET | `/:locale/notifications` | `portal.notifications` | 通知中心 |
 | GET | `/:locale/workspace/projects` | `workspace.projects.list` | 我的项目 |
+| GET | `/:locale/workspace/projects/new` | `workspace.projects.create` | 新建项目 |
 | GET | `/:locale/workspace/projects/:projectId` | `workspace.projects.detail` | 项目管理 |
 | GET | `/:locale/workspace/projects/:projectId/edit` | `workspace.projects.edit` | 项目编辑 |
 | GET | `/:locale/results` | `portal.results.list` | 公开成果库 |
@@ -77,6 +80,7 @@ admin 全部业务路由标 `meta.requiresAuth` 且 `roles: ["admin", "superadmi
 | --- | --- | --- | --- |
 | GET | `/superadmin/` | - | 重定向到 `/superadmin/:locale`（偏好语言） |
 | GET | `/superadmin/:locale` | `superadmin.dashboard` | 运维总览 |
+| GET | `/superadmin/:locale/admins` | `superadmin.admins` | 管理员管理 |
 | GET | `/superadmin/:locale/users` | `superadmin.users.list` | 用户管理列表 |
 | GET | `/superadmin/:locale/users/:userId` | `superadmin.users.detail` | 用户详情 |
 | GET | `/superadmin/:locale/governance` | `superadmin.governance` | 行为异常检测 |

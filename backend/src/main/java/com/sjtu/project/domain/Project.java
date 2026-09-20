@@ -179,40 +179,20 @@ public class Project {
         return pencilColor;
     }
 
-    public void setPencilColor(String pencilColor) {
-        this.pencilColor = pencilColor;
-    }
-
     public String getPaperColor() {
         return paperColor;
-    }
-
-    public void setPaperColor(String paperColor) {
-        this.paperColor = paperColor;
     }
 
     public Double getCameraRotationY() {
         return cameraRotationY;
     }
 
-    public void setCameraRotationY(Double cameraRotationY) {
-        this.cameraRotationY = cameraRotationY;
-    }
-
     public Double getCameraRotationX() {
         return cameraRotationX;
     }
 
-    public void setCameraRotationX(Double cameraRotationX) {
-        this.cameraRotationX = cameraRotationX;
-    }
-
     public Double getCameraElevation() {
         return cameraElevation;
-    }
-
-    public void setCameraElevation(Double cameraElevation) {
-        this.cameraElevation = cameraElevation;
     }
 
     public String getCover() {

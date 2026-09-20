@@ -1,12 +1,9 @@
-// 材质工厂：地图填充、标签与基础拾取材质。
+// 材质工厂：地图填充、边界与标记材质。
 // uniform 名称与 GLSL 着色器保持一致。
 import * as THREE from "three";
 
 import revealVert from "./shaders/reveal.vert";
 import fillFrag from "./shaders/fill.frag";
-import labelFrag from "./shaders/label.frag";
-import flatVert from "./shaders/flat.vert";
-import flatFrag from "./shaders/flat.frag";
 
 /**
  * 地图面填充材质（mask × perlin 揭示）。
@@ -32,51 +29,6 @@ export function createFillMaterial(opts = {}) {
       uRevealRandomFrequency: { value: opts.randomFrequency },
       uRevealProgress: { value: 0 },
       uAlpha: { value: opts.alpha != null ? opts.alpha : 1 },
-    },
-  });
-}
-
-/** 标签材质（perlin 揭示 + 视差）。原 se()。 */
-export function createLabelMaterial(opts = {}) {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-    lights: false,
-    vertexShader: revealVert,
-    fragmentShader: labelFrag,
-    uniforms: {
-      uTime: { value: 0 },
-      uLabel: { value: opts.label },
-      uMask: { value: opts.mask },
-      uMaskStep: { value: opts.maskStep != null ? opts.maskStep : 0.5 },
-      uPencilColor: { value: opts.pencilColor },
-      uPaperColor: { value: opts.paperColor },
-      uPlaceholderColor: { value: opts.placeholderColor },
-      uParallax: { value: new THREE.Vector2() },
-      uRevealTexture: { value: opts.revealTexture },
-      uRevealTextureFrequency: { value: opts.textureFrequency },
-      uRevealRandomFrequency: { value: opts.randomFrequency },
-      uRevealProgress: { value: 1 },
-      uLabelProgress: { value: 0 },
-      uPlaceholderProgress: { value: 0 },
-    },
-  });
-}
-
-/** 纯色拾取/交互材质。原 te()。 */
-export function createFlatMaterial(opts = {}) {
-  return new THREE.ShaderMaterial({
-    transparent: false,
-    depthTest: false,
-    depthWrite: false,
-    lights: false,
-    vertexColors: true,
-    vertexShader: flatVert,
-    fragmentShader: flatFrag,
-    uniforms: {
-      uColor: { value: opts.color },
-      uAlpha: { value: opts.alpha },
     },
   });
 }

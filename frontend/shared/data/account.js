@@ -37,13 +37,6 @@ export async function fetchAccountStats() {
   return http(apiPath("/account/stats"));
 }
 
-export async function updateProfile({ phone, college, grade, bio } = {}) {
-  return http(apiPath("/account/profile"), {
-    method: "PUT",
-    body: JSON.stringify({ phone, college, grade, bio }),
-  });
-}
-
 export async function updateProfileField(field, value) {
   return http(apiPath(`/account/profile/${encodeURIComponent(field)}`), {
     method: "PATCH",

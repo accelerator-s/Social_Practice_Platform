@@ -57,10 +57,6 @@ public class AuthSession {
         this.user = user;
     }
 
-    public String getTokenHash() {
-        return tokenHash;
-    }
-
     public void setTokenHash(String tokenHash) {
         this.tokenHash = tokenHash;
     }
@@ -89,10 +85,6 @@ public class AuthSession {
         this.createdAt = createdAt;
     }
 
-    public Instant getLastSeenAt() {
-        return lastSeenAt;
-    }
-
     public void setLastSeenAt(Instant lastSeenAt) {
         this.lastSeenAt = lastSeenAt;
     }
@@ -103,10 +95,6 @@ public class AuthSession {
 
     public void setIpAddress(String ipAddress) {
         this.ipAddress = ipAddress;
-    }
-
-    public String getUserAgent() {
-        return userAgent;
     }
 
     public void setUserAgent(String userAgent) {

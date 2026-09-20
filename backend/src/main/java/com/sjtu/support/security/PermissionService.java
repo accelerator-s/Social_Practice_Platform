@@ -1,7 +1,6 @@
 package com.sjtu.support.security;
 
 import com.sjtu.support.exception.BusinessException;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -12,11 +11,6 @@ public class PermissionService {
         if (currentUser == null) {
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "请先登录");
         }
-    }
-
-    public List<String> permissionsOf(AuthenticatedUser currentUser) {
-        requireAuthenticated(currentUser);
-        return PermissionCatalog.forRole(currentUser.user().getRole());
     }
 
     public boolean hasPermission(AuthenticatedUser currentUser, String permission) {
@@ -31,34 +25,8 @@ public class PermissionService {
         }
     }
 
-    public void requireSelf(AuthenticatedUser currentUser, Long userId) {
-        requireAuthenticated(currentUser);
-        if (!currentUser.id().equals(userId)) {
-            throw forbidden();
-        }
-    }
-
-    public void requireSelfOrAdmin(AuthenticatedUser currentUser, Long userId) {
-        requireAuthenticated(currentUser);
-        if (!currentUser.id().equals(userId) && !hasPermission(currentUser, PermissionKeys.ADMIN_ACCESS)) {
-            throw forbidden();
-        }
-    }
-
-    public void requireAdmin(AuthenticatedUser currentUser) {
-        requirePermission(currentUser, PermissionKeys.ADMIN_ACCESS);
-    }
-
-    public void requireSuperadmin(AuthenticatedUser currentUser) {
-        requirePermission(currentUser, PermissionKeys.SUPERADMIN_ACCESS);
-    }
-
     public boolean isAdmin(AuthenticatedUser currentUser) {
         return hasPermission(currentUser, PermissionKeys.ADMIN_ACCESS);
-    }
-
-    public boolean isSuperadmin(AuthenticatedUser currentUser) {
-        return hasPermission(currentUser, PermissionKeys.SUPERADMIN_ACCESS);
     }
 
     private BusinessException forbidden() {

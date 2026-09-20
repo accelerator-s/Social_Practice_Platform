@@ -181,10 +181,6 @@ public class User {
         return avatarColor;
     }
 
-    public void setAvatarColor(String avatarColor) {
-        this.avatarColor = avatarColor;
-    }
-
     public String getAvatarUrl() {
         return avatarUrl;
     }

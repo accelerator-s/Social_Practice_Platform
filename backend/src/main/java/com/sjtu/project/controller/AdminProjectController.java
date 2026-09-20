@@ -49,11 +49,6 @@ public class AdminProjectController {
         return review.decide(currentUser, id, request, servletRequest.getRemoteAddr());
     }
 
-    @GetMapping
-    public List<AdminProjectReviewResponse> managed(@AuthenticationPrincipal AuthenticatedUser currentUser) {
-        return review.listManaged(currentUser);
-    }
-
     @GetMapping("/review-stats")
     public AdminReviewStatsResponse reviewStats(@AuthenticationPrincipal AuthenticatedUser currentUser) {
         return review.reviewStats(currentUser);

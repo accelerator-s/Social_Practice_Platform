@@ -58,7 +58,6 @@ public class ProjectLocation {
     public Long getId() { return id; }
     public Long getProjectId() { return projectId; }
     public void setProjectId(Long projectId) { this.projectId = projectId; }
-    public int getSeq() { return seq; }
     public void setSeq(int seq) { this.seq = seq; }
     public String getProvince() { return province; }
     public void setProvince(String province) { this.province = province; }

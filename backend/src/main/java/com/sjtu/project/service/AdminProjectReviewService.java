@@ -140,12 +140,6 @@ public class AdminProjectReviewService {
     }
 
     @Transactional(readOnly = true)
-    public List<AdminProjectReviewResponse> listManaged(AuthenticatedUser currentUser) {
-        permissions.requirePermission(currentUser, PermissionKeys.PROJECT_MANAGE);
-        return mapAll(projects.findAll());
-    }
-
-    @Transactional(readOnly = true)
     public AdminReviewStatsResponse reviewStats(AuthenticatedUser currentUser) {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_REVIEW);
         long pendingProjects = projects.countByReviewStatus(ProjectReviewStatus.SUBMITTED);

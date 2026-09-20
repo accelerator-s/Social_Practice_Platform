@@ -15,7 +15,6 @@ import com.sjtu.user.domain.User;
 import com.sjtu.user.repository.UserRepository;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;

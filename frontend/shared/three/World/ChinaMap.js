@@ -74,7 +74,6 @@ export default class ChinaMap {
     this.theme = opts.theme || {};
     this._opts = opts;
     this._introStarted = false;
-    this._revealDone = false;
     this._fillRevealed = false;
     this._markersDropped = false;
     this._markersInteractive = false;
@@ -298,7 +297,6 @@ export default class ChinaMap {
     if (this._fillRevealed) return Promise.resolve();
     if (this._fillPromise) return this._fillPromise;
     this._introStarted = true;
-    this._revealDone = false;
     this._markersInteractive = false;
     if (this._fillTl) this._fillTl.kill();
 
@@ -359,23 +357,11 @@ export default class ChinaMap {
         this._markersDropped = true;
         this._markersPromise = null;
         this._markersDoneCall = null;
-        this._revealDone = true;
-        if (this._onRevealDone) this._onRevealDone();
         resolve();
       });
     });
 
     return this._markersPromise;
-  }
-
-  revealContent() {
-    return this.revealFill().then(() => this.dropMarkers());
-  }
-
-  /** 注册「揭示完成」回调（封面标题退场触发）。 */
-  onRevealDone(fn) {
-    this._onRevealDone = fn;
-    if (this._revealDone) fn();
   }
 
   /**

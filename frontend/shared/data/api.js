@@ -30,22 +30,6 @@ export async function fetchActivities(projectId) {
 }
 
 /**
- * 读取全部活动，用于地图按省份汇总热度。
- * 优先复用已约定的 location 子路由，避免额外要求 /activities。
- * @param {string[]} [projectIds]
- * @returns {Promise<import('./schema.js').Activity[]>}
- */
-export async function fetchAllActivities(projectIds = []) {
-  const ids = Array.isArray(projectIds) ? projectIds.filter(Boolean) : [];
-  if (ids.length) {
-    const groups = await Promise.all(ids.map((id) => fetchActivities(id)));
-    return groups.flat();
-  }
-  const raw = await http(apiPath("/activities"));
-  return raw.map(createActivity);
-}
-
-/**
  * 首页地图的公开活动热度与 hover 预览数据。
  * @returns {Promise<import('./schema.js').Activity[]>}
  */

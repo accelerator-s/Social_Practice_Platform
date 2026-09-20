@@ -53,18 +53,12 @@ public class Notification {
     }
 
     public Long getId() { return id; }
-    public Long getRecipientUserId() { return recipientUserId; }
-    public void setRecipientUserId(Long value) { recipientUserId = value; }
     public NotificationType getType() { return type; }
     public void setType(NotificationType value) { type = value; }
     public String getTemplateKey() { return templateKey; }
-    public void setTemplateKey(String value) { templateKey = value; }
     public String getPayloadJson() { return payloadJson; }
-    public void setPayloadJson(String value) { payloadJson = value; }
     public String getResourceType() { return resourceType; }
-    public void setResourceType(String value) { resourceType = value; }
     public String getResourceId() { return resourceId; }
-    public void setResourceId(String value) { resourceId = value; }
     public String getDedupeKey() { return dedupeKey; }
     public void setDedupeKey(String value) { dedupeKey = value; }
     public Instant getReadAt() { return readAt; }

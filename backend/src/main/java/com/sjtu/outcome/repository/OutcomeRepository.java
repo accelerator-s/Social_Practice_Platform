@@ -14,11 +14,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface OutcomeRepository extends JpaRepository<Outcome, Long> {
 
-    List<Outcome> findByProjectIdOrderBySubmittedAtDesc(Long projectId);
-
     List<Outcome> findByProjectIdInOrderBySubmittedAtDesc(Collection<Long> projectIds);
-
-    Optional<Outcome> findByIdAndProjectIdIn(Long id, Collection<Long> projectIds);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

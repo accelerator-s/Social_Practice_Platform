@@ -111,10 +111,6 @@ public class OpsAlert {
         this.status = status;
     }
 
-    public Instant getFirstFiredAt() {
-        return firstFiredAt;
-    }
-
     public void setFirstFiredAt(Instant firstFiredAt) {
         this.firstFiredAt = firstFiredAt;
     }

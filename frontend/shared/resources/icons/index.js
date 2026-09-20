@@ -42,14 +42,6 @@ export const ICONS = {
       { d: "M13.5 6.5l4 4M4 20h16" },
     ],
   },
-  // 地图定位针
-  pin: {
-    type: "stroke",
-    paths: [
-      { d: "M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" },
-      { d: "M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" },
-    ],
-  },
   // 日历 / 排期
   calendar: {
     type: "stroke",
@@ -86,30 +78,6 @@ export const ICONS = {
     paths: [
       { d: "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Z" },
       { d: "M4 19a2 2 0 0 0 2 2h12" },
-    ],
-  },
-  // 分类：生态环保（叶子）
-  leaf: {
-    type: "stroke",
-    paths: [
-      { d: "M20 4S8 5 5.5 12.5C4 17 7 20 11.5 18.5 19 16 20 4 20 4Z" },
-      { d: "M8.5 15.5 18 6" },
-    ],
-  },
-  // 外链
-  external: {
-    type: "stroke",
-    paths: [
-      { d: "M14 4h6v6M20 4l-9 9" },
-      { d: "M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" },
-    ],
-  },
-  // 成果类型：播放/视频
-  play: {
-    type: "stroke",
-    paths: [
-      { d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" },
-      { d: "M10 9l5 3-5 3V9Z", fill: "currentColor" },
     ],
   },
   // 成果类型：图片

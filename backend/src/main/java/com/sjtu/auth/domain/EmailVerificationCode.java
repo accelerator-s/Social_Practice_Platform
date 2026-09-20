@@ -61,10 +61,6 @@ public class EmailVerificationCode {
         this.email = email;
     }
 
-    public String getPurpose() {
-        return purpose;
-    }
-
     public void setPurpose(String purpose) {
         this.purpose = purpose;
     }
@@ -86,10 +82,6 @@ public class EmailVerificationCode {
 
     public void setExpiresAt(Instant expiresAt) {
         this.expiresAt = expiresAt;
-    }
-
-    public Instant getConsumedAt() {
-        return consumedAt;
     }
 
     public void setConsumedAt(Instant consumedAt) {

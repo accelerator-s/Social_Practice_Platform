@@ -176,9 +176,6 @@ export default {
         { label: this.$t("portal.accountCenter.statNotifications"), value: this.stats.notifications },
       ];
     },
-    profileMeta() {
-      return [this.user && this.user.college, this.user && this.user.grade].filter(Boolean).join(" · ");
-    },
   },
   created() {
     this.load();

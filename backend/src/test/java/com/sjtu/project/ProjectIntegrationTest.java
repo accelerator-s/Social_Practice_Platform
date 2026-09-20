@@ -336,6 +336,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         long id = createProject(student, projectPayload());
         approveProject(student, admin, id);
 
+        assertThat(get("/api/admin/projects", admin).statusCode()).isEqualTo(404);
         JsonNode managed = json(get("/api/admin/projects/managed", admin));
         assertThat(managed).hasSize(1);
         assertThat(managed.get(0).get("status").asText()).isEqualTo("online");

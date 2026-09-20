@@ -21,13 +21,15 @@
     "preview:admin": "vite preview --config vite.admin.config.js",
     "preview:superadmin": "vite preview --config vite.superadmin.config.js",
     "inspect": "node scripts/inspect.mjs",
-    "inspect:browser": "playwright install chromium"
+    "inspect:browser": "playwright install chromium",
+    "inspect:login": "node scripts/inspect-login.mjs",
+    "inspect:auth-theme": "node scripts/inspect-auth-theme.mjs",
+    "inspect:auth-alignment": "node scripts/inspect-auth-alignment.mjs"
   },
   "dependencies": {
     "@amap/amap-jsapi-loader": "^1.0.1",
     "echarts": "^6.0.0",
     "gsap": "^3.13.0",
-    "howler": "2.2.0",
     "markdown-it": "^14.3.0",
     "three": "0.128.0",
     "vue": "2.6.11",

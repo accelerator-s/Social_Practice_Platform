@@ -58,12 +58,13 @@ backend/
    │  │  ├─ project/                    # 项目：公开目录、工作台编辑送审、admin 审核与运营
    │  │  ├─ activity/                   # 活动与报名：公开目录、报名、负责人管理与审批
    │  │  ├─ outcome/                    # 成果：提交、admin 审核、公开成果库、审核记录合并
+   │  │  ├─ notification/               # 通知中心、已读状态与过期清理
    │  │  ├─ publicmap/                  # 首页 3D 地图公开数据
    │  │  ├─ amap/                       # 高德 JSAPI 服务端代理
    │  │  └─ superadmin/                 # 管理员账号管理
    │  └─ resources/
    │     ├─ application.yml             # 主配置（test profile 用 H2 内存库）
-   │     └─ db/migration/               # Flyway 迁移 V1__auth_mvp … V20__project_content_markdown
+   │     └─ db/migration/               # Flyway 迁移 V1__auth_mvp … V25__remove_server_project_drafts
    └─ test/                             # 按模块划分的集成测试（RANDOM_PORT + HttpClient 真实走 HTTP）
 ```
 
@@ -77,7 +78,7 @@ backend/
 | --- | --- | --- |
 | POST | `/api/auth/login` | 登录，成功下发 cookie 会话 |
 | POST | `/api/auth/logout` | 登出，清除会话 |
-| POST | `/api/auth/register` | 注册（邮箱验证码，默认关闭 SMTP） |
+| POST | `/api/auth/register` | 注册（邮箱验证码，启动前须配置 SMTP） |
 | POST | `/api/auth/email/verify` | 邮箱验证码校验 |
 | POST | `/api/auth/password/reset-request` | 发送重置验证码 |
 | POST | `/api/auth/password/reset` | 提交新密码 |
@@ -89,7 +90,9 @@ backend/
 | GET | `/api/account/me` | 当前用户 |
 | GET | `/api/account/stats` | 账户统计 |
 | PUT | `/api/account/password` | 修改密码 |
-| PUT | `/api/account/profile` | 更新个人资料（手机/学院/年级/简介） |
+| PUT | `/api/account/profile` | 批量更新个人资料（手机/学院/年级/简介） |
+| PATCH | `/api/account/profile/{field}` | 更新单项资料 |
+| POST | `/api/account/setup` | 完善资料（multipart，可含头像） |
 | POST | `/api/account/avatar` | 上传头像（multipart `file`，服务端校验并重编码为 PNG） |
 | DELETE | `/api/account/avatar` | 移除头像 |
 
@@ -124,17 +127,15 @@ backend/
 | GET | `/api/workspace/projects` | 我的项目列表（含成员、申请、成果） |
 | GET | `/api/workspace/projects/stats` | 工作台统计 |
 | GET | `/api/workspace/projects/{id}` | 项目详情 |
-| POST | `/api/workspace/projects` | 新建项目 |
-| PUT | `/api/workspace/projects/{id}` | 四步编辑保存 |
-| POST | `/api/workspace/projects/{id}/submit` | 送审 |
-| POST | `/api/workspace/projects/{id}/content-images` | 正文插图上传（multipart `image`，PNG/JPEG ≤5MB，重编码为 JPEG 后返回 `/uploads/project-content/` 公开 URL；仅负责人，审核中/已发布项目拒绝） |
+| POST | `/api/workspace/projects/submit` | 新建并送审（JSON 或 multipart；草稿在浏览器本地自动保存） |
+| POST | `/api/workspace/projects/{id}/resubmit` | 修改被驳回项目并重新送审（JSON 或 multipart） |
 | GET / POST | `/api/workspace/projects/{projectId}/activities` | 活动列表 / 新建活动 |
 | PUT / DELETE | `/api/workspace/projects/{projectId}/activities/{activityId}` | 编辑 / 删除活动（已有报名不可删） |
 | PATCH | `/api/workspace/projects/{projectId}/applications/{applicationId}` | 报名审批（approved / rejected） |
 | POST | `/api/workspace/projects/{projectId}/outcomes` | 提交成果（进入待审） |
 | POST | `/api/workspace/projects/{projectId}/outcomes/{outcomeId}/resubmit` | 被驳回成果重新送审 |
 
-项目介绍正文（`content`）以 Markdown 原文字符串存取，后端不做 HTML 清洗，渲染与转义由前端 markdown-it（禁用原始 HTML）完成。头像、封面、正文插图与成果文件的图片上传共用一套安全管线：限字节读取、PNG/JPEG 魔数校验、限尺寸解码防解压炸弹、统一重编码、随机文件名原子落盘。正文插图上传按 IP（30 次/10 分钟）与用户（15 次/10 分钟）限流，配置见 `application.yml` 的 `app.account-action` 段。所有上传端点的异常拒绝（校验失败、超限、限流等）都会记入审计日志（action=`upload.rejected`），告警窗口内累计达到 `app.ops.upload-reject-threshold`（默认 10，环境变量 `APP_OPS_UPLOAD_REJECT_THRESHOLD`）时在运维告警中心触发 `upload-anomaly` 告警。
+项目介绍正文（`content`）以 Markdown 原文字符串存取，后端不做 HTML 清洗，渲染与转义由前端 markdown-it（禁用原始 HTML）完成。头像、封面、正文插图与成果文件的图片上传共用一套安全管线：限字节读取、PNG/JPEG 魔数校验、限尺寸解码防解压炸弹、统一重编码、随机文件名原子落盘。随申报提交的正文插图按 IP（30 次/10 分钟）与用户（15 次/10 分钟）限流，配置见 `application.yml` 的 `app.account-action` 段。所有上传端点的异常拒绝（校验失败、超限、限流等）都会记入审计日志（action=`upload.rejected`），告警窗口内累计达到 `app.ops.upload-reject-threshold`（默认 10，环境变量 `APP_OPS_UPLOAD_REJECT_THRESHOLD`）时在运维告警中心触发 `upload-anomaly` 告警。
 
 ### 审核与运营 admin（角色 admin / superadmin）
 
@@ -144,7 +145,6 @@ backend/
 | GET | `/api/admin/projects/reviews/{id}` | 项目审核详情 |
 | POST | `/api/admin/projects/reviews/{id}/decision` | 项目裁决（驳回必填意见） |
 | GET | `/api/admin/projects/review-stats` | 审核首页统计（项目 + 成果合并） |
-| GET | `/api/admin/projects` | 已审项目列表 |
 | GET | `/api/admin/outcomes/reviews` | 成果审核列表（全状态） |
 | GET | `/api/admin/outcomes/reviews/{id}` | 成果审核详情 |
 | POST | `/api/admin/outcomes/reviews/{id}/decision` | 成果裁决（驳回必填意见） |

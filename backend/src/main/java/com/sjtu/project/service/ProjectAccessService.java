@@ -39,10 +39,6 @@ public class ProjectAccessService {
             .orElseThrow(ProjectAccessService::notFound);
     }
 
-    public boolean isOwner(Project project, Long userId) {
-        return project.getOwnerId().equals(userId);
-    }
-
     // 组队、活动、成果等运营动作统一以审核通过为前置门槛。
     public void requireApproved(Project project) {
         if (project.getReviewStatus() != ProjectReviewStatus.APPROVED) {

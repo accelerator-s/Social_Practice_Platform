@@ -85,7 +85,6 @@ public class ProjectMembership {
     public void setStatus(ProjectMembershipStatus status) { this.status = status; }
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
-    public Long getRequestedBy() { return requestedBy; }
     public void setRequestedBy(Long requestedBy) { this.requestedBy = requestedBy; }
     public Instant getRequestedAt() { return requestedAt; }
     public void setRequestedAt(Instant requestedAt) { this.requestedAt = requestedAt; }
@@ -93,7 +92,6 @@ public class ProjectMembership {
     public void setDecidedBy(Long decidedBy) { this.decidedBy = decidedBy; }
     public Instant getJoinedAt() { return joinedAt; }
     public void setJoinedAt(Instant joinedAt) { this.joinedAt = joinedAt; }
-    public Instant getLeaveRequestedAt() { return leaveRequestedAt; }
     public void setLeaveRequestedAt(Instant leaveRequestedAt) { this.leaveRequestedAt = leaveRequestedAt; }
     public Instant getEndedAt() { return endedAt; }
     public void setEndedAt(Instant endedAt) { this.endedAt = endedAt; }
