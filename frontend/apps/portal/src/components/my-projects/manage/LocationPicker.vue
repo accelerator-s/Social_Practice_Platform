@@ -26,7 +26,6 @@
         </button>
       </div>
       <div :id="mapId" ref="map" class="picker__map"></div>
-      <p v-if="error" class="picker__err">{{ error }}</p>
       <p class="picker__hint">
         {{ current ? selectedText : $t("portal.myProjectEdit.noLocation") }}
       </p>
@@ -104,7 +103,7 @@ export default {
         this.map.on("click", (e) => this.locate(e.lnglat.getLng(), e.lnglat.getLat()));
         this.setupSearch(AMap);
       } catch (e) {
-        this.error = this.$t("portal.myProjectEdit.mapLoadFailed");
+        this.error = this.$notify(this.$t("portal.myProjectEdit.mapLoadFailed"));
       }
     },
     setupSearch(AMap) {
@@ -135,7 +134,7 @@ export default {
       this.placeSearch.search(keyword, (status, result) => {
         this.searching = false;
         if (result && result.info && result.info !== "OK") {
-          this.error = this.$t("portal.myProjectEdit.searchServiceFailed");
+          this.error = this.$notify(this.$t("portal.myProjectEdit.searchServiceFailed"));
           return;
         }
         const pois = result && result.poiList && result.poiList.pois;
@@ -145,7 +144,7 @@ export default {
         if (first) {
           this.selectPlace(first);
         } else {
-          this.error = this.$t("portal.myProjectEdit.noSearchResult");
+          this.error = this.$notify(this.$t("portal.myProjectEdit.noSearchResult"));
         }
       });
     },

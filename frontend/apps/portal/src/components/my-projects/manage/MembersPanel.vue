@@ -31,7 +31,6 @@
             <span v-if="recruitmentSaving">{{ $t("portal.membersPanel.recruitmentSaving") }}</span>
           </div>
         </div>
-        <p v-if="recruitmentError" class="members__error">{{ recruitmentError }}</p>
 
         <form class="members__limit" @submit.prevent="submitMemberLimit">
           <div>
@@ -52,7 +51,6 @@
             {{ $t("portal.membersPanel.memberLimitSave") }}
           </BaseButton>
         </form>
-        <p v-if="memberLimitError" class="members__error">{{ memberLimitError }}</p>
 
         <div class="members__invite-section">
           <h3>{{ $t("portal.membersPanel.inviteTitle") }}</h3>
@@ -256,21 +254,24 @@ export default {
 .members__invite-section h3,
 .members__applications h3,
 .members__section-title {
-  font-size: 0.95rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
 }
 .members__recruitment-copy > p,
 .members__invite-section > p {
   margin-top: 0.35rem;
-  font-size: 0.82rem;
-  line-height: 1.55;
-  opacity: 0.68;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-secondary);
 }
 .members__recruitment-meta {
   display: flex;
   gap: 0.5rem 1rem;
   flex-wrap: wrap;
   margin-top: 0.65rem;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   color: var(--pencil);
 }
 .members__recruitment-control {
@@ -281,13 +282,13 @@ export default {
   gap: 0.35rem;
 }
 .members__recruitment-control > span {
-  font-size: 0.72rem;
-  opacity: 0.62;
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
 }
 .members__error {
   margin-top: 0.65rem;
   color: var(--danger);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
 }
 .members__limit {
   display: grid;
@@ -298,24 +299,27 @@ export default {
 }
 .members__limit label {
   display: block;
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   font-weight: 600;
+  color: var(--ink);
 }
 .members__limit p {
   margin-top: 0.25rem;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   line-height: 1.5;
-  opacity: 0.65;
+  color: var(--ink-secondary);
 }
 .members__limit input {
   width: 100%;
   min-width: 0;
-  padding: 0.52rem 0.65rem;
+  height: 2.25rem;
+  padding: 0.42rem 0.65rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+  font-size: 0.875rem;
 }
 .members__limit input:focus {
   outline: none;
@@ -332,17 +336,21 @@ export default {
 }
 .members__invite {
   display: flex;
+  align-items: center;
   gap: 0.6rem;
   margin-top: 0.9rem;
 }
 .members__invite input {
   min-width: 0;
   flex: 1;
-  padding: 0.55rem 0.7rem;
+  height: 2.25rem;
+  padding: 0.42rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background: var(--surface);
   color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
 }
 .members__applications {
   margin-top: 1.4rem;
@@ -358,18 +366,25 @@ export default {
 }
 .members__applications li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--border);
+}
+.members__applications strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
 }
 .members__applications span,
 .members__applications p,
 .members__hint {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.78rem;
-  opacity: 0.65;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
 }
 .members__list {
   display: flex;
@@ -396,11 +411,15 @@ export default {
   margin-right: auto;
 }
 .members__name {
-  font-size: 0.98rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
 }
 .members__sid {
-  font-size: 0.76rem;
-  opacity: 0.55;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
 }
 .members__actions {
   display: flex;

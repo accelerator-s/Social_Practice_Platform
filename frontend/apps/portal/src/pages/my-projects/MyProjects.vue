@@ -11,7 +11,6 @@
           {{ $t("portal.myProjects.create") }}
         </BaseButton>
       </header>
-      <p v-if="actionError" class="ws-dash__error">{{ actionError }}</p>
 
       <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
@@ -146,7 +145,7 @@ export default {
         fetchMyProjectStats(),
         fetchProjectInvitations(),
       ]);
-      } catch (e) { this.actionError = e.message || this.$t("portal.myProjects.actionFailed"); }
+      } catch (e) { this.actionError = this.$notify(e.message || this.$t("portal.myProjects.actionFailed")); }
       finally { this.loading = false; }
     },
     async handleInvitation(id, accept) {
@@ -164,7 +163,7 @@ export default {
           ]);
         }
       } catch (e) {
-        this.actionError = e.message || this.$t("portal.myProjects.actionFailed");
+        this.actionError = this.$notify(e.message || this.$t("portal.myProjects.actionFailed"));
       } finally { this.invitationBusy = false; }
     },
     async navigate(location) {
@@ -173,7 +172,7 @@ export default {
         await this.$router.push(this.$loc(location));
       } catch (e) {
         if (e && e.name === "NavigationDuplicated") return;
-        this.actionError = this.$t("portal.myProjects.navigationFailed");
+        this.actionError = this.$notify(this.$t("portal.myProjects.navigationFailed"));
       }
     },
     open(p) {

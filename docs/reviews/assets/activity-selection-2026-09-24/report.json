@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "empty form validation",
+    "required / registered / other-group activities disabled",
+    "3 choose 2 preview and exact API payload",
+    "existing group prefill and fixed name",
+    "count adjusted after deselecting",
+    "deadline cannot exceed activity start",
+    "320/375/768/1280 light/dark no horizontal overflow",
+    "theme action button proportions"
+  ],
+  "errors": []
+}

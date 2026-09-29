@@ -75,7 +75,6 @@
           <p v-if="selectedFileName" class="cover-upload__name">{{ selectedFileName }}</p>
         </div>
       </div>
-      <p v-if="coverError" class="cover-upload__error" role="alert">{{ coverError }}</p>
     </BaseFormItem>
 
     <BaseFormItem
@@ -232,12 +231,12 @@ export default {
       if (!file) return;
       if (!["image/png", "image/jpeg"].includes(file.type)) {
         event.target.value = "";
-        this.coverError = this.$t("portal.myProjectEdit.coverInvalidType");
+        this.coverError = this.$notify(this.$t("portal.myProjectEdit.coverInvalidType"));
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
         event.target.value = "";
-        this.coverError = this.$t("portal.myProjectEdit.coverTooLarge");
+        this.coverError = this.$notify(this.$t("portal.myProjectEdit.coverTooLarge"));
         return;
       }
       this.revokeLocalPreview();

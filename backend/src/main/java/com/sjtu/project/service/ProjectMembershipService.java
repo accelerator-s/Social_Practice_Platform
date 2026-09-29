@@ -48,6 +48,7 @@ public class ProjectMembershipService {
     private final RegistrationRepository registrations;
     private final ProjectAccessService access;
     private final NotificationService notifications;
+    private final com.sjtu.activity.service.ActivityPolicyService activityPolicies;
 
     public ProjectMembershipService(
         ProjectRepository projects,
@@ -56,7 +57,8 @@ public class ProjectMembershipService {
         ActivityRepository activities,
         RegistrationRepository registrations,
         ProjectAccessService access,
-        NotificationService notifications
+        NotificationService notifications,
+        com.sjtu.activity.service.ActivityPolicyService activityPolicies
     ) {
         this.projects = projects;
         this.memberships = memberships;
@@ -65,6 +67,7 @@ public class ProjectMembershipService {
         this.registrations = registrations;
         this.access = access;
         this.notifications = notifications;
+        this.activityPolicies = activityPolicies;
     }
 
     @Transactional
@@ -435,7 +438,8 @@ public class ProjectMembershipService {
         membership.setJoinedAt(now);
         membership.setLeaveRequestedAt(null);
         membership.setEndedAt(null);
-        memberships.save(membership);
+        memberships.saveAndFlush(membership);
+        activityPolicies.enrollRequired(project.getId(), membership.getUserId());
         if (activeCount(project.getId()) >= project.getMemberLimit()) {
             project.setMemberRecruitmentEnabled(false);
             memberships.closePendingForFullProject(project.getId(), decidedBy, now);

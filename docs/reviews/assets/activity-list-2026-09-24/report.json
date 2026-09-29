@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "no duplicate form",
+    "no decorative heading or location note",
+    "320/375/768/1280 widths, light/dark",
+    "no container overflow",
+    "theme button size",
+    "empty account-based registration payload",
+    "cancel and re-register",
+    "profile incomplete link"
+  ],
+  "errors": []
+}

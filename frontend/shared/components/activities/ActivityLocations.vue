@@ -1,10 +1,10 @@
 <template>
   <div class="activity-locations">
-    <ul v-if="places.length" :aria-label="$t('common.activityLocations.bound')">
+    <p v-if="activity.place">{{ activity.place }}</p>
+    <ul v-else-if="places.length" :aria-label="$t('common.activityLocations.bound')">
       <li v-for="place in places" :key="place.seq">{{ place.label }}</li>
     </ul>
     <p v-else>{{ $t('common.location.unset') }}</p>
-    <p v-if="activity.place" class="activity-locations__note">{{ $t('common.activityLocations.note') }}：{{ activity.place }}</p>
   </div>
 </template>
 <script>

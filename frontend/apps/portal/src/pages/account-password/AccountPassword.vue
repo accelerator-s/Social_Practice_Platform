@@ -45,8 +45,6 @@
               />
             </BaseFormItem>
 
-            <p v-if="ok" class="password-page__ok">{{ $t("portal.accountPassword.updated") }}</p>
-            <p v-if="error" class="password-page__err">{{ error }}</p>
 
             <BaseButton type="submit" block :loading="submitting">{{ $t("portal.accountPassword.submit") }}</BaseButton>
           </BaseForm>
@@ -114,10 +112,11 @@ export default {
       try {
         await changePassword(this.form);
         this.ok = true;
+        this.$notify(this.$t("portal.accountPassword.updated"));
         this.form = { currentPassword: "", newPassword: "", confirmPassword: "" };
         if (this.$refs.form) this.$refs.form.clearErrors();
       } catch (e) {
-        this.error = e.message || this.$t("portal.accountPassword.updateFailed");
+        this.error = this.$notify(e.message || this.$t("portal.accountPassword.updateFailed"));
       } finally {
         this.submitting = false;
       }

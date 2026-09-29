@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "no redundant schedule hint",
+    "date constraints: outside dates and crossing periods disabled",
+    "valid date range selected",
+    "themed deadline calendars",
+    "checkbox binding and alignment",
+    "custom time picker selection and escape/keyboard",
+    "time popup fits mobile and short viewports",
+    "paired activity fields on desktop",
+    "320/375/768/1280 light/dark no overflow"
+  ],
+  "errors": []
+}

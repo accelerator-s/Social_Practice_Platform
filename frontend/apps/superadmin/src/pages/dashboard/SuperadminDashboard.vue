@@ -6,7 +6,7 @@
     <p class="ovw__note">{{ $t("superadmin.dashboard.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <p v-else-if="loadFailed" class="ovw__note">{{ $t("superadmin.common.loadFailed") }}</p>
+    <template v-else-if="loadFailed" />
 
     <template v-else>
       <BaseGrid class="ovw__stats" min="11rem" gap="1rem">
@@ -16,7 +16,7 @@
         </BaseCard>
       </BaseGrid>
 
-      <p v-if="trendsFailed" class="ovw__error">{{ $t("superadmin.common.loadFailed") }}</p>
+
 
       <section class="ovw__section">
         <BaseCard pad="md" radius="8px">
@@ -178,6 +178,7 @@ export default {
         this._appliedRanges = { ...this.ranges };
       } catch (e) {
         this.loadFailed = true;
+        this.$notify(this.$t("superadmin.common.loadFailed"));
       } finally {
         this.loading = false;
       }
@@ -199,6 +200,7 @@ export default {
       } catch (e) {
         if (seq !== this._trendsSeq) return;
         this.trendsFailed = true;
+        this.$notify(this.$t("superadmin.common.loadFailed"));
         // 失败时回滚到最近一次成功档位，避免高亮档与图上数据不一致。
         if (this._appliedRanges) this.ranges = { ...this._appliedRanges };
       }

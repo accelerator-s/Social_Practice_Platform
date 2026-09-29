@@ -40,8 +40,6 @@
               <input id="profile-avatar" type="file" accept="image/png,image/jpeg" @change="onAvatarChange" />
             </BaseFormItem>
 
-            <p v-if="ok" class="profile-edit__ok">{{ $t("portal.accountProfileEdit.saved") }}</p>
-            <p v-if="error" class="profile-edit__err">{{ error }}</p>
 
             <BaseButton type="submit" block :loading="submitting">
               {{ $t("portal.accountProfileEdit.submit") }}
@@ -49,7 +47,7 @@
           </BaseForm>
         </BaseCard>
         <BaseCard v-else as="section" class="profile-edit__card" pad="lg" radius="8px">
-          <p class="profile-edit__err">{{ error }}</p>
+          <BaseButton variant="outline" @click="$notify(error)">{{ $t("common.dialog.notice") }}</BaseButton>
         </BaseCard>
       </div>
     </main>
@@ -108,7 +106,7 @@ export default {
       this.user = await fetchCurrentUser();
       for (const field of Object.keys(this.form)) this.form[field] = this.user[field] || "";
     } catch (e) {
-      this.error = e.message || this.$t("portal.accountProfileEdit.loadFailed");
+      this.error = this.$notify(e.message || this.$t("portal.accountProfileEdit.loadFailed"));
     } finally {
       this.loading = false;
     }
@@ -121,7 +119,7 @@ export default {
       if (!["image/png", "image/jpeg"].includes(file.type) || file.size > 2 * 1024 * 1024) {
         event.target.value = "";
         this.avatar = null;
-        this.error = this.$t("portal.accountProfileEdit.invalidAvatar");
+        this.error = this.$notify(this.$t("portal.accountProfileEdit.invalidAvatar"));
         return;
       }
       this.avatar = file;
@@ -136,9 +134,10 @@ export default {
       try {
         await completeProfileSetup(this.form, this.avatar);
         this.ok = true;
+        this.$notify(this.$t("portal.accountProfileEdit.saved"));
         resumeAppRoute(this.$route.query.returnTo, this.$route.params.locale);
       } catch (e) {
-        this.error = e.message || this.$t("portal.accountProfileEdit.saveFailed");
+        this.error = this.$notify(e.message || this.$t("portal.accountProfileEdit.saveFailed"));
       } finally {
         this.submitting = false;
       }

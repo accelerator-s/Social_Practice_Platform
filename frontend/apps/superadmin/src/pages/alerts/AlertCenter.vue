@@ -6,11 +6,11 @@
     <p class="alt__note">{{ $t("superadmin.alerts.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <p v-else-if="loadFailed" class="alt__note">{{ $t("superadmin.common.loadFailed") }}</p>
+    <template v-else-if="loadFailed" />
 
     <template v-else>
       <BaseTabs v-model="filter" :items="filters" class="alt__tabs" />
-      <p v-if="actionFailed" class="alt__error">{{ $t("superadmin.common.actionFailed") }}</p>
+
 
       <BaseEmpty v-if="!visible.length" :text="$t('superadmin.alerts.empty')" icon="bell" />
       <ul v-else class="alt__list">
@@ -112,6 +112,7 @@ export default {
         this.alerts = await fetchAlerts();
       } catch (e) {
         this.loadFailed = true;
+        this.$notify(this.$t("superadmin.common.loadFailed"));
       } finally {
         this.loading = false;
       }
@@ -140,6 +141,7 @@ export default {
         alert.status = updated.status;
       } catch (e) {
         this.actionFailed = true;
+        this.$notify(this.$t("superadmin.common.actionFailed"));
       } finally {
         this.saving = false;
       }
@@ -153,6 +155,7 @@ export default {
         Object.assign(alert, updated);
       } catch (e) {
         this.actionFailed = true;
+        this.$notify(this.$t("superadmin.common.actionFailed"));
       } finally {
         this.saving = false;
       }

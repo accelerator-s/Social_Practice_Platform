@@ -1,6 +1,7 @@
 package com.sjtu.activity.service;
 
 import com.sjtu.activity.domain.Activity;
+import com.sjtu.activity.domain.ActivityPolicy;
 import com.sjtu.activity.domain.Registration;
 import com.sjtu.activity.domain.RegistrationStatus;
 import com.sjtu.activity.dto.RegistrationRequest;
@@ -35,37 +36,43 @@ public class RegistrationService {
     private final ProjectRepository projects;
     private final PermissionService permissions;
     private final ProjectAccessService access;
+    private final ActivityPolicyService policies;
 
     public RegistrationService(
         ActivityRepository activities,
         RegistrationRepository registrations,
         ProjectRepository projects,
         PermissionService permissions,
-        ProjectAccessService access
+        ProjectAccessService access,
+        ActivityPolicyService policies
     ) {
         this.activities = activities;
         this.registrations = registrations;
         this.projects = projects;
         this.permissions = permissions;
         this.access = access;
+        this.policies = policies;
     }
 
     @Transactional
     public OkResponse register(AuthenticatedUser currentUser, Long activityId, RegistrationRequest request) {
         permissions.requirePermission(currentUser, PermissionKeys.REGISTRATION_CREATE);
-        String name = trimmed(request.name());
-        String studentId = trimmed(request.studentId());
-        String contact = trimmed(request.contact());
+        String name = trimmed(currentUser.user().getName());
+        String studentId = trimmed(currentUser.user().getStudentId());
+        String contact = trimmed(currentUser.user().getPhone());
+        if (contact.isEmpty()) contact = trimmed(currentUser.user().getEmail());
         String note = trimmed(request.note());
         if (name.isEmpty() || studentId.isEmpty() || contact.isEmpty()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_REGISTRATION",
-                "请填写完整报名信息");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "PROFILE_INCOMPLETE",
+                "请先在账号资料中补全姓名、学号和联系方式");
         }
         if (name.length() > 80 || studentId.length() > 32 || contact.length() > 80 || note.length() > 500) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_REGISTRATION",
                 "报名信息过长");
         }
 
+        Activity initial = activities.findById(activityId).orElseThrow(RegistrationService::activityNotFound);
+        policies.lockProject(initial.getProjectId());
         Activity activity = activities.findByIdForUpdate(activityId)
             .orElseThrow(RegistrationService::activityNotFound);
         // 项目未发布时对外等同活动不存在，避免泄露未审核或下架项目。
@@ -85,6 +92,12 @@ public class RegistrationService {
                 "仅项目成员可以报名活动"
             );
         }
+
+        ActivityPolicy policy = ActivityPolicy.of(activity);
+        if (policy.required()) throw ActivityPolicyService.fail("REQUIRED_ACTIVITY", "必选活动由系统自动报名，请联系负责人");
+        if (policy.choice()) throw ActivityPolicyService.fail("CHOICE_GROUP_REQUIRED", "请按选修组一次提交选定的活动");
+        policies.checkWindow(activity, false);
+        policies.checkConflict(activity, currentUser.id());
 
         Optional<Registration> existing = registrations.findByActivityIdAndUserIdForUpdate(
             activityId,
@@ -108,8 +121,8 @@ public class RegistrationService {
         registration.setStudentId(studentId);
         registration.setContact(contact);
         registration.setNote(note.isEmpty() ? null : note);
-        registration.setStatus(RegistrationStatus.PENDING);
-        registration.setDecidedAt(null);
+        registration.setStatus(policy.reviewRequired() ? RegistrationStatus.PENDING : RegistrationStatus.APPROVED);
+        registration.setDecidedAt(policy.reviewRequired() ? null : Instant.now());
         registration.setDecidedBy(null);
         try {
             registrations.saveAndFlush(registration);
@@ -122,6 +135,9 @@ public class RegistrationService {
     @Transactional
     public OkResponse cancel(AuthenticatedUser currentUser, Long activityId) {
         permissions.requirePermission(currentUser, PermissionKeys.REGISTRATION_CANCEL_SELF);
+        Activity initial = activities.findById(activityId).orElseThrow(RegistrationService::activityNotFound);
+        policies.lockProject(initial.getProjectId());
+        Activity activity = activities.findByIdForUpdate(activityId).orElseThrow(RegistrationService::activityNotFound);
         Registration registration = registrations.findByActivityIdAndUserIdForUpdate(
                 activityId,
                 currentUser.id()
@@ -139,7 +155,6 @@ public class RegistrationService {
                 "该活动报名已不在参与状态"
             );
         }
-        Activity activity = activities.findById(activityId).orElseThrow(RegistrationService::activityNotFound);
         LocalDate effectiveEnd = activity.getEndDate() == null
             ? activity.getStartDate()
             : activity.getEndDate();
@@ -151,6 +166,8 @@ public class RegistrationService {
             );
         }
 
+        policies.checkWindow(activity, true);
+        if (ActivityPolicy.of(activity).choice()) throw ActivityPolicyService.fail("CHOICE_GROUP_REQUIRED", "选修活动请整组更换，不能单独减少必选数量");
         registration.setStatus(RegistrationStatus.CANCELLED);
         registration.setDecidedAt(Instant.now());
         registration.setDecidedBy(currentUser.id());

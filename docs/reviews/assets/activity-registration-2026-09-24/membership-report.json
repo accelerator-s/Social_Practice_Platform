@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "project introduction heading",
+    "nonmembers and pending: no activity signup buttons",
+    "owner and member: no redundant join-project section",
+    "320/375/1280 widths: no overflow"
+  ],
+  "errors": []
+}

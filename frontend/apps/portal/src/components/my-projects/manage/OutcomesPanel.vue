@@ -81,7 +81,6 @@
         </div>
         <span>{{ $t("portal.outcomesPanel.uploadProgress", { n: uploadProgress }) }}</span>
       </div>
-      <p v-if="formError" class="outcomes__error" role="alert">{{ formError }}</p>
       <div class="outcomes__form-actions">
         <BaseButton type="submit" size="sm" :loading="submitting">
           {{ editingOutcomeId ? $t("portal.outcomesPanel.resubmit") : $t("portal.outcomesPanel.submitConfirm") }}
@@ -266,12 +265,12 @@ export default {
       const config = TYPE_CONFIG[this.form.type];
       if (!config || !this.validResourceType(file, this.form.type)) {
         event.target.value = "";
-        this.formError = this.$t("portal.outcomesPanel.invalidResourceType");
+        this.formError = this.$notify(this.$t("portal.outcomesPanel.invalidResourceType"));
         return;
       }
       if (file.size > config.max * 1024 * 1024) {
         event.target.value = "";
-        this.formError = this.$t("portal.outcomesPanel.fileTooLarge", { n: config.max });
+        this.formError = this.$notify(this.$t("portal.outcomesPanel.fileTooLarge", { n: config.max }));
         return;
       }
       this.form.resourceFile = file;
@@ -296,12 +295,12 @@ export default {
         && hasExtension(file, [".png", ".jpg", ".jpeg"]);
       if (!valid) {
         event.target.value = "";
-        this.formError = this.$t("portal.outcomesPanel.invalidCoverType");
+        this.formError = this.$notify(this.$t("portal.outcomesPanel.invalidCoverType"));
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
         event.target.value = "";
-        this.formError = this.$t("portal.outcomesPanel.coverTooLarge");
+        this.formError = this.$notify(this.$t("portal.outcomesPanel.coverTooLarge"));
         return;
       }
       this.revokeCoverPreview();
@@ -317,11 +316,11 @@ export default {
     onSubmit() {
       if (this.submitting) return;
       if (!this.form.title.trim() || !this.form.type) {
-        this.formError = this.$t("portal.outcomesPanel.requiredHint");
+        this.formError = this.$notify(this.$t("portal.outcomesPanel.requiredHint"));
         return;
       }
       if (!this.form.resourceFile && !this.existingResourceName) {
-        this.formError = this.$t("portal.outcomesPanel.resourceRequired");
+        this.formError = this.$notify(this.$t("portal.outcomesPanel.resourceRequired"));
         return;
       }
       this.formError = "";
@@ -330,7 +329,7 @@ export default {
       const done = (error) => {
         this.submitting = false;
         if (error) {
-          this.formError = error.message || String(error);
+          this.formError = this.$notify(error.message || String(error));
           return;
         }
         this.closeForm();
@@ -381,19 +380,19 @@ export default {
   justify-content: center;
   gap: 0.4rem;
   min-height: 2.25rem;
-  padding: 0.45rem 0.75rem;
+  padding: 0.42rem 1rem;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .file-picker.is-disabled .file-picker__button { pointer-events: none; }
 .file-picker__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .file-picker__copy { display: flex; min-width: 0; flex-direction: column; gap: 0.2rem; }
-.file-picker__copy strong { overflow: hidden; font-size: 0.86rem; text-overflow: ellipsis; white-space: nowrap; }
-.file-picker__copy span, .cover-picker__hint { font-size: 0.75rem; color: var(--ink-secondary); }
+.file-picker__copy strong { overflow: hidden; font-size: 0.95rem; font-weight: 600; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.file-picker__copy span, .cover-picker__hint { font-size: 0.8rem; color: var(--ink-secondary); }
 .cover-picker__preview {
   display: flex;
   width: 6rem;
@@ -409,7 +408,7 @@ export default {
 }
 .cover-picker__preview img { width: 100%; height: 100%; object-fit: cover; }
 .cover-picker__hint { margin-top: 0.4rem; overflow-wrap: anywhere; }
-.outcomes__progress { display: flex; align-items: center; gap: 0.7rem; font-size: 0.76rem; }
+.outcomes__progress { display: flex; align-items: center; gap: 0.7rem; font-size: 0.8rem; }
 .outcomes__progress-track { height: 0.35rem; flex: 1; overflow: hidden; border-radius: 3px; background: var(--border); }
 .outcomes__progress-track span { display: block; height: 100%; background: var(--pencil); transition: width 0.15s ease; }
 .outcomes__form-actions { display: flex; gap: 0.6rem; }
@@ -426,9 +425,9 @@ export default {
   border-radius: var(--radius-sm);
 }
 .outcomes__identity { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-.outcomes__title { font-size: 0.98rem; }
-.outcomes__meta { font-size: 0.76rem; color: var(--ink-secondary); overflow-wrap: anywhere; }
-.outcomes__review-note { margin-top: 0.35rem; font-size: 0.8rem; color: var(--danger); }
+.outcomes__title { font-size: 0.95rem; font-weight: 600; line-height: 1.5; color: var(--ink); }
+.outcomes__meta { font-size: 0.8rem; line-height: 1.5; color: var(--ink-secondary); overflow-wrap: anywhere; }
+.outcomes__review-note { margin-top: 0.35rem; font-size: 0.85rem; color: var(--danger); }
 @media (max-width: 48rem) {
   .outcomes__form-row { grid-template-columns: 1fr; }
   .file-picker { align-items: flex-start; flex-direction: column; }

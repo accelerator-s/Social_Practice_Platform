@@ -25,7 +25,6 @@
 
     <section class="adm__section">
       <h2>{{ $t("superadmin.admins.currentTitle") }}</h2>
-      <p v-if="error" class="adm__error">{{ error }}</p>
       <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
       <BaseEmpty v-else-if="!admins.length" :text="$t('superadmin.admins.empty')" icon="users" />
       <SuperadminTable v-else :columns="columns" :rows="admins">
@@ -74,7 +73,7 @@ export default {
       this.loading = true;
       this.error = "";
       try { this.admins = await fetchAdmins(); }
-      catch (error) { this.error = this.$t("superadmin.common.loadFailed"); }
+      catch (error) { this.error = this.$notify(this.$t("superadmin.common.loadFailed")); }
       finally { this.loading = false; }
     },
     async searchCandidates() {
@@ -83,7 +82,7 @@ export default {
       try {
         const result = await fetchUsers({ query: this.query, role: "student", page: 0, size: 20 });
         this.candidates = result.items;
-      } catch (error) { this.error = this.$t("superadmin.common.loadFailed"); }
+      } catch (error) { this.error = this.$notify(this.$t("superadmin.common.loadFailed")); }
       finally { this.searching = false; }
     },
     async appoint(user) {
@@ -92,7 +91,7 @@ export default {
         await promoteAdmin(user.id);
         this.candidates = this.candidates.filter((item) => item.id !== user.id);
         await this.loadAdmins();
-      } catch (error) { this.error = this.$t("superadmin.common.actionFailed"); }
+      } catch (error) { this.error = this.$notify(this.$t("superadmin.common.actionFailed")); }
       finally { this.saving = false; }
     },
     async revoke(user) {
@@ -100,7 +99,7 @@ export default {
       try {
         await revokeAdmin(user.id);
         this.admins = this.admins.filter((item) => item.id !== user.id);
-      } catch (error) { this.error = this.$t("superadmin.common.actionFailed"); }
+      } catch (error) { this.error = this.$notify(this.$t("superadmin.common.actionFailed")); }
       finally { this.saving = false; }
     },
   },

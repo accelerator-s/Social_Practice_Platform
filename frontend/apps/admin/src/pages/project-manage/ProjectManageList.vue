@@ -10,7 +10,6 @@
     <BaseEmpty v-else-if="loadError" :text="loadError" icon="alert" />
 
     <template v-else>
-      <p v-if="actionError" class="pm__error">{{ actionError }}</p>
       <BaseEmpty v-if="!projects.length" :text="$t('admin.manage.empty')" icon="alert" />
       <ul v-else class="pm__list">
         <li v-for="p in projects" :key="p.id">
@@ -32,7 +31,7 @@
               >
                 {{ p.status === "online" ? $t("admin.manage.takeOffline") : $t("admin.manage.putOnline") }}
               </BaseButton>
-              <BaseButton variant="pill" size="sm" @click="edit(p)">
+              <BaseButton variant="outline" size="sm" @click="edit(p)">
                 {{ $t("admin.manage.edit") }}
               </BaseButton>
             </div>
@@ -97,7 +96,7 @@ export default {
         this.projects = await fetchManagedProjects();
       } catch (e) {
         this.projects = [];
-        this.loadError = e.message || this.$t("admin.manage.loadFailed");
+        this.loadError = this.$notify(e.message || this.$t("admin.manage.loadFailed"));
       } finally {
         this.loading = false;
       }
@@ -116,7 +115,7 @@ export default {
             : this.$t("admin.manage.resultOffline");
         this.showResult = true;
       } catch (e) {
-        this.actionError = e.message || this.$t("admin.manage.actionFailed");
+        this.actionError = this.$notify(e.message || this.$t("admin.manage.actionFailed"));
       } finally {
         this.busyIds = this.busyIds.filter((id) => id !== p.id);
       }
@@ -137,19 +136,19 @@ export default {
 }
 .pm__title {
   font-weight: 700;
-  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
   margin-top: 0.6rem;
 }
 .pm__note {
   margin-top: 0.6rem;
-  font-size: 0.85rem;
-  opacity: 0.6;
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
   line-height: 1.6;
 }
 .pm__error {
   margin-top: 1.2rem;
   color: var(--danger);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 .pm__list {
@@ -165,17 +164,28 @@ export default {
   gap: 0.8rem;
   flex-wrap: wrap;
 }
+.pm__row >>> button.base-btn {
+  min-height: 2.25rem;
+  padding: 0.42rem 1rem;
+  font-size: 0.875rem;
+  min-width: 4.2rem;
+  border-radius: 6px;
+}
 .pm__id {
   display: flex;
   flex-direction: column;
   margin-right: auto;
 }
 .pm__name {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
 }
 .pm__owner {
   font-size: 0.8rem;
-  opacity: 0.6;
+  color: var(--ink-secondary);
+  line-height: 1.5;
   margin-top: 0.2rem;
 }
 @media (max-width: 36rem) {

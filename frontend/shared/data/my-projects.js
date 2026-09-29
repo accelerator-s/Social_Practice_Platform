@@ -15,6 +15,13 @@ export async function fetchMyProject(id) {
   }
 }
 
+export async function setScheduleCompletion(projectId, index, done) {
+  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/schedule/${index}`), {
+    method: "PATCH",
+    body: JSON.stringify({ done }),
+  });
+}
+
 export async function fetchMyProjectStats() {
   return http(apiPath("/workspace/projects/stats"));
 }

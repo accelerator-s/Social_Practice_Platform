@@ -1,6 +1,7 @@
 package com.sjtu.project.controller;
 
 import com.sjtu.project.dto.ProjectSubmissionRequest;
+import com.sjtu.project.dto.ScheduleCompletionRequest;
 import com.sjtu.project.dto.WorkspaceProjectResponse;
 import com.sjtu.project.dto.WorkspaceProjectStatsResponse;
 import com.sjtu.project.service.WorkspaceProjectService;
@@ -15,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -55,6 +57,16 @@ public class WorkspaceProjectController {
         @PathVariable Long id
     ) {
         return workspace.getMine(currentUser, id);
+    }
+
+    @PatchMapping("/{id}/schedule/{index}")
+    public WorkspaceProjectResponse setScheduleCompletion(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long id,
+        @PathVariable int index,
+        @Valid @RequestBody ScheduleCompletionRequest request
+    ) {
+        return workspace.setScheduleCompletion(currentUser, id, index, request.done());
     }
 
     @PostMapping(value = "/submit", consumes = MediaType.APPLICATION_JSON_VALUE)

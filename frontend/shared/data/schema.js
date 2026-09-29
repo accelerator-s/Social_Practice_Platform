@@ -184,6 +184,8 @@ export function createActivity(raw = {}) {
     capacity: typeof raw.capacity === "number" ? raw.capacity : 0,
     enrolled: typeof raw.enrolled === "number" ? raw.enrolled : 0,
     registrationStatus: raw.registrationStatus || null,
+    registrationState: raw.registrationState || null,
+    policy: raw.policy || null,
     description: raw.description || "",
     registerFields:
       Array.isArray(raw.registerFields) && raw.registerFields.length

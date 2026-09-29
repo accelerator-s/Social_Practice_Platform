@@ -46,8 +46,10 @@ export default {
     quotaLabel(activity = {}) {
       const capacity = Number(activity.capacity) || 0;
       const enrolled = Number(activity.enrolled) || 0;
-      if (!capacity) return "名额待定";
-      return `${enrolled}/${capacity} 已报名`;
+      if (activity.registrationState === "ended") return this.$t("common.map.activityEnded");
+      if (activity.registrationState === "full") return this.$t("common.map.activityFull");
+      if (!capacity) return this.$t("common.map.unlimitedCapacity", { count: enrolled });
+      return this.$t("common.map.activityQuota", { enrolled, capacity });
     },
     cleanText(value, maxLength = 72) {
       const text = String(value || "")
@@ -97,6 +99,7 @@ export default {
       if (selectedProject) {
         const all = this.sortActivities(groups[selectedProject.id] || []);
         const activities = all.map((item) => ({
+          ...item,
           id: item.id,
           title: item.title || "未命名活动",
           dateRange: this.formatDateRange(item),
@@ -105,9 +108,9 @@ export default {
         selected = {
           id: selectedProject.id,
           name: selectedProject.name || "未命名项目",
-          summary: this.cleanText(selectedProject.summary, 76),
+          summary: this.cleanText(selectedProject.summary, 2000),
+          locationSeqs: point.metaByProjectId?.[selectedProject.id]?.seqs || null,
           cover: this.pointLocationImage(point, selectedProject.id) || selectedProject.cover,
-          hasRegistration: all.length > 0 && !!selectedProject.hasRegistration,
           activities,
 
         };

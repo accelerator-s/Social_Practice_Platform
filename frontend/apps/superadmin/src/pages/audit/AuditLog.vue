@@ -6,7 +6,7 @@
     <p class="aud__note">{{ $t("superadmin.audit.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <p v-else-if="loadFailed" class="aud__note">{{ $t("superadmin.common.loadFailed") }}</p>
+    <template v-else-if="loadFailed" />
 
     <template v-else>
       <BaseEmpty v-if="!logs.length" :text="$t('superadmin.audit.empty')" icon="clipboard" />
@@ -90,6 +90,7 @@ export default {
         this.totalPages = result.totalPages;
       } catch (e) {
         this.loadFailed = true;
+        this.$notify(this.$t("superadmin.common.loadFailed"));
       } finally {
         this.loading = false;
       }

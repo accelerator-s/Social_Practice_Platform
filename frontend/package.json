@@ -24,7 +24,8 @@
     "inspect:browser": "playwright install chromium",
     "inspect:login": "node scripts/inspect-login.mjs",
     "inspect:auth-theme": "node scripts/inspect-auth-theme.mjs",
-    "inspect:auth-alignment": "node scripts/inspect-auth-alignment.mjs"
+    "inspect:auth-alignment": "node scripts/inspect-auth-alignment.mjs",
+    "inspect:feedback": "node scripts/inspect-feedback.mjs"
   },
   "dependencies": {
     "@amap/amap-jsapi-loader": "^1.0.1",

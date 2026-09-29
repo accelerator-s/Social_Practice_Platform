@@ -13,7 +13,6 @@
           {{ user.status === "active" ? $t("superadmin.users.statusActive") : $t("superadmin.users.statusDisabled") }}
         </BaseTag>
       </div>
-      <p v-if="error" class="ud__error">{{ error }}</p>
       <dl class="ud__meta">
         <div><dt>{{ $t("superadmin.users.colEmail") }}</dt><dd>{{ user.email }}</dd></div>
         <div><dt>{{ $t("superadmin.users.colStudentId") }}</dt><dd>{{ user.studentId || "-" }}</dd></div>
@@ -37,7 +36,6 @@
 
     <BaseDialog :open="showDisable" :title="$t('superadmin.users.disableTitle')" size="sm" @close="showDisable = false">
       <textarea v-model.trim="reason" class="ud__reason" rows="4" maxlength="200"></textarea>
-      <p v-if="dialogError" class="ud__error">{{ dialogError }}</p>
       <template #footer>
         <BaseButton variant="outline" @click="showDisable = false">{{ $t("superadmin.users.cancel") }}</BaseButton>
         <BaseButton :disabled="saving" @click="confirmDisable">{{ $t("superadmin.users.confirmDisable") }}</BaseButton>
@@ -67,7 +65,7 @@ export default {
     async load() {
       this.loading = true;
       try { this.user = await fetchUser(this.$route.params.userId); }
-      catch (error) { this.error = this.$t("superadmin.common.loadFailed"); }
+      catch (error) { this.error = this.$notify(this.$t("superadmin.common.loadFailed")); }
       finally { this.loading = false; }
     },
     roleLabel(role) {
@@ -80,7 +78,7 @@ export default {
     },
     confirmDisable() {
       if (!this.reason || this.reason.length < 5) {
-        this.dialogError = this.$t("superadmin.users.reasonRequired");
+        this.dialogError = this.$notify(this.$t("superadmin.users.reasonRequired"));
         return;
       }
       this.setStatus("disabled", this.reason);
@@ -94,8 +92,8 @@ export default {
         this.showDisable = false;
         this.reason = "";
       } catch (error) {
-        if (this.showDisable) this.dialogError = this.$t("superadmin.common.actionFailed");
-        else this.error = this.$t("superadmin.common.actionFailed");
+        if (this.showDisable) this.dialogError = this.$notify(this.$t("superadmin.common.actionFailed"));
+        else this.error = this.$notify(this.$t("superadmin.common.actionFailed"));
       } finally { this.saving = false; }
     },
   },

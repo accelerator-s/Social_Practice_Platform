@@ -68,7 +68,6 @@
               </template>
               <template v-else><BaseTextarea v-model="editValue" :rows="3" /><FieldActions :busy="profileSubmitting" @save="saveField" @cancel="cancelEdit" /></template>
             </div>
-            <p v-if="profileError" class="account__editor-error">{{ profileError }}</p>
           </div>
           <dl class="account__fields">
             <div>
@@ -201,7 +200,7 @@ export default {
         this.editField = "";
         this.editValue = "";
       } catch (e) {
-        this.profileError = e.message || this.$t("portal.accountProfileEdit.saveFailed");
+        this.profileError = this.$notify(e.message || this.$t("portal.accountProfileEdit.saveFailed"));
       } finally {
         this.profileSubmitting = false;
       }

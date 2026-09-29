@@ -28,7 +28,7 @@ export default {
           this.stepIndex = Math.max(0, Math.min(3, saved.stepIndex || 0));
           this.restored = true;
         }
-      } catch (_) { this.localError = this.$t("portal.myProjectEdit.localFailed"); }
+      } catch (_) { this.localError = this.$notify(this.$t("portal.myProjectEdit.localFailed")); }
     },
     scheduleLocalSave() {
       clearTimeout(this._localTimer);
@@ -38,7 +38,7 @@ export default {
       clearTimeout(this._localTimer);
       if (!this.canEdit || this.submitted) return true;
       if (!this.localKey) {
-        this.localError = this.$t("portal.myProjectEdit.localFailed");
+        this.localError = this.$notify(this.$t("portal.myProjectEdit.localFailed"));
         return false;
       }
       if (!this.dirty) return !this.localError;
@@ -58,7 +58,7 @@ export default {
         }
         return true;
       } catch (_) {
-        this.localError = this.$t("portal.myProjectEdit.localFailed");
+        this.localError = this.$notify(this.$t("portal.myProjectEdit.localFailed"));
         return false;
       } finally { if (this._localWrite === write) this.localSaving = false; }
     },

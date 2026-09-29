@@ -18,7 +18,8 @@ public record ActivityResponse(
     long enrolled,
     String description,
     String registrationStatus,
-    List<Integer> locationSeqs
+    List<Integer> locationSeqs,
+    com.sjtu.activity.domain.ActivityPolicy policy
 ) {
     public static ActivityResponse from(Activity a, long enrolled) {
         return from(a, enrolled, null);
@@ -36,7 +37,8 @@ public record ActivityResponse(
             enrolled,
             a.getDescription(),
             registrationStatus,
-            LocationSeqs.parse(a.getLocationSeqs())
+            LocationSeqs.parse(a.getLocationSeqs()),
+            com.sjtu.activity.domain.ActivityPolicy.of(a)
         );
     }
 

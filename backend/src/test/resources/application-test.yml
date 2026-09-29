@@ -17,6 +17,9 @@ spring:
     password: test
 
 app:
+  activity:
+    reminders:
+      enabled: false
   auth:
     cleanup:
       enabled: false

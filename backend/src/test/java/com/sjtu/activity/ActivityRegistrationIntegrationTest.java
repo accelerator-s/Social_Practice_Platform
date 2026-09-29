@@ -217,8 +217,8 @@ class ActivityRegistrationIntegrationTest {
         var reused = registrations.findById(registrationId).orElseThrow();
         assertThat(registrations.count()).isEqualTo(1);
         assertThat(reused.getStatus()).isEqualTo(RegistrationStatus.PENDING);
-        assertThat(reused.getName()).isEqualTo("新姓名");
-        assertThat(reused.getContact()).isEqualTo("13900000000");
+        assertThat(reused.getName()).isEqualTo("学生");
+        assertThat(reused.getContact()).isEqualTo("13800000000");
         assertThat(reused.getDecidedAt()).isNull();
         assertThat(reused.getDecidedBy()).isNull();
     }
@@ -456,14 +456,19 @@ class ActivityRegistrationIntegrationTest {
         assertThat(json(updated).get("title").asText()).isEqualTo("改后标题");
         assertThat(json(updated).get("capacity").asInt()).isEqualTo(3);
 
-        // 报名信息不完整。
+        // 账号资料缺失时，客户端传入身份也不能绕过校验。
+        User incompleteUser = users.findByEmailIgnoreCase("student@sjtu.edu.cn").orElseThrow();
+        incompleteUser.setStudentId(null);
+        users.saveAndFlush(incompleteUser);
         HttpResponse<String> incomplete = post(
             "/api/activities/" + activityId + "/register",
             student,
-            Map.of("name", "学生", "studentId", "", "contact", "")
+            Map.of("name", "冒用姓名", "studentId", "123456", "contact", "13811111111")
         );
         assertThat(incomplete.statusCode()).isEqualTo(400);
-        assertThat(json(incomplete).get("error").asText()).isEqualTo("INVALID_REGISTRATION");
+        assertThat(json(incomplete).get("error").asText()).isEqualTo("PROFILE_INCOMPLETE");
+        incompleteUser.setStudentId("523030910001");
+        users.saveAndFlush(incompleteUser);
 
         assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("学生"))
             .statusCode()).isEqualTo(200);
@@ -549,23 +554,84 @@ class ActivityRegistrationIntegrationTest {
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
-        createActivity(owner, projectId, activityPayload("公开活动", 10));
-
+        var project = projects.findById(projectId).orElseThrow();
+        project.setOnHomepage(true);
+        projects.saveAndFlush(project);
+        // 只有申报行程时没有地图活动，也不生成可报名的合成 ID。
+        assertThat(json(get("/api/public/map/activities", null))).isEmpty();
+        long activityId = createActivity(owner, projectId, activityPayload("公开活动", 1));
         HttpResponse<String> response = get("/api/public/map/activities", null);
         assertThat(response.statusCode()).isEqualTo(200);
         JsonNode list = json(response);
-        // 报名活动之外，申报行程阶段也以合成条目出现在地图数据里。
-        assertThat(list).hasSize(2);
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).get("id").asText()).isEqualTo(String.valueOf(activityId));
         assertThat(list.get(0).get("projectId").asText()).isEqualTo(String.valueOf(projectId));
         assertThat(list.get(0).get("title").asText()).isEqualTo("公开活动");
         assertThat(list.get(0).get("locationSeqs").get(0).asInt()).isEqualTo(0);
-        JsonNode phase = list.get(1);
-        assertThat(phase.get("id").asText()).isEqualTo("s-" + projectId + "-0");
-        assertThat(phase.get("projectId").asText()).isEqualTo(String.valueOf(projectId));
-        assertThat(phase.get("title").asText()).isEqualTo("前期调研");
-        assertThat(phase.get("date").asText()).isEqualTo("2026-08-01");
-        assertThat(phase.get("place").isNull()).isTrue();
-        assertThat(phase.get("locationSeqs").get(0).asInt()).isEqualTo(0);
+        assertThat(list.get(0).get("capacity").asInt()).isEqualTo(1);
+        assertThat(list.get(0).get("enrolled").asLong()).isZero();
+        assertThat(list.get(0).get("registrationState").asText()).isEqualTo("open");
+        User ownerProfile = users.findByEmailIgnoreCase("owner@sjtu.edu.cn").orElseThrow();
+        ownerProfile.setPhone(null);
+        users.saveAndFlush(ownerProfile);
+        assertThat(post("/api/activities/" + activityId + "/register", owner, Map.of())
+            .statusCode()).isEqualTo(200);
+        assertThat(registrations.findByActivityIdAndUserId(activityId, ownerProfile.getId()).orElseThrow().getContact())
+            .isEqualTo("owner@sjtu.edu.cn");
+        JsonNode full = json(get("/api/public/map/activities", null)).get(0);
+        assertThat(full.get("enrolled").asLong()).isEqualTo(1);
+        assertThat(full.get("registrationState").asText()).isEqualTo("full");
+        var activity = activities.findById(activityId).orElseThrow();
+        activity.setStartDate(LocalDate.now(ZoneId.of("Asia/Shanghai")).minusDays(2));
+        activity.setEndDate(LocalDate.now(ZoneId.of("Asia/Shanghai")).minusDays(1));
+        activities.saveAndFlush(activity);
+        assertThat(json(get("/api/public/map/activities", null)).get(0).get("registrationState").asText())
+            .isEqualTo("ended");
+        project.setOnHomepage(false);
+        projects.saveAndFlush(project);
+        assertThat(json(get("/api/public/map/activities", null))).isEmpty();
+        project.setOnHomepage(true);
+        project.setListingStatus(com.sjtu.project.domain.ProjectListingStatus.OFFLINE);
+        projects.saveAndFlush(project);
+        assertThat(json(get("/api/public/map/activities", null))).isEmpty();
+        project.setListingStatus(com.sjtu.project.domain.ProjectListingStatus.ONLINE);
+        projects.saveAndFlush(project);
+        activity.setArchivedAt(java.time.Instant.now());
+        activities.saveAndFlush(activity);
+        assertThat(json(get("/api/public/map/activities", null))).isEmpty();
+    }
+
+    @Test
+    void activityMustFitOneSchedulePeriodOnCreateAndUpdate() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        LocalDate day = LocalDate.now(ZoneId.of("Asia/Shanghai")).plusDays(7);
+        Map<String, Object> project = new HashMap<>(projectPayload());
+        project.put("schedule", List.of(
+            Map.of("phase", "阶段一", "date", day.toString(), "endDate", day.plusDays(2).toString(), "locations", List.of(0)),
+            Map.of("phase", "阶段二", "date", day.plusDays(5).toString(), "endDate", day.plusDays(7).toString(), "locations", List.of(0))
+        ));
+        long id = createProject(owner, project);
+        submitAndApprove(owner, admin, id);
+        String path = "/api/workspace/projects/" + id + "/activities";
+        Map<String, Object> valid = activityPayload("边界活动", 10);
+        long activityId = createActivity(owner, id, valid);
+        for (int[] range : new int[][] {{-1, 1}, {1, 3}, {3, 3}, {1, 6}}) {
+            Map<String, Object> invalid = new HashMap<>(valid);
+            invalid.put("date", day.plusDays(range[0]).toString());
+            invalid.put("endDate", day.plusDays(range[1]).toString());
+            HttpResponse<String> rejected = post(path, owner, invalid);
+            assertThat(rejected.statusCode()).isEqualTo(400);
+            assertThat(json(rejected).get("error").asText()).isEqualTo("ACTIVITY_OUTSIDE_SCHEDULE");
+            assertThat(put(path + "/" + activityId, owner, invalid).statusCode()).isEqualTo(400);
+        }
+        assertThat(activities.findById(activityId).orElseThrow().getStartDate()).isEqualTo(day);
+        Map<String, Object> single = new HashMap<>(valid);
+        single.put("date", day.plusDays(7).toString());
+        single.remove("endDate");
+        assertThat(put(path + "/" + activityId, owner, single).statusCode()).isEqualTo(200);
     }
 
     private Map<String, Object> activityPayload(String title, int capacity) {
@@ -609,8 +675,8 @@ class ActivityRegistrationIntegrationTest {
             "outcomesPlan", List.of("实践报告一份"),
             "schedule", List.of(Map.of(
                 "phase", "前期调研",
-                "date", "2026-08-01",
-                "endDate", "2026-08-01",
+                "date", LocalDate.now(ZoneId.of("Asia/Shanghai")).minusDays(3).toString(),
+                "endDate", LocalDate.now(ZoneId.of("Asia/Shanghai")).plusDays(30).toString(),
                 "locations", List.of(0)
             ))
         );
@@ -648,6 +714,8 @@ class ActivityRegistrationIntegrationTest {
     private void createUser(String email, String name, Role role) {
         User user = new User();
         user.setName(name);
+        user.setStudentId(email.equals("student@sjtu.edu.cn") ? "523030910001" : String.valueOf(Integer.toUnsignedLong(email.hashCode())));
+        user.setPhone("13800000000");
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(PASSWORD));
         user.setRole(role);

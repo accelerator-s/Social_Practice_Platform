@@ -1,6 +1,7 @@
 package com.sjtu.activity.service;
 
 import com.sjtu.activity.domain.Activity;
+import com.sjtu.activity.domain.ActivityPolicy;
 import com.sjtu.activity.domain.LocationSeqs;
 import com.sjtu.activity.domain.Registration;
 import com.sjtu.activity.domain.RegistrationStatus;
@@ -16,6 +17,7 @@ import com.sjtu.notification.service.NotificationTemplates;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.repository.ProjectLocationRepository;
 import com.sjtu.project.service.ProjectAccessService;
+import com.sjtu.project.service.ProjectJson;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
@@ -41,6 +43,8 @@ public class WorkspaceActivityService {
     private final ActivityCatalogService catalog;
     private final ProjectAccessService access;
     private final NotificationService notifications;
+    private final ProjectJson projectJson;
+    private final ActivityPolicyService policies;
 
     public WorkspaceActivityService(
         ActivityRepository activities,
@@ -49,7 +53,9 @@ public class WorkspaceActivityService {
         PermissionService permissions,
         ActivityCatalogService catalog,
         ProjectAccessService access,
-        NotificationService notifications
+        NotificationService notifications,
+        ProjectJson projectJson,
+        ActivityPolicyService policies
     ) {
         this.activities = activities;
         this.registrations = registrations;
@@ -58,6 +64,8 @@ public class WorkspaceActivityService {
         this.catalog = catalog;
         this.access = access;
         this.notifications = notifications;
+        this.projectJson = projectJson;
+        this.policies = policies;
     }
 
     @Transactional(readOnly = true)
@@ -76,8 +84,10 @@ public class WorkspaceActivityService {
         Project project = loadOwnedProject(currentUser, projectId);
         Activity activity = new Activity();
         activity.setProjectId(projectId);
-        apply(activity, request, projectId);
-        ActivityResponse response = ActivityResponse.from(activities.save(activity), 0);
+        apply(activity, request, project);
+        activities.saveAndFlush(activity);
+        policies.syncRequired(activity);
+        ActivityResponse response = catalog.toResponses(List.of(activity), currentUser.id()).get(0);
         // 公开目录的"可报名"标志由活动存量事实驱动。
         project.setHasRegistration(true);
         return response;
@@ -91,9 +101,16 @@ public class WorkspaceActivityService {
         ActivitySaveRequest request
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
-        loadOwnedProject(currentUser, projectId);
+        Project project = loadOwnedProject(currentUser, projectId);
         Activity activity = loadActivityForUpdate(projectId, activityId);
-        apply(activity, request, projectId);
+        ActivityPolicy oldPolicy = ActivityPolicy.of(activity);
+        if (policies.occupied(activity) && (request.policy() != null && !oldPolicy.equals(request.policy())
+            || !activity.getStartDate().toString().equals(request.date())
+            || !java.util.Objects.equals(activity.getEndDate() == null ? null : activity.getEndDate().toString(), request.endDate()))) {
+            throw ActivityPolicyService.fail("ACTIVITY_POLICY_LOCKED", "已有报名，不能修改活动日期和报名规则");
+        }
+        if (oldPolicy.choice() && request.policy() != null && !oldPolicy.equals(request.policy())) throw ActivityPolicyService.fail("ACTIVITY_POLICY_LOCKED", "选修组规则请在组配置中统一修改");
+        apply(activity, request, project);
         long enrolled = registrations.countByActivityIdAndStatusIn(
             activity.getId(),
             ActivityCatalogService.OCCUPYING
@@ -105,7 +122,8 @@ public class WorkspaceActivityService {
                 "名额不能少于当前待审核和已通过人数"
             );
         }
-        Activity saved = activities.save(activity);
+        Activity saved = activities.saveAndFlush(activity);
+        policies.syncRequired(saved);
         return ActivityResponse.from(saved, enrolled);
     }
 
@@ -114,6 +132,7 @@ public class WorkspaceActivityService {
         permissions.requirePermission(currentUser, PermissionKeys.ACTIVITY_MANAGE_OWN);
         Project project = loadOwnedProject(currentUser, projectId);
         Activity activity = loadActivityForUpdate(projectId, activityId);
+        if (ActivityPolicy.of(activity).choice()) throw ActivityPolicyService.fail("CHOICE_GROUP_REQUIRED", "请先从选修组中移除该活动，再删除");
         if (registrations.existsByActivityIdAndStatusIn(
             activity.getId(),
             ActivityCatalogService.OCCUPYING
@@ -183,7 +202,8 @@ public class WorkspaceActivityService {
     }
 
     private Project loadOwnedProject(AuthenticatedUser currentUser, Long projectId) {
-        Project project = access.requireOwner(projectId, currentUser.id());
+        Project project = policies.lockProject(projectId);
+        if (!project.getOwnerId().equals(currentUser.id())) throw ProjectAccessService.notFound();
         access.requireApproved(project);
         return project;
     }
@@ -194,7 +214,7 @@ public class WorkspaceActivityService {
                 "活动不存在"));
     }
 
-    private void apply(Activity activity, ActivitySaveRequest request, Long projectId) {
+    private void apply(Activity activity, ActivitySaveRequest request, Project project) {
         String title = request.title().trim();
         String place = request.place().trim();
         String description = request.description() == null ? "" : request.description().trim();
@@ -210,6 +230,7 @@ public class WorkspaceActivityService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_DATE",
                 "结束日期不能早于开始日期");
         }
+        requireWithinSchedule(project, start, end == null ? start : end);
         int capacity = request.capacity() == null ? 0 : request.capacity();
         if (capacity < 0) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_CAPACITY",
@@ -221,7 +242,28 @@ public class WorkspaceActivityService {
         activity.setPlace(place);
         activity.setCapacity(capacity);
         activity.setDescription(description.isEmpty() ? null : description);
-        activity.setLocationSeqs(LocationSeqs.join(validatedSeqs(request.locationSeqs(), projectId)));
+        activity.setLocationSeqs(LocationSeqs.join(validatedSeqs(request.locationSeqs(), project.getId())));
+        if (request.policy() != null) {
+            if (request.policy().choice() && !ActivityPolicy.of(activity).choice()) throw ActivityPolicyService.fail("CHOICE_GROUP_REQUIRED", "请使用选修组配置选择 N 个活动与必选数量 M");
+            policies.validate(activity, request.policy()); activity.setPolicyJson(request.policy().json());
+        }
+    }
+
+    private void requireWithinSchedule(Project project, LocalDate start, LocalDate end) {
+        for (Object item : projectJson.readObjectList(project.getScheduleJson())) {
+            if (!(item instanceof Map<?, ?> phase)) continue;
+            try {
+                LocalDate phaseStart = LocalDate.parse(String.valueOf(phase.get("date")));
+                Object rawEnd = phase.get("endDate");
+                LocalDate phaseEnd = rawEnd == null || String.valueOf(rawEnd).isBlank()
+                    ? phaseStart : LocalDate.parse(String.valueOf(rawEnd));
+                if (!start.isBefore(phaseStart) && !end.isAfter(phaseEnd)) return;
+            } catch (DateTimeParseException ignored) {
+                // 无有效日期的历史行程不能作为活动日期依据。
+            }
+        }
+        throw new BusinessException(HttpStatus.BAD_REQUEST, "ACTIVITY_OUTSIDE_SCHEDULE",
+            "活动起止日期必须完整位于某一条项目行程的日期范围内");
     }
 
     // 活动必须绑定至少一个项目地点；下标去重且不得越界。

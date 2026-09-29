@@ -151,6 +151,27 @@ public class WorkspaceProjectService {
     }
 
     @Transactional
+    public WorkspaceProjectResponse setScheduleCompletion(
+        AuthenticatedUser currentUser, Long id, int index, boolean done
+    ) {
+        permissions.requirePermission(currentUser, PermissionKeys.PROJECT_UPDATE_OWN);
+        Project project = projects.findByIdForUpdate(id).orElseThrow(ProjectAccessService::notFound);
+        if (!project.getOwnerId().equals(currentUser.id())) throw ProjectAccessService.notFound();
+        access.requireApproved(project);
+        List<Object> schedule = new ArrayList<>(json.readObjectList(project.getScheduleJson()));
+        if (index < 0 || index >= schedule.size() || !(schedule.get(index) instanceof Map<?, ?> row)) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "SCHEDULE_NOT_FOUND", "行程不存在");
+        }
+        Map<String, Object> updated = new HashMap<>();
+        row.forEach((key, value) -> updated.put(String.valueOf(key), value));
+        updated.put("done", done);
+        schedule.set(index, updated);
+        project.setScheduleJson(json.write(schedule));
+        projects.saveAndFlush(project);
+        return toResponse(currentUser, project);
+    }
+
+    @Transactional
     public WorkspaceProjectResponse submitNew(
         AuthenticatedUser currentUser, ProjectSubmissionRequest request, MultipartFile cover, List<MultipartFile> images
     ) {

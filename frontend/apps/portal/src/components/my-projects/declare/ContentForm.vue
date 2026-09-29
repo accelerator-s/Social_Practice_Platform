@@ -27,7 +27,6 @@
         @input="onContentInput"
         @upload-error="onUploadError"
       />
-      <p v-if="uploadError" class="content-form__upload-error">{{ uploadError }}</p>
     </BaseFormItem>
   </div>
 </template>
@@ -69,7 +68,7 @@ export default {
     },
     onUploadError(error) {
       this.uploadError =
-        (error && error.message) || this.$t("common.markdown.uploadFailed");
+        this.$notify((error && error.message) || this.$t("common.markdown.uploadFailed"));
     },
   },
 };

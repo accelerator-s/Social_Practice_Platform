@@ -20,7 +20,6 @@
       <BaseButton type="submit" size="sm">{{ $t("superadmin.users.search") }}</BaseButton>
     </form>
 
-    <p v-if="error" class="usr__error">{{ error }}</p>
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
 
     <template v-else>
@@ -61,7 +60,6 @@
     <BaseDialog :open="!!pendingDisable" :title="$t('superadmin.users.disableTitle')" size="sm" @close="closeDisable">
       <p>{{ $t("superadmin.users.disableHint", { name: pendingDisable && pendingDisable.name }) }}</p>
       <textarea v-model.trim="disableReason" class="usr__reason" rows="4" maxlength="200"></textarea>
-      <p v-if="dialogError" class="usr__error">{{ dialogError }}</p>
       <template #footer>
         <BaseButton variant="outline" @click="closeDisable">{{ $t("superadmin.users.cancel") }}</BaseButton>
         <BaseButton :disabled="saving" @click="confirmDisable">{{ $t("superadmin.users.confirmDisable") }}</BaseButton>
@@ -118,7 +116,7 @@ export default {
         this.totalPages = result.totalPages;
       } catch (error) {
         if (sequence !== this.loadSequence) return;
-        this.error = this.$t("superadmin.common.loadFailed");
+        this.error = this.$notify(this.$t("superadmin.common.loadFailed"));
       } finally {
         if (sequence === this.loadSequence) this.loading = false;
       }
@@ -146,15 +144,15 @@ export default {
         Object.assign(user, updated);
         this.closeDisable();
       } catch (error) {
-        if (this.pendingDisable) this.dialogError = this.$t("superadmin.common.actionFailed");
-        else this.error = this.$t("superadmin.common.actionFailed");
+        if (this.pendingDisable) this.dialogError = this.$notify(this.$t("superadmin.common.actionFailed"));
+        else this.error = this.$notify(this.$t("superadmin.common.actionFailed"));
       } finally {
         this.saving = false;
       }
     },
     confirmDisable() {
       if (!this.disableReason || this.disableReason.length < 5) {
-        this.dialogError = this.$t("superadmin.users.reasonRequired");
+        this.dialogError = this.$notify(this.$t("superadmin.users.reasonRequired"));
         return;
       }
       this.setStatus(this.pendingDisable, "disabled", this.disableReason);

@@ -71,7 +71,7 @@ export async function fetchResult(id) {
  * @param {string} activityId
  * @param {Record<string,string>} payload
  */
-export async function submitRegistration(activityId, payload) {
+export async function submitRegistration(activityId, payload = {}) {
   return http(apiPath(`/activities/${encodeURIComponent(activityId)}/register`), {
     method: "POST",
     body: JSON.stringify(payload),

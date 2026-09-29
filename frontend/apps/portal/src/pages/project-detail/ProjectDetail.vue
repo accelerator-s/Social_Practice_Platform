@@ -9,80 +9,12 @@
     <header class="head">
       <p class="province">{{ locationLine }}</p>
       <h1 class="name">{{ location.name }}</h1>
-      <p class="summary">{{ location.summary }}</p>
+      <ExpandableText v-if="location.summary" :text="location.summary" class="summary" />
     </header>
 
-    <article class="content">
-      <MarkdownView :source="location.content" />
-    </article>
 
-    <section v-if="activities.length" class="project-activities">
-      <div class="project-activities__head">
-        <div>
-          <p class="project-activities__caption">ACTIVITIES</p>
-          <h2>{{ $t("portal.projectActivities.title") }}</h2>
-        </div>
-        <p v-if="!isProjectParticipant" class="project-activities__hint">
-          {{ $t("portal.projectActivities.membersOnly") }}
-        </p>
-      </div>
 
-      <ul class="project-activities__list">
-        <li v-for="activity in activities" :key="activity.id">
-          <div class="project-activities__info">
-            <h3>{{ activity.title }}</h3>
-            <p>
-              {{ activity.date }}<template v-if="activity.endDate"> ~ {{ activity.endDate }}</template>
-
-            </p>
-            <ActivityLocations :activity="activity" :project="location" />
-            <p>
-              <template v-if="activity.capacity > 0">
-                {{ activity.enrolled }} / {{ activity.capacity }}
-              </template>
-              <template v-else>{{ $t("portal.projectActivities.unlimited") }}</template>
-            </p>
-            <p v-if="activity.description" class="project-activities__description">
-              {{ activity.description }}
-            </p>
-          </div>
-
-          <div class="project-activities__action">
-            <span v-if="hasActiveRegistration(activity)" class="project-activities__status">
-              {{ registrationStatusText(activity) }}
-            </span>
-            <BaseButton
-              v-if="hasActiveRegistration(activity) && !isActivityEnded(activity)"
-              variant="outline"
-              size="sm"
-              :loading="cancellingActivityId === activity.id"
-              @click="cancelActivityRegistration(activity)"
-            >
-              {{ $t("portal.projectActivities.withdraw") }}
-            </BaseButton>
-            <BaseButton
-              v-else-if="!hasActiveRegistration(activity)"
-              size="sm"
-              :disabled="!canOpenRegistration(activity)"
-              @click="openRegistration(activity)"
-            >
-              {{ activityActionLabel(activity) }}
-            </BaseButton>
-          </div>
-        </li>
-      </ul>
-      <p v-if="registrationError" class="project-activities__error">{{ registrationError }}</p>
-    </section>
-
-    <nav v-if="location.hasResults" class="cta-row">
-      <router-link
-        class="cta"
-        :to="$loc({ name: $routes.portal.projects.results, params: { projectId: location.id } })"
-        >{{ $t("ui.detail.results") }}</router-link
-      >
-    </nav>
-
-    <section v-if="showMembership" class="membership">
+    <section v-if="showMembership" id="membership" class="membership">
       <div class="membership__head">
         <div>
           <h2>{{ $t("portal.projectMembership.title") }}</h2>
@@ -98,24 +30,44 @@
         />
         <BaseButton
           variant="solid"
+          size="sm"
           :loading="membershipSubmitting"
           @click="applyMembership"
         >
           {{ $t(membershipActionKey) }}
         </BaseButton>
       </template>
-      <p v-if="membershipError" class="membership__error">{{ membershipError }}</p>
     </section>
+
+    <section class="project-activities" id="activities">
+      <h2>{{ $t("portal.projectActivities.title") }}</h2>
+      <ActivityRegistrationPanel :project-id="location.id" :key="location.id" />
+    </section>
+    <section v-if="location.content" class="content">
+      <h2>{{ $t('portal.projectActivities.introduction') }}</h2>
+      <ExpandableText :text="location.content" preview-height="6em"><MarkdownView :source="location.content" /></ExpandableText>
+    </section>
+
+
+    <nav v-if="location.hasResults" class="cta-row">
+      <router-link
+        class="cta"
+        :to="$loc({ name: $routes.portal.projects.results, params: { projectId: location.id } })"
+        >{{ $t("ui.detail.results") }}</router-link
+      >
+    </nav>
+
+
     </template>
   </div>
 </template>
 
 <script>
-import ActivityLocations from "@shared/components/activities/ActivityLocations.vue";
+import ExpandableText from "@shared/components/ui/ExpandableText.vue";
+import ActivityRegistrationPanel from "@shared/components/activities/ActivityRegistrationPanel.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import {
-  cancelRegistration,
   fetchActivities,
   fetchLocation,
 } from "@shared/data/api.js";
@@ -132,7 +84,8 @@ import MarkdownView from "@shared/components/markdown/MarkdownView.vue";
 export default {
   name: "ProjectDetail",
   components: {
-    ActivityLocations,
+    ActivityRegistrationPanel,
+    ExpandableText,
     BaseLoading, BaseEmpty,
     MarkdownView,
     BaseBackLink,
@@ -149,8 +102,6 @@ export default {
       membershipNote: "",
       membershipSubmitting: false,
       membershipError: "",
-      registrationError: "",
-      cancellingActivityId: null,
     };
   },
   computed: {
@@ -158,7 +109,7 @@ export default {
       return locationLineLabel(this.location.locations, (key, params) => this.$t(key, params));
     },
     showMembership() {
-      if (!this.location || !this.membershipState) return false;
+      if (!this.location || !this.membershipState || this.isProjectParticipant) return false;
       return this.location.memberRecruitmentEnabled || this.membershipState.status !== "none";
     },
     membershipTagStatus() {
@@ -210,11 +161,10 @@ export default {
       [this.location, this.membershipState, this.activities] = result;
       this.membershipNote = "";
       this.membershipError = "";
-      this.registrationError = "";
       } catch (e) {
         if (projectId !== this.$route.params.projectId) return;
         this.location = null;
-        this.loadError = e.message || this.$t("portal.myProjectEdit.loadFailed");
+        this.loadError = this.$notify(e.message || this.$t("portal.myProjectEdit.loadFailed"));
       } finally {
         if (projectId === this.$route.params.projectId) this.loading = false;
       }
@@ -231,77 +181,18 @@ export default {
         };
         this.membershipNote = "";
       } catch (e) {
-        this.membershipError = e.message;
+        this.membershipError = this.$notify(e.message);
       } finally {
         this.membershipSubmitting = false;
       }
     },
-    hasActiveRegistration(activity) {
-      return !!activity && ["pending", "approved"].includes(activity.registrationStatus);
-    },
-    registrationStatusText(activity) {
-      return activity && activity.registrationStatus === "approved"
-        ? this.$t("portal.projectActivities.approved")
-        : this.$t("portal.projectActivities.pending");
-    },
-    isActivityEnded(activity) {
-      if (!activity) return false;
-      const effectiveEnd = activity.endDate || activity.date;
-      if (!effectiveEnd) return false;
-      const now = new Date();
-      const today = [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, "0"),
-        String(now.getDate()).padStart(2, "0"),
-      ].join("-");
-      return effectiveEnd < today;
-    },
-    isActivityFull(activity) {
-      return !!activity && activity.capacity > 0 && activity.enrolled >= activity.capacity;
-    },
-    canOpenRegistration(activity) {
-      return this.isProjectParticipant
-        && !this.isActivityEnded(activity)
-        && !this.isActivityFull(activity);
-    },
-    activityActionLabel(activity) {
-      if (!this.isProjectParticipant) return this.$t("portal.projectActivities.membersOnlyShort");
-      if (this.isActivityEnded(activity)) return this.$t("portal.projectActivities.ended");
-      if (this.isActivityFull(activity)) return this.$t("portal.projectActivities.full");
-      return this.$t("portal.projectActivities.signup");
-    },
-    openRegistration(activity) {
-      if (!this.isProjectParticipant) {
-        this.registrationError = this.$t("portal.projectActivities.membersOnly");
-        return;
-      }
-      if (!activity || !this.canOpenRegistration(activity)) return;
-      this.$router.push(this.$loc({
-        name: this.$routes.portal.projects.apply,
-        params: { projectId: this.location.id },
-        query: { activityId: activity.id },
-      }));
-    },
-    async cancelActivityRegistration(activity) {
-      if (!this.hasActiveRegistration(activity)) return;
-      if (!window.confirm(this.$t("portal.projectActivities.withdrawConfirm"))) return;
-      this.cancellingActivityId = activity.id;
-      this.registrationError = "";
-      try {
-        await cancelRegistration(activity.id);
-        activity.registrationStatus = null;
-        activity.enrolled = Math.max(0, activity.enrolled - 1);
-      } catch (e) {
-        this.registrationError = e.message;
-      } finally {
-        this.cancellingActivityId = null;
-      }
-    },
+
   },
 };
 </script>
 
 <style scoped>
+.project-activities > h2,.content > h2 { font-size: 1.15rem; line-height: 1.5; margin-bottom: 1rem; }
 .page {
   min-height: 100%;
   padding: var(--page-content-top) 2rem 5rem;
@@ -329,7 +220,7 @@ export default {
 }
 .content {
   max-width: 60rem;
-  margin: 0 auto;
+  margin: 1.5rem auto 0;
   background: var(--surface);
   padding: 2.4rem 3rem;
   border: 1px solid var(--border);
@@ -339,76 +230,6 @@ export default {
 .project-activities {
   max-width: 60rem;
   margin: 2.4rem auto 0;
-}
-.project-activities__head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-.project-activities__caption {
-  font-size: 0.72rem;
-  color: var(--pencil);
-}
-.project-activities__head h2 {
-  margin-top: 0.2rem;
-  font-size: 1.4rem;
-}
-.project-activities__hint {
-  max-width: 24rem;
-  font-size: 0.82rem;
-  line-height: 1.5;
-  opacity: 0.68;
-  text-align: right;
-}
-.project-activities__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  list-style: none;
-}
-.project-activities__list > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-}
-.project-activities__info {
-  min-width: 0;
-}
-.project-activities__info h3 {
-  font-size: 1rem;
-}
-.project-activities__info p {
-  margin-top: 0.25rem;
-  font-size: 0.78rem;
-  line-height: 1.45;
-  opacity: 0.62;
-}
-.project-activities__info .project-activities__description {
-  max-width: 42rem;
-  font-size: 0.86rem;
-  opacity: 0.82;
-}
-.project-activities__action {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-shrink: 0;
-}
-.project-activities__status {
-  font-size: 0.78rem;
-  color: var(--pencil);
-}
-.project-activities__error {
-  margin-top: 0.75rem;
-  color: var(--danger);
-  font-size: 0.85rem;
 }
 .cta-row {
   max-width: 60rem;
@@ -436,28 +257,15 @@ export default {
 }
 
 @media (max-width: 48rem) {
+  .page { padding-inline:1rem; }
   .content {
     padding: 1.5rem 1.2rem;
   }
-  .project-activities__head {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .project-activities__hint {
-    text-align: left;
-  }
-  .project-activities__list > li {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .project-activities__action {
-    width: 100%;
-    justify-content: space-between;
-  }
+
 }
 .membership {
-  max-width: 42rem;
-  margin: 2.5rem auto 0;
+  max-width: 60rem;
+  margin: 1.5rem auto;
   padding-top: 1.5rem;
   border-top: 1px solid var(--border);
 }
@@ -472,9 +280,9 @@ export default {
   margin-bottom: 0.9rem;
 }
 .membership__head p {
-  margin-top: 0.35rem;
+  margin-top: 0.5rem;
   font-size: 0.84rem;
-  line-height: 1.55;
+  line-height: 1.75;
   opacity: 0.7;
 }
 .membership textarea {
@@ -489,6 +297,7 @@ export default {
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+  line-height: 1.75;
 }
 .membership__error {
   margin-top: 0.6rem;

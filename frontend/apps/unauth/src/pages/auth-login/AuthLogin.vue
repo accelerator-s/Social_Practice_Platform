@@ -61,7 +61,6 @@
           </span>
         </div>
 
-        <p v-if="error" id="login-error" class="auth-card__error" role="alert">{{ error }}</p>
 
         <button class="auth-card__submit" type="submit" :disabled="submitting" :aria-busy="submitting">
           <span>{{ submitting ? $t("auth.login.submitting") : $t("auth.login.submit") }}</span>
@@ -108,7 +107,7 @@ export default {
           resumeAppRoute(this.$route.query.returnTo, this.$route.params.locale);
         }
       } catch (e) {
-        this.error = e.message || this.$t("auth.login.failed");
+        this.error = this.$notify(e.message || this.$t("auth.login.failed"));
       } finally {
         this.submitting = false;
       }

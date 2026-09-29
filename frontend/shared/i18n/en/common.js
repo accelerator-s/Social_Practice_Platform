@@ -8,6 +8,7 @@ export default {
     myProjects: "My Projects",
   },
   common: {
+    timePicker: { title: "Choose time", hour: "Hour", minute: "Minute", confirm: "Confirm" },
     media: { empty: "No image", failed: "Image could not be loaded" },
     brand: "Practice · Mountains and Seas",
     account: {
@@ -42,6 +43,8 @@ export default {
       label: "Pagination",
     },
     dialog: {
+      confirm: "Confirm",
+      notice: "Notice",
       close: "Close",
     },
     markdown: {
@@ -70,6 +73,7 @@ export default {
       unset: "Location TBD",
     },
     dateRange: {
+      single: "Select date",
       start: "Start date",
       end: "End date",
       clear: "Clear dates",
@@ -82,6 +86,11 @@ export default {
       weekdays: "Mo,Tu,We,Th,Fr,Sa,Su",
     },
     map: {
+      activityEnded: "Ended",
+      activityFull: "Full",
+      unlimitedCapacity: "Unlimited capacity · {count} registered",
+      activityQuota: "{enrolled}/{capacity} registered",
+
       noActivities: "No activities have been published for this project yet",
       moreActivities: "{count} more activities",
       previewAlt: "{name} activity image",

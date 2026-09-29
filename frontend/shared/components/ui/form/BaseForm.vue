@@ -6,7 +6,7 @@
          </BaseFormItem>
          <BaseButton type="submit">提交</BaseButton>
        </BaseForm>
-     提交时跑 rules：失败 $emit('invalid', errors) 并把错误经 provide 回填给 BaseFormItem；
+     提交时跑 rules：失败弹出错误提示、$emit('invalid', errors)，并经 provide 保留字段无效状态；
      通过则清空错误并 $emit('submit', model)。errors 也作为暴露状态供模板/控件 invalid 态读取。 -->
 <template>
   <form class="base-form" novalidate @submit.prevent="onSubmit">
@@ -35,7 +35,7 @@ export default {
   methods: {
     // 跑全量校验，返回是否通过；同时更新 errors。
     validate() {
-      this.errors = validateModel(this.rules, this.model);
+      this.errors = this.$notify(validateModel(this.rules, this.model));
       return Object.keys(this.errors).length === 0;
     },
     clearErrors() {

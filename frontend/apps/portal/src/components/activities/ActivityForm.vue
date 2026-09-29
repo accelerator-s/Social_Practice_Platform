@@ -29,8 +29,7 @@
 
     <BaseButton type="submit" :loading="submitting">{{ $t("portal.activityForm.submit") }}</BaseButton>
 
-    <p class="status ok" v-if="status === 'ok'">{{ $t("portal.activityForm.ok") }}</p>
-    <p class="status err" v-if="status === 'err'">{{ errMessage || $t("portal.activityForm.err") }}</p>
+
   </form>
 </template>
 
@@ -80,7 +79,7 @@ export default {
         const err = runRules(this.fieldRules(f), this.form[f.key]);
         if (err) errors[f.key] = err;
       }
-      this.errors = errors;
+      this.errors = this.$notify(errors);
       return Object.keys(errors).length === 0;
     },
     async onSubmit() {
@@ -95,6 +94,7 @@ export default {
         this.$emit("registered", activityId);
         if (this.activity.id !== activityId) return;
         this.status = "ok";
+        this.$notify(this.$t("portal.activityForm.ok"));
         this.form = this.initForm();
         this.errors = {};
 
@@ -102,7 +102,7 @@ export default {
         if (this.activity.id !== activityId) return;
         // 后端的报错（已报名、名额已满等）是可读中文，直接透出。
         this.status = "err";
-        this.errMessage = (e && e.message) || "";
+        this.errMessage = this.$notify((e && e.message) || this.$t("portal.activityForm.err"));
       } finally {
         this.submitting = false;
       }
@@ -113,67 +113,22 @@ export default {
 
 <style scoped>
 .activity-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.15rem;
-  width: 100%;
-  margin-top: 2.25rem;
-  padding-bottom: 0.75rem;
-}
-.activity-form >>> .base-form-item {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
-  column-gap: 1.3rem;
-  row-gap: 0.45rem;
-  align-items: center;
-}
-.activity-form >>> .base-form-item__label {
-  display: inline-flex;
-  align-items: center;
-  align-self: center;
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-.activity-form >>> .base-input,
-.activity-form >>> .base-textarea {
-  min-width: 0;
-  padding: 0.78rem 1rem;
-}
-.activity-form >>> .base-form-item.is-textarea {
-  align-items: start;
-}
-.activity-form >>> .base-form-item.is-textarea .base-form-item__label {
-  padding-top: 0.78rem;
-}
-.activity-form >>> .base-textarea {
-  min-height: 9.4rem;
-}
-.activity-form >>> .base-btn {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
   width: 100%;
-  margin-top: 0.35rem;
-  margin-bottom: 0.45rem;
-  padding-top: 0.82rem;
-  padding-bottom: 0.82rem;
-  font-size: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
 }
-.status {
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-.status.ok {
-  color: var(--ok);
-}
-.status.err {
-  color: var(--danger);
-}
-@media (max-width: 48rem) {
-  .activity-form >>> .base-form-item {
-    grid-template-columns: 1fr;
-  }
-  .activity-form >>> .base-form-item.is-textarea .base-form-item__label {
-    padding-top: 0;
-  }
+.activity-form__field { min-width: 0; }
+.activity-form__field.is-textarea, .activity-form > .base-btn, .status { grid-column: 1 / -1; }
+.activity-form > .base-btn { justify-self: start; min-width: 8rem; }
+.status { font-size: 0.85rem; line-height: 1.6; }
+.status.ok { color: var(--ok); }
+.status.err { color: var(--danger); }
+@media (max-width: 36rem) {
+  .activity-form { grid-template-columns: 1fr; }
+  .activity-form > .base-btn { width: 100%; }
 }
 </style>

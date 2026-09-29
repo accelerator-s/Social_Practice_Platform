@@ -1,0 +1,1 @@
+ALTER TABLE activities ADD COLUMN policy_json LONGTEXT NULL;

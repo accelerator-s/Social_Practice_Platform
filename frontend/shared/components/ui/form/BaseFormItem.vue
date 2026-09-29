@@ -1,4 +1,4 @@
-<!-- 字段容器：label（必填星 *）+ 控件 slot + 字段级错误（--danger）。
+<!-- 字段容器：label（必填星 *）+ 控件 slot；错误文字由全局提示显示。
      桌面（≥48rem）走「标签左、控件右」水平网格，对齐后台表单惯例；
      窄屏或传 stacked 时保持纵排（窄卡场景：注册/改密/对话框表单）。
      可独立使用（传 :error），或嵌在 BaseForm 内由其按 name 自动回填错误。 -->
@@ -9,7 +9,6 @@
     </label>
     <div class="base-form-item__control">
       <slot />
-      <p v-if="displayError" class="base-form-item__error">{{ displayError }}</p>
     </div>
   </div>
 </template>

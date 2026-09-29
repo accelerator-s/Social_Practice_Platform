@@ -63,9 +63,9 @@ export default {
   flex-wrap: wrap;
 }
 .status-card__text {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.6;
-  opacity: 0.85;
+  color: var(--ink);
 }
 .status-card__note {
   font-size: 0.85rem;

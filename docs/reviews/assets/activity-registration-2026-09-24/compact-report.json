@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "320/375/768/1280 light and dark: no viewport or card overflow",
+    "theme buttons width < 140px and height <= 40px",
+    "bottom fade and expand/collapse",
+    "single-day date displayed once",
+    "direct signup and cancellation (mock API)"
+  ],
+  "errors": []
+}

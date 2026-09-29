@@ -17,12 +17,6 @@
         <p>{{ $t("portal.publicMap.emptyBody") }}</p>
       </aside>
     </transition>
-    <transition name="map-empty">
-      <aside v-if="showPublicMapError" class="map-empty-state map-empty-state--error" aria-live="polite">
-        <h2>{{ $t("portal.publicMap.errorTitle") }}</h2>
-        <p>{{ $t("portal.publicMap.errorBody") }}</p>
-      </aside>
-    </transition>
     <MapHoverPreview
       :preview="hoverCard"
       :preview-style="hoverPreviewStyle"
@@ -85,6 +79,9 @@ export default {
     if (this._offTheme) this._offTheme();
   },
   watch: {
+    showPublicMapError(value) {
+      if (value) this.$notify(this.$t("portal.publicMap.errorBody"));
+    },
     async $route() {
       await this.ensureScene();
       this.applyRouteScene(this.$route);

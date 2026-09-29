@@ -6,7 +6,7 @@
     <p class="rst__note">{{ $t("superadmin.stats.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <p v-else-if="loadFailed" class="rst__note">{{ $t("superadmin.common.loadFailed") }}</p>
+    <template v-else-if="loadFailed" />
 
     <template v-else>
       <BaseGrid class="rst__totals" min="10rem" gap="1rem">
@@ -71,6 +71,7 @@ export default {
         this.stats = await fetchRunStats();
       } catch (e) {
         this.loadFailed = true;
+        this.$notify(this.$t("superadmin.common.loadFailed"));
       } finally {
         this.loading = false;
       }

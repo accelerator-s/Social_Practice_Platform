@@ -26,7 +26,6 @@
               @input="errors.email = ''"
             />
           </span>
-          <p v-if="errors.email" class="auth-field__msg">{{ errors.email }}</p>
         </div>
 
         <div class="auth-field">
@@ -58,7 +57,6 @@
               </svg>
             </button>
           </span>
-          <p v-if="errors.password" class="auth-field__msg">{{ errors.password }}</p>
         </div>
 
         <div class="auth-field">
@@ -90,10 +88,8 @@
               </svg>
             </button>
           </span>
-          <p v-if="errors.confirm" class="auth-field__msg">{{ errors.confirm }}</p>
         </div>
 
-        <p v-if="error" class="auth-card__error">{{ error }}</p>
 
         <button class="auth-card__submit" type="submit" :disabled="submitting">
           {{ $t("auth.register.submit") }}
@@ -118,7 +114,6 @@
               @input="codeError = ''"
             />
           </span>
-          <p v-if="codeError" class="auth-field__msg">{{ codeError }}</p>
         </div>
 
         <button class="auth-card__submit" type="submit" :disabled="submitting">
@@ -172,7 +167,7 @@ export default {
   methods: {
     async onRegister() {
       const found = validateModel(this.rules, this.form);
-      this.errors = { email: "", password: "", confirm: "", ...found };
+      this.errors = this.$notify({ email: "", password: "", confirm: "", ...found });
       if (Object.keys(found).length) return;
 
       this.submitting = true;
@@ -182,7 +177,7 @@ export default {
         this.code = "";
         this.step = "verify";
       } catch (e) {
-        this.error = e.message || this.$t("auth.register.failed");
+        this.error = this.$notify(e.message || this.$t("auth.register.failed"));
       } finally {
         this.submitting = false;
       }
@@ -190,7 +185,7 @@ export default {
     async onVerify() {
       this.codeError = "";
       if (!/^[0-9]{6}$/.test(this.code)) {
-        this.codeError = this.$t("auth.register.codeError");
+        this.codeError = this.$notify(this.$t("auth.register.codeError"));
         return;
       }
       this.submitting = true;
@@ -199,7 +194,7 @@ export default {
         const target = crossAppUrl("login", { locale: this.$route.params.locale });
         window.location.replace(target);
       } catch (e) {
-        this.codeError = e.message || this.$t("auth.register.codeError");
+        this.codeError = this.$notify(e.message || this.$t("auth.register.codeError"));
       } finally {
         this.submitting = false;
       }

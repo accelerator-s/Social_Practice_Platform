@@ -1,21 +1,22 @@
-<!-- 日历先选开始日期，再选结束日期；选择更早的日期会重新设置起点。也可直接输入日期。 -->
+<!-- 起止日期共用日历，弹层根据视口空间自动选择展开方向。 -->
 <template>
   <div ref="root" class="drp">
     <button
       type="button"
       class="drp__field"
+      :id="inputId || undefined"
       :class="{ 'is-invalid': invalid, 'is-open': open }"
       :aria-expanded="open ? 'true' : 'false'"
       @click="toggle"
     >
       <BaseIcon name="calendar" :size="16" class="drp__field-icon" />
       <span v-if="start" class="drp__value">
-        {{ start }}<span class="drp__sep">~</span><span :class="{ 'drp__value--pending': !end }">{{ end || "…" }}</span>
+        {{ start }}<template v-if="end !== start"><span class="drp__sep">~</span><span :class="{ 'drp__value--pending': !end }">{{ end || "…" }}</span></template>
       </span>
-      <span v-else class="drp__placeholder">{{ $t("common.dateRange.placeholder") }}</span>
+      <span v-else class="drp__placeholder">{{ $t(single ? "common.dateRange.single" : "common.dateRange.placeholder") }}</span>
     </button>
 
-    <div v-if="open" class="drp__pop">
+    <div v-if="open" ref="popover" class="drp__pop" :style="popoverStyle">
       <div class="drp__head">
         <button
           type="button"
@@ -36,9 +37,15 @@
         </button>
       </div>
 
-      <div class="drp__dates">
-        <label>{{ $t("common.dateRange.start") }}<input type="date" :value="start" :max="end || undefined" @change="$emit('change', { start: $event.target.value, end })" /></label>
-        <label>{{ $t("common.dateRange.end") }}<input type="date" :value="end" :min="start || undefined" @change="$emit('change', { start, end: $event.target.value })" /></label>
+      <div v-if="!single" class="drp__dates">
+        <button type="button" class="drp__boundary" :class="{ 'is-active': boundary === 'start' }" :aria-pressed="boundary === 'start'" @click="selectBoundary('start')">
+          <span>{{ $t("common.dateRange.start") }}</span>
+          <strong>{{ start || "—" }}</strong>
+        </button>
+        <button type="button" class="drp__boundary" :class="{ 'is-active': boundary === 'end' }" :aria-pressed="boundary === 'end'" @click="selectBoundary('end')">
+          <span>{{ $t("common.dateRange.end") }}</span>
+          <strong>{{ end || "—" }}</strong>
+        </button>
       </div>
       <button type="button" class="drp__clear" @click="clear">{{ $t("common.dateRange.clear") }}</button>
       <div class="drp__week" aria-hidden="true">
@@ -57,6 +64,7 @@
             'is-inrange': inRange(day.iso),
             'is-today': day.iso === todayIso,
           }"
+          :disabled="isDateDisabled(day.iso)"
           @mouseenter="hoverIso = day.iso"
           @click="pick(day.iso)"
         >
@@ -80,6 +88,9 @@ export default {
   name: "BaseDateRangePicker",
   components: { BaseIcon },
   props: {
+    inputId: { type: String, default: "" },
+    single: { type: Boolean, default: false },
+    allowedRanges: { type: Array, default: null },
     start: { type: String, default: "" },
     end: { type: String, default: "" },
     invalid: { type: Boolean, default: false },
@@ -88,6 +99,8 @@ export default {
     const now = new Date();
     return {
       open: false,
+      boundary: "start",
+      popoverStyle: { visibility: "hidden" },
       viewYear: now.getFullYear(),
       viewMonth: now.getMonth(),
       todayIso: toIso(now.getFullYear(), now.getMonth(), now.getDate()),
@@ -118,10 +131,59 @@ export default {
       return list;
     },
   },
+  watch: {
+    days() { if (this.open) this.$nextTick(this.positionPopover); },
+  },
   beforeDestroy() {
     this.unbind();
+    if (this.$refs.popover) this.$refs.popover.remove();
   },
   methods: {
+    isDateDisabled(iso) {
+      if (this.boundary === "end" && this.start && iso < this.start) return true;
+      if (this.allowedRanges === null) return false;
+      const start = this.boundary === "end" && this.start ? this.start : iso;
+      return !this.allowedRanges.some((range) => range.date && range.date <= start && iso <= (range.endDate || range.date));
+    },
+    selectBoundary(boundary) {
+      this.boundary = boundary;
+      this.hoverIso = "";
+      const value = this[boundary];
+      if (value) this.jumpMonth(value.slice(0, 7));
+    },
+    positionPopover() {
+      const popover = this.$refs.popover;
+      if (!this.open || !popover) return;
+      const rect = this.$refs.root.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const leftEdge = (viewport ? viewport.offsetLeft : 0) + 16;
+      const viewportTop = viewport ? viewport.offsetTop : 0;
+      const viewportHeight = viewport ? viewport.height : window.innerHeight;
+      const width = (viewport ? viewport.width : window.innerWidth) - 32;
+      const bottomEdge = viewportTop + viewportHeight - 16;
+      const navigation = document.querySelector(".base-topbar");
+      const navigationRect = navigation && navigation.getBoundingClientRect();
+      const navigationBottom = navigationRect && navigationRect.height > 0
+        ? Math.max(viewportTop, navigationRect.bottom) : viewportTop;
+      // Keep clear of the navigation; only tighten the gap on short screens.
+      const topGap = bottomEdge - navigationBottom - 24 >= 280 ? 24 : 8;
+      const topEdge = Math.min(navigationBottom + topGap, bottomEdge - 1);
+      const below = Math.max(0, bottomEdge - rect.bottom - 8);
+      const above = Math.max(0, rect.top - topEdge - 8);
+      const desiredHeight = popover.scrollHeight + 2;
+      const upwards = below < desiredHeight && above > below;
+      const availableHeight = Math.max(0, bottomEdge - topEdge);
+      // Very short viewports use the available height with internal scrolling.
+      const height = Math.min(desiredHeight, availableHeight);
+      const top = Math.max(topEdge, Math.min(upwards ? rect.top - height - 8 : rect.bottom + 8, bottomEdge - height));
+      const popoverWidth = Math.min(320, Math.max(0, width));
+      this.popoverStyle = {
+        top: `${top}px`,
+        left: `${Math.max(leftEdge, Math.min(rect.left, leftEdge + width - popoverWidth))}px`,
+        width: `${popoverWidth}px`,
+        maxHeight: `${availableHeight}px`,
+      };
+    },
     jumpMonth(value) {
       if (!/^\d{4}-\d{2}$/.test(value)) return;
       const [year, month] = value.split("-").map(Number);
@@ -138,12 +200,26 @@ export default {
         this.close();
         return;
       }
-      const base = this.start ? new Date(this.start) : new Date();
+      const initialDate = this.start || (this.allowedRanges && this.allowedRanges.find((range) => range.date)?.date);
+      const base = initialDate ? new Date(`${initialDate}T00:00:00`) : new Date();
       if (!Number.isNaN(base.getTime())) {
         this.viewYear = base.getFullYear();
         this.viewMonth = base.getMonth();
       }
+      this.boundary = this.start && !this.end ? "end" : "start";
+      this.popoverStyle = { visibility: "hidden" };
       this.open = true;
+      this.$nextTick(() => {
+        if (!this.open || !this.$refs.popover) return;
+        document.body.appendChild(this.$refs.popover);
+        this.positionPopover();
+      });
+      window.addEventListener("resize", this.positionPopover);
+      window.addEventListener("scroll", this.positionPopover, true);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", this.positionPopover);
+        window.visualViewport.addEventListener("scroll", this.positionPopover);
+      }
       document.addEventListener("mousedown", this.onDocDown);
       document.addEventListener("keydown", this.onKeydown);
     },
@@ -153,14 +229,23 @@ export default {
       this.unbind();
     },
     unbind() {
+      window.removeEventListener("resize", this.positionPopover);
+      window.removeEventListener("scroll", this.positionPopover, true);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener("resize", this.positionPopover);
+        window.visualViewport.removeEventListener("scroll", this.positionPopover);
+      }
       document.removeEventListener("mousedown", this.onDocDown);
       document.removeEventListener("keydown", this.onKeydown);
     },
     onDocDown(event) {
-      if (!this.$refs.root.contains(event.target)) this.close();
+      if (!this.$refs.root.contains(event.target) && !this.$refs.popover?.contains(event.target)) this.close();
     },
     onKeydown(event) {
-      if (event.key === "Escape") this.close();
+      if (event.key === "Escape") {
+        this.close();
+        this.$refs.root.querySelector(".drp__field").focus();
+      }
     },
     shiftMonth(delta) {
       const next = new Date(this.viewYear, this.viewMonth + delta, 1);
@@ -169,12 +254,19 @@ export default {
     },
     // ISO 字符串可直接按字典序比较大小。
     pick(iso) {
-      if (!this.start || this.end || iso < this.start) {
-        this.$emit("change", { start: iso, end: "" });
+      if (this.isDateDisabled(iso)) return;
+      if (this.single) { this.$emit("change", { start: iso, end: iso }); this.close(); return; }
+      if (this.boundary === "start" || !this.start) {
+        const keepEnd = this.end && this.end >= iso && (this.allowedRanges === null ||
+          this.allowedRanges.some((range) => range.date && range.date <= iso && this.end <= (range.endDate || range.date)));
+        this.$emit("change", { start: iso, end: keepEnd ? this.end : "" });
+        this.boundary = "end";
         return;
       }
+      if (iso < this.start) return;
       this.$emit("change", { start: this.start, end: iso });
       this.close();
+      this.$refs.root.querySelector(".drp__field").focus();
     },
     inRange(iso) {
       if (this.start && this.end) return iso > this.start && iso < this.end;
@@ -190,9 +282,25 @@ export default {
 
 <style scoped>
 .drp__month { min-width: 0; width: 10rem; border: 0; color: var(--ink); background: var(--surface); font-size: 1rem; }
-.drp__dates { display: grid; gap: 0.5rem; margin-block: 0.75rem; }
-.drp__dates label { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; }
-.drp__dates input { min-width: 0; padding: 0.4rem; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 1rem; }
+.drp__dates { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-block: 0.75rem; }
+.drp__boundary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.drp__boundary strong { color: var(--ink); font-size: 0.85rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.drp__boundary.is-active { border-color: var(--pencil); background: var(--accent-soft); }
+.drp__boundary:focus-visible { outline: 2px solid var(--pencil); outline-offset: 2px; }
 .drp__clear { margin-bottom: 0.75rem; min-height: 44px; padding: 0.4rem 0.8rem; background: var(--accent-soft); color: var(--pencil); border: 0; border-radius: var(--radius-sm); }
 
 .drp {
@@ -245,12 +353,11 @@ export default {
   color: var(--ink-secondary);
 }
 .drp__pop {
-  position: absolute;
-  top: calc(100% + 0.4rem);
-  left: 0;
-  z-index: 30;
-  width: min(20rem, calc(100vw - 2rem));
-  max-width: 100%;
+  position: fixed;
+  z-index: 300;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.6rem 0.7rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -316,7 +423,8 @@ export default {
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.drp__day:hover {
+.drp__day:disabled { color: var(--ink-secondary); opacity: 0.35; cursor: default; }
+.drp__day:not(:disabled):hover {
   background: var(--accent-soft);
   color: var(--pencil);
 }
@@ -332,15 +440,8 @@ export default {
   background: var(--pencil);
   color: var(--on-accent);
 }
-@media (max-width: 36rem) {
-  .drp__pop { position: fixed; inset: auto 1rem 1rem; width: auto; max-width: none; max-height: 70vh; overflow-y: auto; }
-}
 @media (max-width: 20rem) {
   .drp__head { flex-wrap: wrap; gap: 0.5rem; }
   .drp__month { order: -1; flex: 0 0 100%; width: 100%; }
-}
-@media (max-width: 24rem) {
-  .drp__dates label { flex-direction: column; align-items: stretch; }
-  .drp__dates input { width: 100%; }
 }
 </style>

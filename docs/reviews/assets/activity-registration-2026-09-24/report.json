@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "deep-linked activity",
+    "single/range dates",
+    "unlimited capacity",
+    "light/dark desktop/mobile",
+    "switch activities",
+    "registration request and pending state"
+  ],
+  "errors": []
+}

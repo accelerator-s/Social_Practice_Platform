@@ -62,7 +62,7 @@
           <ol class="prd__schedule">
             <li v-for="(s, i) in project.schedule" :key="i" class="prd__phase">
               <span>{{ s.phase }}</span>
-              <span class="prd__date">{{ s.date }}<template v-if="s.endDate"> ~ {{ s.endDate }}</template></span>
+              <span class="prd__date">{{ s.date }}<template v-if="s.endDate && s.endDate !== s.date"> ~ {{ s.endDate }}</template></span>
             </li>
           </ol>
         </section>
@@ -79,7 +79,6 @@
             maxlength="500"
             :placeholder="$t('admin.projectReviewDetail.notePlaceholder')"
           />
-          <p v-if="error" class="prd__err">{{ error }}</p>
           <div class="prd__actions">
             <BaseButton variant="solid" :loading="submitting" @click="decide('approved')">
               {{ $t("admin.projectReviewDetail.approve") }}
@@ -192,7 +191,7 @@ export default {
     async decide(decision) {
       this.error = "";
       if (decision === "rejected" && !this.note.trim()) {
-        this.error = this.$t("admin.projectReviewDetail.noteRequired");
+        this.error = this.$notify(this.$t("admin.projectReviewDetail.noteRequired"));
         return;
       }
       this.submitting = true;
@@ -209,7 +208,7 @@ export default {
             : this.$t("admin.projectReviewDetail.bodyRejected");
         this.showResult = true;
       } catch (e) {
-        this.error = this.$t("admin.projectReviewDetail.submitFailed");
+        this.error = this.$notify(this.$t("admin.projectReviewDetail.submitFailed"));
       } finally {
         this.submitting = false;
       }

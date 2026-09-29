@@ -73,7 +73,6 @@
             maxlength="500"
             :placeholder="$t('admin.outcomeReviewDetail.notePlaceholder')"
           />
-          <p v-if="error" class="ord__err">{{ error }}</p>
           <div class="ord__actions">
             <BaseButton variant="solid" :loading="submitting" @click="openApprovalConfirm">
               {{ $t("admin.outcomeReviewDetail.approve") }}
@@ -100,7 +99,6 @@
       <p class="ord__confirm-warning">
         {{ $t("admin.outcomeReviewDetail.approveConfirmWarning") }}
       </p>
-      <p v-if="error" class="ord__err">{{ error }}</p>
       <template #footer>
         <BaseButton variant="outline" :disabled="submitting" @click="closeApprovalConfirm">
           {{ $t("admin.outcomeReviewDetail.cancelConfirm") }}
@@ -195,7 +193,7 @@ export default {
             : this.$t("admin.outcomeReviewDetail.bodyRejected");
         this.showResult = true;
       } catch (e) {
-        this.error = e.message || this.$t("admin.outcomeReviewDetail.submitFailed");
+        this.error = this.$notify(e.message || this.$t("admin.outcomeReviewDetail.submitFailed"));
       } finally {
         this.submitting = false;
       }

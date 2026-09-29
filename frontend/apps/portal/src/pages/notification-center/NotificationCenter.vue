@@ -25,7 +25,6 @@
       <BaseEmpty v-else-if="!list.length" :text="$t('portal.notificationCenter.empty')" icon="alert" />
 
       <template v-else>
-        <p v-if="actionError" class="notice__error">{{ actionError }}</p>
         <ul class="notice__list">
           <li v-for="n in list" :key="n.id">
             <BaseCard
@@ -81,6 +80,11 @@ const TYPE_KEYS = {
 };
 
 const TEMPLATE_KEYS = {
+  "activity.required": "activityRequired",
+  "activity.deadline": "activityDeadline",
+  "activity.start": "activityStart",
+  "activity.incomplete": "activityIncomplete",
+  "activity.incompleteOwner": "activityIncompleteOwner",
   "project.review.approved": "projectReviewApproved",
   "project.review.rejected": "projectReviewRejected",
   "project.listing.online": "projectListingOnline",
@@ -152,7 +156,7 @@ export default {
         this.hasMore = result.hasMore;
       } catch (e) {
         this.list = [];
-        this.loadError = e.message || this.$t("portal.notificationCenter.loadFailed");
+        this.loadError = this.$notify(e.message || this.$t("portal.notificationCenter.loadFailed"));
       } finally {
         this.loading = false;
       }
@@ -167,7 +171,7 @@ export default {
         this.nextCursor = result.nextCursor;
         this.hasMore = result.hasMore;
       } catch (e) {
-        this.actionError = e.message || this.$t("portal.notificationCenter.loadFailed");
+        this.actionError = this.$notify(e.message || this.$t("portal.notificationCenter.loadFailed"));
       } finally {
         this.loadingMore = false;
       }
@@ -184,7 +188,7 @@ export default {
         window.dispatchEvent(new CustomEvent("social-practice-notifications-updated"));
         return true;
       } catch (e) {
-        this.actionError = e.message || this.$t("portal.notificationCenter.actionFailed");
+        this.actionError = this.$notify(e.message || this.$t("portal.notificationCenter.actionFailed"));
         return false;
       } finally {
         this.busyIds = this.busyIds.filter((id) => id !== n.id);
@@ -202,7 +206,7 @@ export default {
         });
         window.dispatchEvent(new CustomEvent("social-practice-notifications-updated"));
       } catch (e) {
-        this.actionError = e.message || this.$t("portal.notificationCenter.actionFailed");
+        this.actionError = this.$notify(e.message || this.$t("portal.notificationCenter.actionFailed"));
       } finally {
         this.markingAll = false;
       }
@@ -213,6 +217,7 @@ export default {
       if (location) this.$router.push(this.$loc(location)).catch(() => {});
     },
     notificationLocation(n) {
+      if (n.templateKey?.startsWith("activity.") && n.resourceId) return { name: this.$routes.portal.projects.detail, params: { projectId: n.resourceId }, hash: '#activities' };
       if (n.templateKey && n.templateKey.startsWith("membership.")) {
         return { name: this.$routes.workspace.projects.list };
       }

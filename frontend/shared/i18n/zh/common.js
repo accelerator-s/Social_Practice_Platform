@@ -8,6 +8,7 @@ export default {
     myProjects: "我的项目",
   },
   common: {
+    timePicker: { title: "选择时间", hour: "时", minute: "分", confirm: "确定" },
     media: { empty: "暂无图片", failed: "图片加载失败" },
     brand: "交我实践·知行山海",
     account: {
@@ -42,6 +43,8 @@ export default {
       label: "分页",
     },
     dialog: {
+      confirm: "确认",
+      notice: "提示",
       close: "关闭",
     },
     markdown: {
@@ -70,6 +73,7 @@ export default {
       unset: "地点待定",
     },
     dateRange: {
+      single: "选择日期",
       start: "开始日期",
       end: "结束日期",
       clear: "清除日期",
@@ -82,6 +86,11 @@ export default {
       weekdays: "一,二,三,四,五,六,日",
     },
     map: {
+      activityEnded: "已结束",
+      activityFull: "名额已满",
+      unlimitedCapacity: "不限名额 · 已报名 {count} 人",
+      activityQuota: "已报名 {enrolled}/{capacity} 人",
+
       noActivities: "项目暂未发布具体活动",
       moreActivities: "另有 {count} 项活动",
       previewAlt: "{name}活动图片",

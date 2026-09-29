@@ -149,21 +149,21 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.2rem;
+  padding: 1.5rem;
   background: rgba(15, 18, 20, 0.45);
 }
 .base-dialog__panel {
   width: 100%;
-  max-height: 86vh;
+  max-height: calc(100dvh - 3rem);
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   box-shadow: 0 1.4rem 3.2rem var(--shadow);
   outline: none;
 }
 .base-dialog__panel--sm {
-  max-width: 22rem;
+  max-width: 26rem;
 }
 .base-dialog__panel--md {
   max-width: 30rem;
@@ -176,10 +176,12 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.2rem 1.4rem 0.6rem;
+  padding: 1.25rem 1.5rem 0.5rem;
 }
 .base-dialog__title {
-  font-size: 1.2rem;
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.4;
   font-weight: 600;
   color: var(--ink);
 }
@@ -191,6 +193,12 @@ export default {
   border-radius: 6px;
   padding: 0.2rem;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.25rem -0.25rem -0.25rem 0;
   transition: opacity 0.2s, background 0.2s, transform 0.18s ease;
 }
 .base-dialog__close:hover {
@@ -202,16 +210,42 @@ export default {
   transform: rotate(0) scale(0.92);
 }
 .base-dialog__body {
-  padding: 0.6rem 1.4rem 1.2rem;
+  padding: 0.25rem 1.5rem 1.1rem;
   font-size: 0.95rem;
-  line-height: 1.65;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
   color: var(--ink);
 }
 .base-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: 0.8rem;
-  padding: 0 1.4rem 1.4rem;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0 1.5rem 1.25rem;
+}
+.base-dialog__footer >>> button.base-btn {
+  min-width: 5.2rem;
+  min-height: 2.25rem;
+  padding: 0.42rem 1.35rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.base-dialog__footer >>> button.base-btn:only-child {
+  min-width: min(7rem, 100%);
+  margin-top: 0.25rem;
+  margin-inline: auto;
+}
+
+@media (max-width: 36rem) {
+  .base-dialog__mask { padding: 1rem; }
+  .base-dialog__panel { max-height: calc(100dvh - 2rem); border-radius: 12px; }
+  .base-dialog__head { padding: 1rem 1.15rem 0.5rem; }
+  .base-dialog__close { width: 2rem; height: 2rem; }
+  .base-dialog__body { padding: 0.25rem 1.15rem 1rem; font-size: 0.9rem; line-height: 1.5; }
+  .base-dialog__footer { padding: 0 1.15rem 1rem; gap: 0.65rem; }
+  .base-dialog__footer >>> button.base-btn { flex: 1 1 5rem; min-width: 0; min-height: 2.35rem; padding-inline: 0.9rem; }
+  .base-dialog__footer >>> button.base-btn:only-child { flex: 0 1 8.5rem; }
 }
 
 .dialog-enter-active,

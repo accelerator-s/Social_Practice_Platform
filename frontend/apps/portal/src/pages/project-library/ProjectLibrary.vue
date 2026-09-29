@@ -6,7 +6,7 @@
     </header>
 
     <BaseInput v-model="search" class="library__search" :placeholder="$t('portal.common.searchProjects')" :aria-label="$t('portal.common.searchProjects')" />
-    <p v-if="error" role="alert">{{ error }} <BaseButton variant="outline" @click="load">{{ $t("portal.common.retry") }}</BaseButton></p>
+    <p v-if="error"><BaseButton variant="outline" @click="load">{{ $t("portal.common.retry") }}</BaseButton></p>
     <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
 
     <BaseEmpty v-else-if="!filteredLocations.length" :text="$t('ui.library.empty')" />
@@ -53,7 +53,7 @@ export default {
       try {
         this.locations = await fetchLocations();
       } catch (e) {
-        this.error = e.message || this.$t("portal.myProjectEdit.loadFailed");
+        this.error = this.$notify(e.message || this.$t("portal.myProjectEdit.loadFailed"));
       } finally { this.loading = false; }
     },
   },

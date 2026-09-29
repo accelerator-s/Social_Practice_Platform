@@ -6,7 +6,7 @@
     <p class="mon__note">{{ $t("superadmin.monitoring.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <p v-else-if="loadFailed" class="mon__note">{{ $t("superadmin.common.loadFailed") }}</p>
+    <template v-else-if="loadFailed" />
 
     <template v-else>
       <section class="mon__section">
@@ -70,6 +70,7 @@ export default {
         this.endpoints = m.endpoints;
       } catch (e) {
         this.loadFailed = true;
+        this.$notify(this.$t("superadmin.common.loadFailed"));
       } finally {
         this.loading = false;
       }

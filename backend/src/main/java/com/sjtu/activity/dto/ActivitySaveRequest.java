@@ -11,6 +11,7 @@ public record ActivitySaveRequest(
     @NotBlank(message = "请填写活动地点") String place,
     Integer capacity,
     String description,
-    List<Integer> locationSeqs
+    List<Integer> locationSeqs,
+    com.sjtu.activity.domain.ActivityPolicy policy
 ) {
 }

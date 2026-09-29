@@ -44,6 +44,12 @@ public class Activity {
     @Column(name = "location_seqs", length = 120)
     private String locationSeqs;
 
+    @Column(name = "policy_json", columnDefinition = "longtext")
+    private String policyJson;
+
+    public String getPolicyJson() { return policyJson; }
+    public void setPolicyJson(String policyJson) { this.policyJson = policyJson; }
+
     @Column(name = "archived_at")
     private Instant archivedAt;
 

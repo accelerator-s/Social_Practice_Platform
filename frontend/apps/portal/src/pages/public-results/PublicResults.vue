@@ -34,9 +34,7 @@
           </div>
 
           <BaseLoading v-if="projectsLoading" :text="$t('portal.common.loading')" />
-          <p v-else-if="projectsError" class="pub-results__error" role="alert">
-            {{ projectsError }}
-          </p>
+          <template v-else-if="projectsError" />
           <BaseEmpty
             v-else-if="!matchingProjects.length"
             :text="projectQuery
@@ -89,9 +87,7 @@
 
       <BaseLoading v-if="currentLoading" :text="$t('portal.common.loading')" />
 
-      <p v-else-if="currentError" class="pub-results__error" role="alert">
-        {{ currentError }}
-      </p>
+      <template v-else-if="currentError" />
 
       <BaseEmpty
         v-else-if="canShowResults && !filtered.length"
@@ -223,7 +219,7 @@ export default {
       try {
         this.results = await fetchAllResults();
       } catch (error) {
-        this.resultsError = error.message || this.$t("portal.publicResults.resultsLoadFailed");
+        this.resultsError = this.$notify(error.message || this.$t("portal.publicResults.resultsLoadFailed"));
       } finally {
         this.loading = false;
       }
@@ -248,7 +244,7 @@ export default {
         this.projects = projects.filter((project) => project.hasResults);
         this.projectsLoaded = true;
       } catch (error) {
-        this.projectsError = error.message || this.$t("portal.publicResults.projectsLoadFailed");
+        this.projectsError = this.$notify(error.message || this.$t("portal.publicResults.projectsLoadFailed"));
       } finally {
         this.projectsLoading = false;
       }
@@ -266,8 +262,8 @@ export default {
         if (requestId === this.projectRequestId) this.projectResults = results;
       } catch (error) {
         if (requestId === this.projectRequestId) {
-          this.projectResultsError = error.message
-            || this.$t("portal.publicResults.projectResultsLoadFailed");
+          this.projectResultsError = this.$notify(error.message
+            || this.$t("portal.publicResults.projectResultsLoadFailed"));
         }
       } finally {
         if (requestId === this.projectRequestId) this.projectResultsLoading = false;

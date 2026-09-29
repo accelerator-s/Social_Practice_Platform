@@ -24,7 +24,7 @@
         </p>
 
         <p class="edit__hint">{{ $t("portal.myProjectEdit.workflowHint") }}</p>
-        <p v-if="revision || restored || localError" class="edit__save-status" role="status">{{ submitted ? $t("portal.myProjectManage.statusPending") : localError || $t(localSaving || dirty ? "portal.myProjectEdit.localSaving" : "portal.myProjectEdit.localSaved") }}</p>
+        <p v-if="(revision || restored) && !localError" class="edit__save-status" role="status">{{ submitted ? $t("portal.myProjectManage.statusPending") : $t(localSaving || dirty ? "portal.myProjectEdit.localSaving" : "portal.myProjectEdit.localSaved") }}</p>
         <ol class="edit__steps">
           <li
             v-for="(s, i) in steps"
@@ -76,7 +76,6 @@
           </template>
         </fieldset>
 
-        <p v-if="error" class="edit__err">{{ error }}</p>
 
 
 
@@ -86,7 +85,7 @@
               <BaseButton
                 v-if="stepIndex > 0"
                 variant="outline"
-                size="sm"
+                size="md"
                 :disabled="busy"
                 @click="goStep(stepIndex - 1)"
               >
@@ -97,7 +96,7 @@
               <BaseButton
                 v-if="stepIndex < steps.length - 1"
                 variant="outline"
-                size="sm"
+                size="md"
                 :disabled="busy"
                 @click="goStep(stepIndex + 1)"
               >
@@ -106,7 +105,7 @@
               <BaseButton
                 v-else
                 class="edit__submit-button"
-                size="sm"
+                size="md"
                 :loading="submitting"
                 :disabled="imageUploading || submitted"
                 @click="onSubmitForReview"
@@ -259,7 +258,7 @@ export default {
     async canLeave() {
       if (this.busy) return false;
       if (await this.persistLocal()) return true;
-      return window.confirm(this.$t("portal.myProjectEdit.leaveConfirm"));
+      return this.$confirm(this.$t("portal.myProjectEdit.leaveConfirm"));
     },
     onBeforeUnload(event) {
       if (!this.dirty && !this.busy) return;
@@ -293,7 +292,7 @@ export default {
         }
       } catch (e) {
         this.project = null;
-        this.error = e.message || this.$t("portal.myProjectEdit.loadFailed");
+        this.error = this.$notify(e.message || this.$t("portal.myProjectEdit.loadFailed"));
       } finally {
         this.loading = false;
       }
@@ -350,7 +349,7 @@ export default {
       if (Number(this.form.category) === 9 && !String(this.form.categoryName || "").trim()) {
         errors.category = this.$t("portal.myProjectEdit.customCategoryRequired");
       }
-      this.fieldErrors = errors;
+      this.fieldErrors = this.$notify(errors);
       return Object.keys(errors).length === 0;
     },
     incompleteStepIndex() {
@@ -362,18 +361,18 @@ export default {
       if (missing >= 0) {
         this.stepIndex = missing;
         if (missing === 0) this.validateBasic();
-        if (missing === 1) this.fieldErrors = { summary: !this.form.summary.trim() ? this.$t("portal.myProjectEdit.requiredField") : "", content: !this.form.content.trim() ? this.$t("portal.myProjectEdit.requiredField") : "" };
-        if (missing === 2) this.fieldErrors = { outcomesPlan: this.$t("portal.myProjectEdit.requiredField") };
-        if (missing === 3) this.fieldErrors = { schedule: this.$t("portal.myProjectEdit.scheduleIncomplete") };
+        if (missing === 1) this.fieldErrors = this.$notify({ summary: !this.form.summary.trim() ? this.$t("portal.myProjectEdit.requiredField") : "", content: !this.form.content.trim() ? this.$t("portal.myProjectEdit.requiredField") : "" });
+        if (missing === 2) this.fieldErrors = this.$notify({ outcomesPlan: this.$t("portal.myProjectEdit.requiredField") });
+        if (missing === 3) this.fieldErrors = this.$notify({ schedule: this.$t("portal.myProjectEdit.scheduleIncomplete") });
         this.$nextTick(() => this.$el.querySelector(".edit__panel")?.scrollIntoView({ block: "start" }));
         if (missing === 0 && (!Array.isArray(this.form.locations) || this.form.locations.length === 0)) {
-          this.fieldErrors = { location: this.$t("portal.myProjectEdit.locationRequired") };
+          this.fieldErrors = this.$notify({ location: this.$t("portal.myProjectEdit.locationRequired") });
         } else if (missing === 0 && Number(this.form.category) === 9 && !String(this.form.categoryName || "").trim()) {
-          this.fieldErrors = { category: this.$t("portal.myProjectEdit.customCategoryRequired") };
+          this.fieldErrors = this.$notify({ category: this.$t("portal.myProjectEdit.customCategoryRequired") });
         }
-        this.error = this.$t("portal.myProjectEdit.incompleteStep", {
+        this.error = this.$notify(this.$t("portal.myProjectEdit.incompleteStep", {
           step: this.steps[missing].label,
-        });
+        }));
         return;
       }
       this.submitting = true;
@@ -385,7 +384,7 @@ export default {
         try { await this.clearLocal(); }
         catch (_) {
           this.savedRevision = this.revision;
-          this.error = this.$t("portal.myProjectEdit.localCleanupFailed");
+          this.error = this.$notify(this.$t("portal.myProjectEdit.localCleanupFailed"));
           return;
         }
 
@@ -397,7 +396,7 @@ export default {
           })
         );
       } catch (e) {
-        this.error = e.message || this.$t("portal.myProjectEdit.submitFailed");
+        this.error = this.$notify(e.message || this.$t("portal.myProjectEdit.submitFailed"));
       } finally {
         this.submitting = false;
       }
@@ -542,10 +541,9 @@ export default {
   font-size: 0.85rem;
   color: var(--danger);
 }
-/* 与「上一步」outline 小号按钮取齐：补上 solid 小号少掉的竖向内边距，宽度对齐三字按钮。 */
-.edit__nav .edit__submit-button.base-btn--sm {
-  min-width: 4.7rem;
-  padding-block: 0.45rem;
+/* 与「上一步」outline 按钮取齐：补上 solid 中号少的竖向内边距。 */
+.edit__nav .edit__submit-button.base-btn--md {
+  padding-block: 0.7rem;
 }
 .edit__nav {
   display: flex;

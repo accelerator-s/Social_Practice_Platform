@@ -1,6 +1,6 @@
 package com.sjtu.activity.dto;
 
-// 学生报名表单，字段固定为姓名/学号/联系方式/备注，完整性在 service 校验。
+// 姓名、学号、联系方式只从当前账号读取；旧客户端字段保留兼容但不作为身份来源。
 public record RegistrationRequest(
     String name,
     String studentId,

@@ -18,10 +18,8 @@
             </svg>
             <input id="reset-email" v-model="form.email" type="email" @input="errors.email = ''" />
           </span>
-          <p v-if="errors.email" class="auth-field__msg">{{ errors.email }}</p>
         </div>
 
-        <p v-if="error" class="auth-card__error">{{ error }}</p>
 
         <button class="auth-card__submit auth-reset__submit" type="submit" :disabled="submitting">
           {{ $t("auth.reset.submit") }}
@@ -47,7 +45,6 @@
               @input="resetErrors.code = ''"
             />
           </span>
-          <p v-if="resetErrors.code" class="auth-field__msg">{{ resetErrors.code }}</p>
         </div>
 
         <div class="auth-field">
@@ -79,7 +76,6 @@
               </svg>
             </button>
           </span>
-          <p v-if="resetErrors.password" class="auth-field__msg">{{ resetErrors.password }}</p>
         </div>
 
         <div class="auth-field">
@@ -110,10 +106,8 @@
               </svg>
             </button>
           </span>
-          <p v-if="resetErrors.confirm" class="auth-field__msg">{{ resetErrors.confirm }}</p>
         </div>
 
-        <p v-if="error" class="auth-card__error">{{ error }}</p>
 
         <button class="auth-card__submit" type="submit" :disabled="submitting">
           {{ $t("auth.reset.resetSubmit") }}
@@ -200,7 +194,7 @@ export default {
   methods: {
     async onRequest() {
       const found = validateModel(this.rules, this.form);
-      this.errors = { email: "", ...found };
+      this.errors = this.$notify({ email: "", ...found });
       if (Object.keys(found).length) return;
 
       this.submitting = true;
@@ -212,23 +206,23 @@ export default {
         history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${hash}`);
         this.step = "reset";
       } catch (e) {
-        this.error = e.message || this.$t("auth.reset.failed");
+        this.error = this.$notify(e.message || this.$t("auth.reset.failed"));
       } finally {
         this.submitting = false;
       }
     },
     async onReset() {
       const found = validateModel(this.resetRules, this.resetForm);
-      this.resetErrors = { code: "", password: "", confirm: "", ...found };
+      this.resetErrors = this.$notify({ code: "", password: "", confirm: "", ...found });
       if (Object.keys(found).length) return;
 
       this.error = "";
       if (!/^\d{6}$/.test(this.resetForm.code)) {
-        this.error = this.$t("auth.reset.codeError");
+        this.error = this.$notify(this.$t("auth.reset.codeError"));
         return;
       }
       if (this.resetForm.password !== this.resetForm.confirm) {
-        this.error = this.$t("auth.reset.passwordMismatch");
+        this.error = this.$notify(this.$t("auth.reset.passwordMismatch"));
         return;
       }
       this.submitting = true;
@@ -243,7 +237,7 @@ export default {
         history.replaceState(null, "", window.location.pathname + window.location.search);
         this.$router.push(this.$loc({ name: this.$routes.auth.login }));
       } catch (e) {
-        this.error = e.message || this.$t("auth.reset.resetFailed");
+        this.error = this.$notify(e.message || this.$t("auth.reset.resetFailed"));
       } finally {
         this.submitting = false;
       }

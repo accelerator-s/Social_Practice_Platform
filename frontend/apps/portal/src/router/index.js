@@ -51,15 +51,7 @@ const routes = [
   {
     path: "/:locale/projects/:projectId/apply",
     name: ROUTE.portal.projects.apply,
-    component: () => import("../pages/project-application/ProjectApplication.vue"),
-    meta: {
-      gl: true,
-      fadedScene: true,
-      appear: true,
-      belongTo: ROUTE.portal.projects.detail,
-      mapFocusParam: "projectId",
-      requiresAuth: true,
-    },
+    redirect: to => ({ name: ROUTE.portal.projects.detail, params: to.params, query: to.query, hash: '#activities' }),
   },
   {
     path: "/:locale/account",

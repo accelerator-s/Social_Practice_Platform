@@ -209,7 +209,7 @@ class ProjectMembershipIntegrationTest {
     @Test
     void invitationBypassesRecruitmentAndLeaveApprovalPreservesHistory() throws Exception {
         User ownerUser = createUser("owner@sjtu.edu.cn", "Owner", Role.STUDENT, null);
-        User memberUser = createUser("member@sjtu.edu.cn", "Member", Role.STUDENT, null);
+        User memberUser = createUser("member@sjtu.edu.cn", "Member", Role.STUDENT, "500002");
         createUser("admin@sjtu.edu.cn", "Admin", Role.ADMIN, null);
         String owner = login(ownerUser.getEmail());
         String member = login(memberUser.getEmail());
@@ -411,8 +411,8 @@ class ProjectMembershipIntegrationTest {
             "outcomesPlan", List.of("Report"),
             "schedule", List.of(Map.of(
                 "phase", "Survey",
-                "date", "2026-08-01",
-                "endDate", "2026-08-01",
+                "date", LocalDate.now(java.time.ZoneId.of("Asia/Shanghai")).minusDays(3).toString(),
+                "endDate", LocalDate.now(java.time.ZoneId.of("Asia/Shanghai")).plusDays(30).toString(),
                 "locations", List.of(0)
             ))
         ));

@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
+    List<Activity> findByArchivedAtIsNull();
+
     List<Activity> findByProjectIdAndArchivedAtIsNullOrderByStartDateAsc(Long projectId);
 
     List<Activity> findByProjectIdInAndArchivedAtIsNullOrderByStartDateAsc(Collection<Long> projectIds);

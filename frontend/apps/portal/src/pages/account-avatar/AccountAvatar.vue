@@ -57,8 +57,6 @@
             </p>
           </div>
 
-          <p v-if="ok" class="avatar-page__ok">{{ $t("portal.accountAvatar.updated") }}</p>
-          <p v-if="error" class="avatar-page__err">{{ error }}</p>
 
           <div class="avatar-page__actions">
             <BaseButton class="avatar-page__upload" variant="solid" :loading="submitting" :disabled="!file" @click="onUpload">
@@ -130,12 +128,12 @@ export default {
       }
       if (!ACCEPTED_TYPES.includes(file.type)) {
         this.clearSelection();
-        this.error = this.$t("portal.accountAvatar.invalidType");
+        this.error = this.$notify(this.$t("portal.accountAvatar.invalidType"));
         return;
       }
       if (file.size > MAX_SIZE_BYTES) {
         this.clearSelection();
-        this.error = this.$t("portal.accountAvatar.tooLarge");
+        this.error = this.$notify(this.$t("portal.accountAvatar.tooLarge"));
         return;
       }
       this.revokeLocalPreview();
@@ -152,8 +150,9 @@ export default {
         this.clearSelection();
         this.avatarBroken = false;
         this.ok = true;
+        this.$notify(this.$t("portal.accountAvatar.updated"));
       } catch (e) {
-        this.error = e.message || this.$t("portal.accountAvatar.uploadFailed");
+        this.error = this.$notify(e.message || this.$t("portal.accountAvatar.uploadFailed"));
       } finally {
         this.submitting = false;
       }
@@ -166,8 +165,9 @@ export default {
         this.user = await removeAvatar();
         this.clearSelection();
         this.ok = true;
+        this.$notify(this.$t("portal.accountAvatar.updated"));
       } catch (e) {
-        this.error = e.message || this.$t("portal.accountAvatar.uploadFailed");
+        this.error = this.$notify(e.message || this.$t("portal.accountAvatar.uploadFailed"));
       } finally {
         this.submitting = false;
       }

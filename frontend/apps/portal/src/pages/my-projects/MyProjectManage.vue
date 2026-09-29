@@ -12,7 +12,6 @@
       <BaseEmpty v-else-if="!project" :text="$t('portal.myProjectManage.notFound')" icon="alert" />
 
       <template v-else>
-        <p v-if="loadError" class="manage__error" role="alert">{{ loadError }}</p>
         <div class="manage__head">
           <HeadingSeparator :caption="locationLine" />
           <div class="manage__title-row">
@@ -29,7 +28,6 @@
 
         <!-- 审核通过前只有申报流程，运营标签整体隐藏。 -->
         <template v-if="!isApproved">
-          <p v-if="declareError" class="manage__error manage__declare-error">{{ declareError }}</p>
           <DeclarationStatusCard
             class="manage__declare-card"
             :review-status="project.reviewStatus"
@@ -53,12 +51,18 @@
         </nav>
 
         <fieldset v-if="isApproved" class="manage__panel" :disabled="memberActionBusy">
-          <p v-if="actionError" class="manage__error">{{ actionError }}</p>
-          <SchedulePanel v-show="tab === 'schedule'" :schedule="project.schedule" />
+          <SchedulePanel
+            v-show="tab === 'schedule'"
+            :schedule="project.schedule"
+            :can-manage="canManage"
+            :saving-index="scheduleSavingIndex"
+            @set-completion="onSetScheduleCompletion"
+          />
           <ActivitiesPanel
             ref="activitiesPanel"
             v-show="tab === 'activities'"
             :project-id="project.id"
+            :schedule="project.schedule"
             :applications="project.applications"
             :can-manage="canManage"
             :listing-status="project.listingStatus"
@@ -103,6 +107,7 @@
 <script>
 import {
   fetchMyProject,
+  setScheduleCompletion,
   decideApplication,
   submitOutcome,
   resubmitOutcome,
@@ -158,6 +163,7 @@ export default {
       tab: "schedule",
       actionError: "",
       memberActionBusy: false,
+      scheduleSavingIndex: null,
       recruitmentSaving: false,
       recruitmentError: "",
       memberLimitSaving: false,
@@ -211,7 +217,7 @@ export default {
         this.membershipApplications = applications;
       } catch (e) {
         if (id !== this.$route.params.projectId) return;
-        this.loadError = e.message || this.$t("portal.myProjectManage.loadFailed");
+        this.loadError = this.$notify(e.message || this.$t("portal.myProjectManage.loadFailed"));
       } finally {
         if (id === this.$route.params.projectId) this.loading = false;
       }
@@ -227,7 +233,23 @@ export default {
         );
       } catch (e) {
         if (e && e.name === "NavigationDuplicated") return;
-        this.declareError = this.$t("portal.myProjectManage.editFailed");
+        this.declareError = this.$notify(this.$t("portal.myProjectManage.editFailed"));
+      }
+    },
+    async onSetScheduleCompletion({ index, done }) {
+      if (this.scheduleSavingIndex !== null) return;
+      const projectId = this.project.id;
+      this.scheduleSavingIndex = index;
+      this.actionError = "";
+      try {
+        const updated = await setScheduleCompletion(projectId, index, done);
+        if (this.project && this.project.id === projectId) this.project.schedule = updated.schedule;
+      } catch (e) {
+        if (this.project && this.project.id === projectId) {
+          this.actionError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
+        }
+      } finally {
+        this.scheduleSavingIndex = null;
       }
     },
     async onDecide({ id, status }) {
@@ -240,7 +262,7 @@ export default {
         if (a) a.status = status;
         if (this.$refs.activitiesPanel) await this.$refs.activitiesPanel.load();
       } catch (e) {
-        this.actionError = e.message || this.$t("portal.myProjectManage.actionFailed");
+        this.actionError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
         return false;
       } finally { this.memberActionBusy = false; }
     },
@@ -252,7 +274,7 @@ export default {
         await setProjectRecruitment(this.project.id, enabled);
         this.project.memberRecruitmentEnabled = enabled;
       } catch (e) {
-        this.recruitmentError = e.message || this.$t("portal.myProjectManage.actionFailed");
+        this.recruitmentError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
       } finally {
         this.recruitmentSaving = false;
       }
@@ -265,7 +287,7 @@ export default {
         await setProjectMemberLimit(this.project.id, memberLimit);
         await this.load();
       } catch (e) {
-        this.memberLimitError = e.message || this.$t("portal.myProjectManage.actionFailed");
+        this.memberLimitError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
       } finally {
         this.memberLimitSaving = false;
       }
@@ -295,7 +317,7 @@ export default {
       });
     },
     async onRemove(id) {
-      if (!window.confirm(this.$t("portal.membersPanel.removeConfirm"))) return;
+      if (!await this.$confirm(this.$t("portal.membersPanel.removeConfirm"))) return;
       await this.runMemberAction(async () => {
         await removeProjectMember(this.project.id, id);
         await this.load();
@@ -309,7 +331,7 @@ export default {
         await action();
         return true;
       } catch (e) {
-        this.actionError = e.message || this.$t("portal.myProjectManage.actionFailed");
+        this.actionError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
         return false;
       } finally { this.memberActionBusy = false; }
     },
@@ -321,7 +343,7 @@ export default {
         if (outcome) Object.assign(outcome, updated);
         done();
       } catch (e) {
-        this.actionError = e.message || this.$t("portal.myProjectManage.actionFailed");
+        this.actionError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
         done(e);
       }
     },
@@ -332,7 +354,7 @@ export default {
         this.project.outcomes.unshift(created);
         done();
       } catch (e) {
-        this.actionError = e.message || this.$t("portal.myProjectManage.actionFailed");
+        this.actionError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
         done(e);
       }
     },
@@ -353,6 +375,35 @@ export default {
   padding: var(--page-content-top) 2rem 4rem;
 }
 
+.manage >>> button.base-btn:not(.base-btn--icon),
+.manage >>> .file-picker__button {
+  min-height: 2.25rem;
+  padding: 0.42rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.manage >>> button.base-btn:not(.base-btn--icon) { min-width: 4.2rem; }
+.manage >>> .acts__add,
+.manage >>> .selection-groups__add {
+  min-height: 2.25rem;
+  padding: 0.42rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* 统一管理页表单控件尺寸（文本框、选择器、日期时间选择器）与按钮等高 (36px / 2.25rem)，字体统一 14px (0.875rem) */
+.manage >>> .base-input,
+.manage >>> .base-select__trigger,
+.manage >>> .drp__field,
+.manage >>> .time-picker__trigger {
+  min-height: 2.25rem;
+  padding: 0.42rem 0.75rem;
+  font-size: 0.875rem;
+  border-radius: 6px;
+}
+
 .manage__title-row {
   display: flex;
   align-items: center;
@@ -362,20 +413,20 @@ export default {
 }
 .manage__title {
   font-weight: 700;
-  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
 }
 .manage__summary {
   margin-top: 0.6rem;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   line-height: 1.6;
-  opacity: 0.85;
+  color: var(--ink-secondary);
 }
 .manage__top-actions {
   margin-top: 1rem;
 }
 .manage__readonly {
-  font-size: 0.82rem;
-  opacity: 0.6;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
 }
 .manage__declare-card {
   margin-top: 1.8rem;
@@ -391,9 +442,11 @@ export default {
   margin-top: 1.8rem;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 .manage__tab {
+  min-height: 2.75rem;
   font-family: inherit;
   font-size: 0.9rem;
   padding: 0.6rem 1rem;
@@ -402,16 +455,19 @@ export default {
   color: color-mix(in srgb, var(--ink) 70%, transparent);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: color 0.2s, border-color 0.2s, transform 0.16s ease;
+  transition: color 0.2s, border-color 0.2s, background-color 0.16s ease;
   flex: 0 0 auto;
   white-space: nowrap;
 }
 .manage__tab:hover {
   color: var(--pencil);
-  transform: translateY(-1px);
 }
 .manage__tab:active {
-  transform: translateY(1px);
+  background: var(--accent-soft);
+}
+.manage__tab:focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: -3px;
 }
 .manage__tab.is-active {
   color: var(--pencil);
@@ -428,6 +484,23 @@ export default {
   margin-bottom: 0.8rem;
 }
 @media (max-width: 36rem) {
+  .manage >>> button.base-btn:not(.base-btn--icon),
+  .manage >>> .acts__add,
+  .manage >>> .selection-groups__add,
+  .manage >>> .file-picker__button { min-height: 2.35rem; padding-inline: 0.9rem; }
+  .manage >>> .base-input,
+  .manage >>> .base-select__trigger,
+  .manage >>> .drp__field,
+  .manage >>> .time-picker__trigger { min-height: 2.35rem; }
+  .manage >>> .acts__form-actions,
+  .manage >>> .selection-groups__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .manage >>> .acts__form-actions > .base-btn,
+  .manage >>> .selection-groups__actions > .base-btn { flex: 1 1 6rem; }
+  .manage >>> .acts__summary { flex-wrap: wrap; }
+  .manage >>> .acts__id { flex-basis: 100%; }
+  .manage >>> .acts__actions { margin-left: auto; flex-wrap: wrap; }
+  .manage >>> .selection-groups__saved li { flex-wrap: wrap; }
+  .manage >>> .selection-groups__saved li > div { flex: 1 1 12rem; }
   .manage__main {
     padding: var(--page-content-top) 1.1rem 3rem;
   }

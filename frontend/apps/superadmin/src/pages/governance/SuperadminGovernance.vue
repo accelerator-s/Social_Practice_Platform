@@ -6,7 +6,7 @@
     <p class="gov__note">{{ $t("superadmin.governance.note") }}</p>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <p v-else-if="loadFailed" class="gov__note">{{ $t("superadmin.common.loadFailed") }}</p>
+    <template v-else-if="loadFailed" />
 
     <template v-else>
       <section class="gov__section">
@@ -171,6 +171,7 @@ export default {
         this.content = g.flaggedContent;
       } catch (e) {
         this.loadFailed = true;
+        this.$notify(this.$t("superadmin.common.loadFailed"));
       } finally {
         this.loading = false;
       }

@@ -41,8 +41,6 @@
         </li>
       </ul>
 
-      <p v-if="error" role="alert">{{ error }}</p>
-      <ul v-if="saveFailures.length" role="alert"><li v-for="failure in saveFailures" :key="failure.id">{{ failure.name }}：{{ failure.message }}</li></ul>
       <div class="mc__actions">
         <BaseButton variant="solid" :loading="saving" @click="save">{{ $t("admin.mapConfig.save") }}</BaseButton>
       </div>
@@ -104,7 +102,7 @@ export default {
       try {
         this.projects = await fetchPublishedProjects();
         this.savedConfigs = Object.fromEntries(this.projects.map((p) => [p.id, this.configSnapshot(p)]));
-      } catch (e) { this.error = e.message; }
+      } catch (e) { this.error = this.$notify(e.message); }
       finally { this.loading = false; }
     },
     toggleExpand(id) {
@@ -130,6 +128,7 @@ export default {
         } catch (e) { return { id: project.id, name: project.name, message: e.message }; }
       }));
       this.saveFailures = results.filter(Boolean);
+      this.$notify(this.saveFailures.map(failure => `${failure.name}：${failure.message}`));
       this.saving = false;
       this.showResult = !this.saveFailures.length;
     },
