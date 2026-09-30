@@ -77,7 +77,7 @@
     </BaseTopbar>
 
     <div class="console__body">
-      <aside class="console__sidebar" :aria-label="$t('common.console.nav')">
+      <aside class="console__sidebar smart-scrollbar" :aria-label="$t('common.console.nav')">
         <nav class="console__nav">
           <router-link class="console__identity" :to="$loc({ name: homeName })">
             {{ $t(brandKey) }}
@@ -97,14 +97,14 @@
         </nav>
       </aside>
 
-      <main class="console__main">
+      <main class="console__main smart-scrollbar">
         <slot />
       </main>
     </div>
 
     <transition name="console-drawer">
       <div v-if="drawerOpen" class="console__drawer" @click.self="drawerOpen = false">
-        <nav class="console__drawer-panel">
+        <nav class="console__drawer-panel smart-scrollbar">
           <LanguageToggle class="console__drawer-language" />
           <div class="console__group console__compact-actions">
             <a class="console__navlink" :href="portalUrls.account">{{ $t("common.account.profile") }}</a>
@@ -152,6 +152,7 @@ import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import LanguageToggle from "@shared/components/ui/LanguageToggle.vue";
 import BaseTopbar from "@shared/components/navigation/BaseTopbar.vue";
 import TopbarNotificationLink from "@shared/components/navigation/TopbarNotificationLink.vue";
+import smartScrollbarMixin from "@shared/components/behaviors/smartScrollbarMixin.js";
 import { crossAppUrl, goToAppRoute } from "@shared/navigation/app-links.js";
 import { logout } from "@shared/data/account.js";
 import { getTheme, toggleTheme, onThemeChange } from "@shared/theme.js";
@@ -159,6 +160,7 @@ import { getTheme, toggleTheme, onThemeChange } from "@shared/theme.js";
 export default {
   name: "ConsoleShell",
   components: { BaseIcon, LanguageToggle, BaseTopbar, TopbarNotificationLink },
+  mixins: [smartScrollbarMixin],
   props: {
     // 品牌文案 i18n 键。
     brandKey: { type: String, required: true },

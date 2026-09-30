@@ -60,6 +60,27 @@ export const ICONS = {
     ],
   },
   // 人数 / 名额
+  "user-plus": {
+    type: "stroke",
+    paths: [
+      { d: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20v-1a6 6 0 0 1 12 0v1" },
+      { d: "M19 8v6M16 11h6" },
+    ],
+  },
+  sliders: {
+    type: "stroke",
+    paths: [
+      { d: "M3 7h4M11 7h10M3 17h10M17 17h4" },
+      { d: "M7 4h4v6H7zM13 14h4v6h-4z" },
+    ],
+  },
+  mail: {
+    type: "stroke",
+    paths: [
+      { d: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" },
+      { d: "m4 7 8 6 8-6" },
+    ],
+  },
   users: {
     type: "stroke",
     paths: [

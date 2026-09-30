@@ -5,7 +5,7 @@
     <AppMenu v-if="!hideMenu" />
     <transition name="fade" mode="out-in">
       <router-view
-        class="page-layer"
+        class="page-layer smart-scrollbar"
         @enter-map="handleEnterMap"
         @home-intro-ready="handleHomeIntroReady"
       />
@@ -39,6 +39,7 @@ import MapDockPanel from "../map-overlays/MapDockPanel.vue";
 import MapHoverPreview from "../map-overlays/MapHoverPreview.vue";
 import mapHoverDataMixin from "../map-overlays/mapHoverDataMixin.js";
 import mapPreviewLayoutMixin from "../map-overlays/mapPreviewLayoutMixin.js";
+import smartScrollbarMixin from "../behaviors/smartScrollbarMixin.js";
 import { ROUTE } from "../../router/route-names.js";
 
 export default {
@@ -48,7 +49,7 @@ export default {
     MapDockPanel,
     MapHoverPreview,
   },
-  mixins: [mapHoverDataMixin, mapPreviewLayoutMixin],
+  mixins: [mapHoverDataMixin, mapPreviewLayoutMixin, smartScrollbarMixin],
   data() {
     return {
       experience: null,

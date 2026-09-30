@@ -1,12 +1,15 @@
 <template>
-  <main class="unauth-app">
+  <main class="unauth-app smart-scrollbar">
     <router-view />
   </main>
 </template>
 
 <script>
+import smartScrollbarMixin from "@shared/components/behaviors/smartScrollbarMixin.js";
+
 export default {
   name: "UnauthApp",
+  mixins: [smartScrollbarMixin],
   metaInfo() {
     return {
       title: this.$t("auth.app.title"),

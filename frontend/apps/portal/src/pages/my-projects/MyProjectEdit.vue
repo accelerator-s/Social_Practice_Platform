@@ -1,5 +1,5 @@
 <template>
-  <div class="edit">
+  <div class="edit" :class="`edit--${step}`">
     <main class="edit__main">
       <BaseBackLink class="edit__back" :to="$loc(backRoute)">
         {{ $t(isCreate ? "portal.myProjectEdit.backToList" : "portal.myProjectEdit.back") }}
@@ -23,8 +23,6 @@
           {{ $t("portal.myProjectEdit.rejectedNote", { note: rejectedNote }) }}
         </p>
 
-        <p class="edit__hint">{{ $t("portal.myProjectEdit.workflowHint") }}</p>
-        <p v-if="(revision || restored) && !localError" class="edit__save-status" role="status">{{ submitted ? $t("portal.myProjectManage.statusPending") : $t(localSaving || dirty ? "portal.myProjectEdit.localSaving" : "portal.myProjectEdit.localSaved") }}</p>
         <ol class="edit__steps">
           <li
             v-for="(s, i) in steps"
@@ -104,7 +102,6 @@
               </BaseButton>
               <BaseButton
                 v-else
-                class="edit__submit-button"
                 size="md"
                 :loading="submitting"
                 :disabled="imageUploading || submitted"
@@ -233,6 +230,11 @@ export default {
     this.load();
   },
   watch: {
+    stepIndex() {
+      this.$nextTick(() => {
+        this.$el.scrollTop = 0;
+      });
+    },
     // 创建页和修改页复用组件，切换项目时重置本地保存标识。
     $route(to, from) {
       if (to.name === from.name && to.params.projectId === from.params.projectId) {
@@ -364,7 +366,9 @@ export default {
         if (missing === 1) this.fieldErrors = this.$notify({ summary: !this.form.summary.trim() ? this.$t("portal.myProjectEdit.requiredField") : "", content: !this.form.content.trim() ? this.$t("portal.myProjectEdit.requiredField") : "" });
         if (missing === 2) this.fieldErrors = this.$notify({ outcomesPlan: this.$t("portal.myProjectEdit.requiredField") });
         if (missing === 3) this.fieldErrors = this.$notify({ schedule: this.$t("portal.myProjectEdit.scheduleIncomplete") });
-        this.$nextTick(() => this.$el.querySelector(".edit__panel")?.scrollIntoView({ block: "start" }));
+        this.$nextTick(() => {
+          this.$el.scrollTop = 0;
+        });
         if (missing === 0 && (!Array.isArray(this.form.locations) || this.form.locations.length === 0)) {
           this.fieldErrors = this.$notify({ location: this.$t("portal.myProjectEdit.locationRequired") });
         } else if (missing === 0 && Number(this.form.category) === 9 && !String(this.form.categoryName || "").trim()) {
@@ -407,15 +411,19 @@ export default {
 
 <style scoped>
 .edit {
+  --edit-width: 56rem;
   position: relative;
   min-height: 100%;
 }
+.edit--content { --edit-width: 68rem; }
+.edit--outcomesPlan { --edit-width: 48rem; }
+.edit--schedule { --edit-width: 62rem; }
 .edit__main {
   position: relative;
   z-index: 1;
-  max-width: 52rem;
+  max-width: var(--edit-width);
   margin: 0 auto;
-  padding: var(--page-content-top) 2rem 4rem;
+  padding: var(--page-content-top) 2rem 3rem;
 }
 
 .edit__title {
@@ -438,7 +446,7 @@ export default {
   display: flex;
   align-items: center;
   list-style: none;
-  margin-top: 2rem;
+  margin: 1.1rem 0 1.25rem;
   padding: 0 0 1rem;
 }
 .edit__step {
@@ -525,31 +533,49 @@ export default {
 .edit__step.is-done .edit__step-line {
   background: var(--pencil);
 }
-.edit__hint { margin-top: 0.8rem; color: var(--ink-secondary); line-height: 1.7; }
-.edit__save-status { color: var(--ink-secondary); font-size: 0.875rem; margin-top: 0.5rem; }
 .edit__panel {
+  position: relative;
   min-width: 0;
-  margin-top: 1.4rem;
-  padding: 1.8rem 2rem 2rem;
+  margin: 0;
+  padding: 1.5rem 1.75rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 1rem;
   box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 7%, transparent);
+}
+/* 申报表单统一字段标题与控件字号。 */
+.edit__panel >>> .base-form-item__label,
+.edit__panel >>> .schedule-form__locations-label {
+  font-size: 16px;
+}
+.edit__panel >>> input,
+.edit__panel >>> textarea,
+.edit__panel >>> select,
+.edit__panel >>> button,
+.edit__panel >>> .base-select__option,
+.edit__panel >>> .cover-upload__button,
+.edit__nav >>> .base-btn {
+  font-size: 14.5px;
+}
+.edit__panel >>> .basic-form__location-add,
+.edit__panel >>> .plan-form__adder {
+  font-size: 14px;
 }
 .edit__err {
   margin-top: 1rem;
   font-size: 0.85rem;
   color: var(--danger);
 }
-/* 与「上一步」outline 按钮取齐：补上 solid 中号少的竖向内边距。 */
-.edit__nav .edit__submit-button.base-btn--md {
-  padding-block: 0.7rem;
+/* 步骤操作按钮统一收紧高度。 */
+.edit__nav >>> .base-btn.base-btn--md {
+  min-height: 2.35rem;
+  padding-block: 0.55rem;
 }
 .edit__nav {
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  margin-top: 2rem;
+  margin-top: 1rem;
 }
 .edit__nav-side {
   flex: 1;
@@ -577,20 +603,13 @@ export default {
 }
 @media (max-width: 36rem) {
   .edit__main {
-    padding: var(--page-content-top) 1.1rem 3rem;
+    padding: var(--page-content-top) 1.1rem 2rem;
   }
   .edit__panel {
-    padding: 1.2rem 1rem 1.4rem;
-  }
-  .edit__nav {
-    flex-direction: column-reverse;
-    align-items: stretch;
+    padding: 1.1rem 1rem;
   }
   .edit__nav-side >>> .base-btn {
     width: 100%;
   }
-}
-@media (max-width: 20rem) {
-  .edit__steps { grid-template-columns: 1fr; }
 }
 </style>

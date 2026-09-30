@@ -244,7 +244,7 @@ public class WorkspaceActivityService {
         activity.setDescription(description.isEmpty() ? null : description);
         activity.setLocationSeqs(LocationSeqs.join(validatedSeqs(request.locationSeqs(), project.getId())));
         if (request.policy() != null) {
-            if (request.policy().choice() && !ActivityPolicy.of(activity).choice()) throw ActivityPolicyService.fail("CHOICE_GROUP_REQUIRED", "请使用选修组配置选择 N 个活动与必选数量 M");
+            if (request.policy().choice() && !ActivityPolicy.of(activity).choice()) throw ActivityPolicyService.fail("CHOICE_GROUP_REQUIRED", "请使用分组报名规则配置组内活动与参加要求");
             policies.validate(activity, request.policy()); activity.setPolicyJson(request.policy().json());
         }
     }

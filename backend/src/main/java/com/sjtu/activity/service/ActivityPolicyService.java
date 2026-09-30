@@ -41,7 +41,7 @@ public class ActivityPolicyService {
             if (p.registrationDeadline()==null || p.registrationDeadline().isBlank()) throw fail("INVALID_ACTIVITY_POLICY", "请设置报名截止时间");
             if (p.deadline(a).isAfter(p.starts(a)) || p.cancelUntil(a).isAfter(p.starts(a))) throw fail("INVALID_ACTIVITY_POLICY", "报名和取消截止时间不能晚于活动开始时间");
             if (p.required() && (a.getCapacity()!=0 || p.preventConflict())) throw fail("INVALID_ACTIVITY_POLICY", "必选活动不限制名额，也不能开启时间冲突限制");
-            if (p.choice() && (p.group()==null || p.group().isBlank() || p.group().length()>40 || p.choices()<1)) throw fail("INVALID_ACTIVITY_POLICY", "请选择有效的选修组和必选数量");
+            if (p.choice() && (p.group()==null || p.group().isBlank() || p.group().length()>40 || p.choices()<0 || !ActivityPolicy.countModeValid(p.countMode()))) throw fail("INVALID_ACTIVITY_POLICY", "请选择有效的选修组和参加要求");
         } catch (java.time.format.DateTimeParseException e) { throw fail("INVALID_ACTIVITY_POLICY", "规则日期或时间格式无效"); }
     }
     public void checkWindow(Activity a, boolean cancel) {
@@ -102,16 +102,16 @@ public class ActivityPolicyService {
         for(Long id:participants(p)) enrollRequired(p.getId(),id);
     }
     @Transactional
-    public void configureGroup(Long projectId, Long ownerId, String group, List<Long> ids, int choices, String deadline) {
+    public void configureGroup(Long projectId, Long ownerId, String group, List<Long> ids, int choices, String countMode, String deadline) {
         Project project=lockProject(projectId); if(!project.getOwnerId().equals(ownerId)) throw ProjectAccessService.notFound(); access.requireApproved(project);
-        if(group==null || group.isBlank() || group.length()>40 || ids==null || choices<1 || choices>ids.size() || new HashSet<>(ids).size()!=ids.size()) throw fail("INVALID_CHOICE_GROUP","选修组必须满足 N≥M≥1，且活动不能重复");
+        if(group==null || group.isBlank() || group.length()>40 || ids==null || ids.isEmpty() || !ActivityPolicy.countModeValid(countMode) || choices<0 || choices>ids.size() || new HashSet<>(ids).size()!=ids.size()) throw fail("INVALID_CHOICE_GROUP","选修组需要至少一项活动，参加项数不能超过组内活动数，且活动不能重复");
         List<Activity> all=list(projectId); Set<Long> found=new HashSet<>();
         for(Activity a:all) {
             ActivityPolicy p=ActivityPolicy.of(a); boolean selected=ids.contains(a.getId());
             if(!selected && !group.equals(p.group())) continue;
             if(occupied(a)) throw fail("ACTIVITY_POLICY_LOCKED","该组已有报名，不能修改选修规则");
             if(selected && (p.required() || (p.choice() && !group.equals(p.group())))) throw fail("INVALID_CHOICE_GROUP","必选活动或其他选修组的活动不能加入本组");
-            ActivityPolicy next=new ActivityPolicy(selected?"choice":"optional",selected?group:"",selected?choices:0,p.reviewRequired(),selected?deadline:p.registrationDeadline(),p.cancelDeadline(),p.startTime(),p.deadlineReminder(),p.startReminder(),p.preventConflict());
+            ActivityPolicy next=new ActivityPolicy(selected?"choice":"optional",selected?group:"",selected?choices:0,selected?countMode:"",p.reviewRequired(),selected?deadline:p.registrationDeadline(),p.cancelDeadline(),p.startTime(),p.deadlineReminder(),p.startReminder(),p.preventConflict());
             validate(a,next);a.setPolicyJson(next.json()); if(selected) found.add(a.getId());
         }
         if(found.size()!=ids.size()) throw fail("INVALID_CHOICE_GROUP","选修活动不存在或不属于本项目");
@@ -123,7 +123,8 @@ public class ActivityPolicyService {
         if(project.getReviewStatus()!=ProjectReviewStatus.APPROVED || project.getListingStatus()!=ProjectListingStatus.ONLINE) throw ProjectAccessService.notFound();
         access.requireParticipant(projectId,user.getId());
         List<Activity> options=list(projectId).stream().filter(a->ActivityPolicy.of(a).choice() && Objects.equals(ActivityPolicy.of(a).group(),group)).toList();
-        if(options.isEmpty() || ids==null || ids.size()!=ActivityPolicy.of(options.get(0)).choices() || new HashSet<>(ids).size()!=ids.size() || !options.stream().map(Activity::getId).toList().containsAll(ids)) throw fail("INVALID_SELECTION","请一次提交该组选定数量的活动");
+        ActivityPolicy rule=options.isEmpty()?null:ActivityPolicy.of(options.get(0));
+        if(rule==null || ids==null || !rule.acceptsCount(ids.size()) || new HashSet<>(ids).size()!=ids.size() || !options.stream().map(Activity::getId).toList().containsAll(ids)) throw fail("INVALID_SELECTION","请按该组的参加要求提交活动");
         List<Long> allIds=options.stream().map(Activity::getId).toList();
         List<Registration> current=registrations.findByUserIdAndActivityIdInAndStatusIn(user.getId(),allIds,ActivityCatalogService.OCCUPYING);
         for(Activity a:options) checkWindow(a,false);
@@ -149,15 +150,16 @@ public class ActivityPolicyService {
         if(p.deadlineReminder() && !now.isBefore(deadline.minusHours(24)) && now.isBefore(deadline)) {
             Set<Long> signed=new HashSet<>(); entries.stream().filter(r->ActivityCatalogService.OCCUPYING.contains(r.getStatus())).forEach(r->signed.add(r.getUserId()));
             if(p.choice()) {
-                List<Long> ids=list(project.getId()).stream().filter(item->Objects.equals(ActivityPolicy.of(item).group(),p.group())).map(Activity::getId).toList();
-                for(Long id:participants) if(registrations.findByUserIdAndActivityIdInAndStatusIn(id,ids,ActivityCatalogService.OCCUPYING).size()<p.choices()) notify(id,a,"activity.deadline","deadline-group:"+project.getId()+":"+p.group()+":"+deadline+":"+id);
+                // 至多 M 项或 M 为 0 时没有必须完成的项数，不催选。
+                if(p.countFloor()>0) { List<Long> ids=list(project.getId()).stream().filter(item->Objects.equals(ActivityPolicy.of(item).group(),p.group())).map(Activity::getId).toList();
+                    for(Long id:participants) if(registrations.findByUserIdAndActivityIdInAndStatusIn(id,ids,ActivityCatalogService.OCCUPYING).size()<p.countFloor()) notify(id,a,"activity.deadline","deadline-group:"+project.getId()+":"+p.group()+":"+deadline+":"+id); }
             } else for(Long id:participants) if(!signed.contains(id)) notify(id,a,"activity.deadline","deadline:"+a.getId()+":"+deadline+":"+id);
         }
         if(p.startReminder() && !now.isBefore(start) && now.isBefore(start.plusDays(1))) for(Registration r:entries)
             if(r.getStatus()==RegistrationStatus.APPROVED && participants.contains(r.getUserId())) notify(r.getUserId(),a,"activity.start","start:"+a.getId()+":"+start+":"+r.getUserId());
-        if(p.choice() && !now.isBefore(deadline) && now.isBefore(deadline.plusDays(1))) {
+        if(p.choice() && p.countFloor()>0 && !now.isBefore(deadline) && now.isBefore(deadline.plusDays(1))) {
             List<Long> ids=list(project.getId()).stream().filter(item->Objects.equals(ActivityPolicy.of(item).group(),p.group())).map(Activity::getId).toList();
-            for(Long id:participants) if(registrations.findByUserIdAndActivityIdInAndStatusIn(id,ids,ActivityCatalogService.OCCUPYING).size()<p.choices()) {
+            for(Long id:participants) if(registrations.findByUserIdAndActivityIdInAndStatusIn(id,ids,ActivityCatalogService.OCCUPYING).size()<p.countFloor()) {
                 notify(id,a,"activity.incomplete","incomplete:"+project.getId()+":"+p.group()+":"+deadline+":"+id);
                 notify(project.getOwnerId(),a,"activity.incompleteOwner","incomplete-owner:"+project.getId()+":"+p.group()+":"+deadline+":"+id);
             }

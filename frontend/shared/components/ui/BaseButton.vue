@@ -1,8 +1,9 @@
-<!-- 按钮有 solid、outline、pill、icon 四种样式。loading 时禁用按钮，文案由默认 slot 传入。 -->
+<!-- 按钮有 solid、outline、pill、icon 四种样式。loading 时禁用按钮，文案由默认 slot 传入。
+     tone="danger" 把强调绿换成危险色，用于删除、移除、退出这类不可逆操作。 -->
 <template>
   <button
     class="base-btn"
-    :class="[`base-btn--${variant}`, `base-btn--${size}`, { 'is-block': block, 'is-loading': loading }]"
+    :class="[`base-btn--${variant}`, `base-btn--${size}`, { 'is-block': block, 'is-loading': loading, 'is-danger': tone === 'danger' }]"
     :type="type"
     :disabled="disabled || loading"
     @click="$emit('click', $event)"
@@ -25,6 +26,11 @@ export default {
       type: String,
       default: "md",
       validator: (v) => ["sm", "md"].includes(v),
+    },
+    tone: {
+      type: String,
+      default: "default",
+      validator: (v) => ["default", "danger"].includes(v),
     },
     type: { type: String, default: "button" },
     disabled: { type: Boolean, default: false },
@@ -110,6 +116,32 @@ export default {
 .base-btn--outline:disabled {
   border-color: color-mix(in srgb, var(--pencil) 40%, var(--border));
   color: color-mix(in srgb, var(--pencil) 55%, var(--ink));
+}
+
+/* danger 色调：几何和状态与各变体一致，只把 --pencil 换成 --danger。 */
+.base-btn--outline.is-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.base-btn--outline.is-danger:not(:disabled):hover {
+  background: var(--danger);
+  color: var(--on-accent);
+}
+.base-btn--outline.is-danger:disabled {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+  color: color-mix(in srgb, var(--danger) 55%, var(--ink));
+}
+.base-btn--solid.is-danger {
+  background-color: var(--danger);
+  border-color: var(--danger);
+}
+.base-btn--solid.is-danger:disabled {
+  background-color: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
+}
+.base-btn.is-danger:focus-visible {
+  outline-color: var(--danger);
 }
 
 /* pill 胶囊 CTA（来源 Home.enter-cta） */

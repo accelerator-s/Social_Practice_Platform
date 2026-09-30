@@ -165,6 +165,22 @@ input[type="password"]::placeholder {
   background: color-mix(in srgb, var(--ink) 42%, transparent);
 }
 
+/* 智能滚动条：标了 .smart-scrollbar 的滚动容器静止时不显示，滚动时才浮现。
+   必须排在通用规则之后：同权重靠后生效，否则压不住上面的 hover 态。
+   标准属性供 Chromium / Firefox，::-webkit- 伪元素留给不支持标准属性的 WebKit。 */
+.smart-scrollbar {
+  scrollbar-color: transparent transparent;
+}
+.smart-scrollbar::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+.smart-scrollbar.is-scrolling {
+  scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent;
+}
+.smart-scrollbar.is-scrolling::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink) 25%, transparent);
+}
+
 /* 移动端：内容页收紧左右内边距，顶部留出菜单空间。
    .page 内容页在窄屏保留左右留白。 */
 @media (max-width: 48rem) {

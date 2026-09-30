@@ -54,34 +54,32 @@
     <BaseEmpty v-else-if="!activities.length" :text="$t('portal.activitiesPanel.empty')" icon="calendar" />
     <ul v-else class="acts__list">
       <li v-for="a in activities" :key="a.id" class="acts__item">
-        <div class="acts__summary">
-          <div class="acts__id">
-            <span class="acts__title" :title="a.title">{{ a.title }}</span>
-            <span class="acts__meta">
-              {{ a.date }}<template v-if="a.endDate && a.endDate !== a.date"> ~ {{ a.endDate }}</template> · {{ a.place }}
-              <template v-if="locationNames(a)">
-                · {{ $t("portal.activitiesPanel.locationsLabel") }}：{{ locationNames(a) }}
-              </template>
-              · {{ $t("portal.activitiesPanel.enrolled", { n: a.enrolled }) }} ·
-              <template v-if="a.capacity > 0">{{ $t("portal.activitiesPanel.capacity", { n: a.capacity }) }}</template>
-              <template v-else>{{ $t("portal.activitiesPanel.capacityUnlimited") }}</template>
-            </span>
-            <p v-if="a.description" class="acts__desc">{{ a.description }}</p>
-          </div>
-          <div class="acts__actions">
-
-            <BaseButton v-if="canManage" variant="outline" size="sm" @click="startEdit(a)">
-              {{ $t("portal.activitiesPanel.edit") }}
-            </BaseButton>
-            <BaseButton
-              v-if="canManage"
-              variant="outline"
-              size="sm"
-              @click="onDelete(a)"
-            >
-              {{ $t("portal.activitiesPanel.remove") }}
-            </BaseButton>
-          </div>
+        <div class="acts__id">
+          <span class="acts__title" :title="a.title">{{ a.title }}</span>
+          <span class="acts__meta">
+            {{ a.date }}<template v-if="a.endDate && a.endDate !== a.date"> ~ {{ a.endDate }}</template> · {{ a.place }}
+            <template v-if="locationNames(a)">
+              · {{ $t("portal.activitiesPanel.locationsLabel") }}：{{ locationNames(a) }}
+            </template>
+            · {{ $t("portal.activitiesPanel.enrolled", { n: a.enrolled }) }} ·
+            <template v-if="a.capacity > 0">{{ $t("portal.activitiesPanel.capacity", { n: a.capacity }) }}</template>
+            <template v-else>{{ $t("portal.activitiesPanel.capacityUnlimited") }}</template>
+          </span>
+          <p v-if="a.description" class="acts__desc">{{ a.description }}</p>
+        </div>
+        <div class="acts__actions">
+          <BaseButton v-if="canManage" variant="outline" size="sm" @click="startEdit(a)">
+            {{ $t("portal.activitiesPanel.edit") }}
+          </BaseButton>
+          <BaseButton
+            v-if="canManage"
+            variant="outline"
+            size="sm"
+            tone="danger"
+            @click="onDelete(a)"
+          >
+            {{ $t("portal.activitiesPanel.remove") }}
+          </BaseButton>
         </div>
 
         <div v-if="applicationsFor(a.id).length" class="acts__registrations">
@@ -168,7 +166,7 @@ function emptyForm() {
     capacity: 0,
     description: "",
     locationSeqs: [],
-    policy: { mode: "optional", group: "", choices: 0, reviewRequired: true, registrationDeadline: "", cancelDeadline: "", startTime: "09:00", deadlineReminder: true, startReminder: true, preventConflict: false },
+    policy: { mode: "optional", group: "", choices: 0, countMode: "", reviewRequired: true, registrationDeadline: "", cancelDeadline: "", startTime: "09:00", deadlineReminder: true, startReminder: true, preventConflict: false },
   };
 }
 
@@ -438,24 +436,24 @@ export default {
   gap: 0.7rem;
   list-style: none;
 }
+/* 编辑/删除要卡在整个卡片高度上居中，所以卡片排成 grid：按钮跨两行，
+   报名块单独占第二行且通栏，分隔线不会被右侧按钮截断。 */
 .acts__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.8rem;
   padding: 0.8rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
-.acts__summary {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
-}
 .acts__id {
-  flex: 1;
+  grid-area: 1 / 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  margin-right: auto;
 }
 .acts__title {
   font-size: 0.95rem;
@@ -480,12 +478,12 @@ export default {
   margin-top: 0.35rem;
 }
 .acts__actions {
+  grid-area: 1 / 2 / 3 / 3;
   display: flex;
-  flex-shrink: 0;
   gap: 0.5rem;
 }
 .acts__registrations {
-  width: 100%;
+  grid-area: 2 / 1 / 3 / 3;
   margin-top: 0.8rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);

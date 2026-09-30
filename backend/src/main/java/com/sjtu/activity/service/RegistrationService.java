@@ -167,7 +167,7 @@ public class RegistrationService {
         }
 
         policies.checkWindow(activity, true);
-        if (ActivityPolicy.of(activity).choice()) throw ActivityPolicyService.fail("CHOICE_GROUP_REQUIRED", "选修活动请整组更换，不能单独减少必选数量");
+        if (ActivityPolicy.of(activity).choice()) throw ActivityPolicyService.fail("CHOICE_GROUP_REQUIRED", "选修活动请整组更换，不能单独减少参加项数");
         registration.setStatus(RegistrationStatus.CANCELLED);
         registration.setDecidedAt(Instant.now());
         registration.setDecidedBy(currentUser.id());

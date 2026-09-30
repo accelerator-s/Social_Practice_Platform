@@ -211,10 +211,11 @@ export default {
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   margin-top: 0.6rem;
 }
+/* 实心绿主按钮：左右留白比 md 默认收窄，min-height 定高比默认矮一档。 */
 .ws-dash__create {
   flex: 0 0 auto;
-  min-height: 2.75rem;
-  padding-inline: 1.4rem;
+  min-height: 2.5rem;
+  padding-inline: 1rem;
   border-radius: var(--radius-sm);
   border-color: color-mix(in srgb, var(--pencil) 95%, var(--surface));
   background-color: color-mix(in srgb, var(--pencil) 95%, var(--surface));

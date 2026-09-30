@@ -123,7 +123,6 @@ import {
 import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
-import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import StatusTag from "../../components/my-projects/shell/StatusTag.vue";
@@ -145,7 +144,6 @@ export default {
   components: {
     HeadingSeparator,
     BaseBackLink,
-    BaseButton,
     BaseEmpty,
     BaseLoading,
     StatusTag,
@@ -384,6 +382,13 @@ export default {
   line-height: 1.4;
 }
 .manage >>> button.base-btn:not(.base-btn--icon) { min-width: 4.2rem; }
+/* 进度安排的完成/撤销、活动卡片的编辑/删除都是行内次要操作，允许比页内表单控件矮一档。
+   必须带上 .manage 前缀：否则会被上面这条归一化规则按优先级盖掉。 */
+.manage >>> .schedule__actions button.base-btn:not(.base-btn--icon),
+.manage >>> .acts__actions button.base-btn:not(.base-btn--icon) {
+  min-height: 2rem;
+  padding: 0.3rem 1rem;
+}
 .manage >>> .acts__add,
 .manage >>> .selection-groups__add {
   min-height: 2.25rem;
@@ -496,9 +501,12 @@ export default {
   .manage >>> .selection-groups__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
   .manage >>> .acts__form-actions > .base-btn,
   .manage >>> .selection-groups__actions > .base-btn { flex: 1 1 6rem; }
-  .manage >>> .acts__summary { flex-wrap: wrap; }
-  .manage >>> .acts__id { flex-basis: 100%; }
-  .manage >>> .acts__actions { margin-left: auto; flex-wrap: wrap; }
+  /* 窄屏回到单列：按钮、报名块各占一行（DOM 顺序即上下顺序）。 */
+  .manage >>> .acts__item { grid-template-columns: minmax(0, 1fr); }
+  .manage >>> .acts__id,
+  .manage >>> .acts__actions,
+  .manage >>> .acts__registrations { grid-area: auto; }
+  .manage >>> .acts__actions { justify-self: end; margin-top: 0.8rem; flex-wrap: wrap; }
   .manage >>> .selection-groups__saved li { flex-wrap: wrap; }
   .manage >>> .selection-groups__saved li > div { flex: 1 1 12rem; }
   .manage__main {

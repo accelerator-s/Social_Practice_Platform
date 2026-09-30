@@ -94,10 +94,7 @@
           </button>
         </li>
       </ul>
-      <p v-else class="basic-form__hint">{{ $t("portal.myProjectEdit.locationsEmpty") }}</p>
-
-      <p class="basic-form__hint">{{ $t("portal.myProjectEdit.locationHint") }}</p>
-      <LocationPicker ref="picker" @change="pendingLocation = $event" />
+      <LocationPicker ref="picker" class="basic-form__location-picker" @change="pendingLocation = $event" />
       <div class="basic-form__location-actions">
         <button
           type="button"
@@ -307,6 +304,10 @@ export default {
   border-color: var(--danger);
   color: var(--danger);
 }
+.basic-form__location-picker >>> .picker__search-button {
+  min-width: 5.5rem;
+  padding-inline: 1.2rem;
+}
 .basic-form__location-actions {
   display: flex;
   align-items: center;
@@ -316,8 +317,10 @@ export default {
 .basic-form__location-add {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 6.5rem;
   min-height: 2.25rem;
-  padding: 0.45rem 0.75rem;
+  padding: 0.45rem 1.2rem;
   border: 1px solid var(--pencil);
   border-radius: var(--radius-sm);
   background: transparent;

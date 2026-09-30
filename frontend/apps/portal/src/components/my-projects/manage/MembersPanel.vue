@@ -2,13 +2,12 @@
   <div class="members">
     <section v-if="canManage" class="members__controls">
       <template v-if="membershipEnabled">
-        <div class="members__recruitment">
-          <div class="members__recruitment-copy">
+        <section class="members__recruitment members__card">
+          <div class="members__recruitment-body">
             <div class="members__recruitment-title">
-              <h3>{{ $t("portal.membersPanel.recruitmentTitle") }}</h3>
-              <StatusTag :status="recruitmentStatus" />
+              <h3 class="members__heading"><BaseIcon name="user-plus" :size="18" />{{ $t("portal.membersPanel.recruitmentTitle") }}</h3>
+              <StatusTag class="members__recruitment-tag" :status="recruitmentStatus" />
             </div>
-            <p>{{ $t(recruitmentDescriptionKey) }}</p>
             <div class="members__recruitment-meta">
               <span>
                 {{
@@ -30,31 +29,32 @@
             />
             <span v-if="recruitmentSaving">{{ $t("portal.membersPanel.recruitmentSaving") }}</span>
           </div>
-        </div>
+        </section>
 
-        <form class="members__limit" @submit.prevent="submitMemberLimit">
-          <div>
-            <label for="member-limit">{{ $t("portal.membersPanel.memberLimitLabel") }}</label>
-            <p>{{ $t("portal.membersPanel.memberLimitHint") }}</p>
+        <form class="members__limit members__card" @submit.prevent="submitMemberLimit">
+          <div class="members__limit-text">
+            <label for="member-limit" class="members__heading"><BaseIcon name="sliders" :size="18" />{{ $t("portal.membersPanel.memberLimitLabel") }}</label>
+            <p class="members__limit-hint">{{ $t("portal.membersPanel.memberLimitHint") }}</p>
           </div>
-          <input
-            id="member-limit"
-            v-model.number="memberLimitInput"
-            type="number"
-            min="1"
-            max="500"
-            step="1"
-            :disabled="memberLimitSaving"
-            required
-          />
-          <BaseButton type="submit" variant="outline" size="sm" :loading="memberLimitSaving">
-            {{ $t("portal.membersPanel.memberLimitSave") }}
-          </BaseButton>
+          <div class="members__limit-control">
+            <input
+              id="member-limit"
+              v-model.number="memberLimitInput"
+              type="number"
+              min="1"
+              max="500"
+              step="1"
+              :disabled="memberLimitSaving"
+              required
+            />
+            <BaseButton type="submit" variant="outline" size="sm" :loading="memberLimitSaving">
+              {{ $t("portal.membersPanel.memberLimitSave") }}
+            </BaseButton>
+          </div>
         </form>
 
-        <div class="members__invite-section">
-          <h3>{{ $t("portal.membersPanel.inviteTitle") }}</h3>
-          <p>{{ $t("portal.membersPanel.inviteHint") }}</p>
+        <div class="members__invite-section members__card">
+          <h3 class="members__heading"><BaseIcon name="mail" :size="18" />{{ $t("portal.membersPanel.inviteTitle") }}</h3>
           <form class="members__invite" @submit.prevent="submitInvitation">
             <input
               v-model.trim="inviteEmail"
@@ -72,8 +72,8 @@
           </p>
         </div>
 
-        <div v-if="applications.length" class="members__applications">
-          <h3>{{ $t("portal.membersPanel.applications") }}</h3>
+        <div v-if="applications.length" class="members__applications members__card">
+          <h3 class="members__heading"><BaseIcon name="clipboard" :size="18" />{{ $t("portal.membersPanel.applications") }}</h3>
           <ul>
             <li v-for="application in applications" :key="application.id">
               <div>
@@ -101,20 +101,24 @@
           </ul>
         </div>
       </template>
-      <p v-else class="members__hint">{{ $t("portal.membersPanel.approvedOnly") }}</p>
+      <p v-else class="members__hint members__card">{{ $t("portal.membersPanel.approvedOnly") }}</p>
     </section>
 
-    <h3 v-if="members.length" class="members__section-title">{{ $t("portal.membersPanel.members") }}</h3>
-    <BaseEmpty v-if="!members.length" :text="$t('portal.membersPanel.empty')" icon="users" />
+    <section class="members__directory members__card">
+    <h3 v-if="members.length" class="members__section-title members__heading"><BaseIcon name="users" :size="18" />{{ $t("portal.membersPanel.members") }}</h3>
+    <BaseEmpty v-if="!members.length" class="members__empty" :text="$t('portal.membersPanel.empty')" icon="users" />
     <ul v-else class="members__list">
       <li v-for="m in members" :key="m.id" class="members__item">
         <div class="members__id">
-          <span class="members__name">{{ m.name }}</span>
-          <span v-if="m.studentId" class="members__sid">{{ m.studentId }}</span>
-          <span v-if="m.email" class="members__sid">{{ m.email }}</span>
+          <span class="members__name" :title="m.name">{{ m.name }}</span>
+          <span v-if="m.studentId || m.email" class="members__sid">
+            {{ m.studentId }}<template v-if="m.studentId && m.email"> · </template>{{ m.email }}
+          </span>
         </div>
-        <StatusTag :status="m.role" />
-        <StatusTag :status="m.status" />
+        <div class="members__tags">
+          <StatusTag :status="m.role" />
+          <StatusTag :status="m.status" />
+        </div>
         <div v-if="canManage && m.role === 'member'" class="members__actions">
           <template v-if="m.status === 'leave_requested'">
             <BaseButton
@@ -136,6 +140,7 @@
             v-else-if="m.status === 'active'"
             variant="outline"
             size="sm"
+            tone="danger"
             @click="$emit('remove', m.id)"
           >
             {{ $t("portal.membersPanel.remove") }}
@@ -149,22 +154,25 @@
       class="members__leave"
       variant="outline"
       size="sm"
+      tone="danger"
       @click="$emit('request-leave')"
     >
       {{ $t("portal.membersPanel.requestLeave") }}
     </BaseButton>
+    </section>
   </div>
 </template>
 
 <script>
 import BaseButton from "@shared/components/ui/BaseButton.vue";
+import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseSwitch from "@shared/components/ui/BaseSwitch.vue";
 import StatusTag from "../shell/StatusTag.vue";
 
 export default {
   name: "MembersPanel",
-  components: { BaseButton, BaseEmpty, BaseSwitch, StatusTag },
+  components: { BaseButton, BaseIcon, BaseEmpty, BaseSwitch, StatusTag },
   props: {
     members: { type: Array, default: () => [] },
     applications: { type: Array, default: () => [] },
@@ -203,12 +211,6 @@ export default {
       if (!this.recruitmentEnabled) return "closed";
       return this.listingStatus === "online" ? "recruiting" : "paused";
     },
-    recruitmentDescriptionKey() {
-      if (!this.recruitmentEnabled) return "portal.membersPanel.recruitmentClosedDescription";
-      return this.listingStatus === "online"
-        ? "portal.membersPanel.recruitmentOpenDescription"
-        : "portal.membersPanel.recruitmentOfflineDescription";
-    },
   },
   methods: {
     submitInvitation() {
@@ -229,37 +231,58 @@ export default {
 
 <style scoped>
 .members__controls {
-  padding-bottom: 1.5rem;
-  margin-bottom: 1.5rem;
-  border-bottom: 1px solid var(--border);
+  display: grid;
+  /* 成员招募和成员名额并排成两张窄卡，其余卡片通栏铺满，间距统一收窄。 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
 }
+.members__card {
+  min-width: 0;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.members__invite-section,
+.members__applications,
+.members__hint { grid-column: 1 / -1; }
+.members__empty { margin-top: 0; }
+.members__card h3 { margin-top: 0; }
+.members__card p { overflow-wrap: anywhere; }
+.members__directory { min-width: 0; }
+/* 开关独占卡片右侧一列，靠 align-items 跟着卡片高度居中，不吊在标题那一行。 */
 .members__recruitment {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding-bottom: 1.2rem;
-  border-bottom: 1px solid var(--border);
+  align-items: center;
+  gap: 0.75rem;
 }
-.members__recruitment-copy {
+.members__recruitment-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   min-width: 0;
 }
 .members__recruitment-title {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  flex-wrap: wrap;
+  white-space: nowrap;
+}
+/* 标签贴着标题，比默认 chip 收一号，避免抢过标题的视觉重量。 */
+.members__recruitment-title .members__recruitment-tag {
+  font-size: 0.68rem;
+  padding: 0.18rem 0.5rem;
 }
 .members__recruitment-title h3,
 .members__invite-section h3,
 .members__applications h3,
 .members__section-title {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.5;
   color: var(--ink);
 }
-.members__recruitment-copy > p,
 .members__invite-section > p {
   margin-top: 0.35rem;
   font-size: 0.875rem;
@@ -268,14 +291,16 @@ export default {
 }
 .members__recruitment-meta {
   display: flex;
-  gap: 0.5rem 1rem;
-  flex-wrap: wrap;
-  margin-top: 0.65rem;
+  gap: 0.75rem;
+  white-space: nowrap;
+  overflow-x: auto;
   font-size: 0.8rem;
+  line-height: 1.5;
   color: var(--pencil);
 }
+/* 开关靠 margin-left 顶到卡片右侧自成一块，保留中段留白，不再挤在标题行里。 */
 .members__recruitment-control {
-  min-width: 4.8rem;
+  margin-left: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -290,27 +315,41 @@ export default {
   color: var(--danger);
   font-size: 0.85rem;
 }
+/* 标题和提示摞成左列，数字框加保存按钮作为右列整体跟着卡片高度居中。 */
 .members__limit {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 5.5rem auto;
-  align-items: end;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.7rem;
-  padding-top: 1.2rem;
 }
-.members__limit label {
-  display: block;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--ink);
+.members__limit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
 }
-.members__limit p {
-  margin-top: 0.25rem;
-  font-size: 0.8rem;
+.members__limit-hint {
+  margin: 0;
+  font-size: 0.78rem;
   line-height: 1.5;
   color: var(--ink-secondary);
 }
+.members__limit label {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.members__limit-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
 .members__limit input {
-  width: 100%;
+  /* 数字框只留够三位数加原生步进箭头，别在数字和箭头之间留大片空白。 */
+  flex: none;
+  width: 4.25rem;
   min-width: 0;
   height: 2.25rem;
   padding: 0.42rem 0.65rem;
@@ -331,9 +370,6 @@ export default {
   color: var(--danger);
   font-size: 0.78rem;
 }
-.members__invite-section {
-  padding-top: 1.2rem;
-}
 .members__invite {
   display: flex;
   align-items: center;
@@ -352,13 +388,12 @@ export default {
   font: inherit;
   font-size: 0.875rem;
 }
-.members__applications {
-  margin-top: 1.4rem;
-}
 .members__applications h3 {
   margin-bottom: 0.6rem;
 }
 .members__applications ul {
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -387,6 +422,8 @@ export default {
   color: var(--ink-secondary);
 }
 .members__list {
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -406,20 +443,34 @@ export default {
   border-radius: var(--radius-sm);
 }
 .members__id {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 0.25rem;
   margin-right: auto;
 }
 .members__name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.5;
   color: var(--ink);
 }
 .members__sid {
+  white-space: nowrap;
+  overflow-x: auto;
   font-size: 0.8rem;
   color: var(--ink-secondary);
   line-height: 1.5;
+}
+.members__tags {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0.5rem;
 }
 .members__actions {
   display: flex;
@@ -429,21 +480,37 @@ export default {
 .members__leave {
   margin-top: 1rem;
 }
-@media (max-width: 38rem) {
-  .members__recruitment {
-    gap: 0.8rem;
+.members__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.members__heading > .base-icon {
+  flex: 0 0 18px;
+  color: var(--ink-secondary);
+}
+/* 并排两张卡放不下时回到上下堆叠。 */
+@media (max-width: 48rem) {
+  .members__controls {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+@media (max-width: 38rem) {
   .members__invite {
     flex-direction: column;
+    align-items: stretch;
   }
-  .members__limit {
-    grid-template-columns: 1fr auto;
-  }
-  .members__limit > div {
-    grid-column: 1 / -1;
-  }
+  .members__invite input { flex: auto; width: 100%; }
+  /* 一行排不下时标题和提示独占一行，数字框与保存按钮挪到下一行铺满。 */
+  .members__limit { flex-wrap: wrap; }
+  .members__limit-text { flex: 1 1 100%; }
+  .members__limit-control { flex: 1 1 auto; }
+  .members__limit-control input { flex: 1 1 auto; width: auto; }
   .members__applications li {
     flex-direction: column;
+    align-items: stretch;
   }
+  .members__applications li > div { min-width: 0; overflow-wrap: anywhere; }
+  .members__actions { justify-content: flex-end; }
 }
 </style>

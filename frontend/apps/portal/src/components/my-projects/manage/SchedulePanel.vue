@@ -24,6 +24,7 @@
             </BaseTag>
             <BaseButton
               v-if="canManage"
+              :tone="s.done === true ? 'danger' : 'default'"
               variant="outline"
               size="sm"
               :loading="savingIndex === i"
@@ -76,7 +77,7 @@ export default {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
 }
@@ -85,7 +86,7 @@ export default {
   grid-template-columns: 2rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
-  padding: 1rem 1.25rem;
+  padding: 0.7rem 1.1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -98,7 +99,7 @@ export default {
 .schedule__body {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.22rem;
   min-width: 0;
 }
 .schedule__phase {
@@ -110,11 +111,11 @@ export default {
 .schedule__date {
   color: var(--ink-secondary);
   font-size: 0.8rem;
-  line-height: 1.6;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
 .schedule__date time { white-space: nowrap; }
-.schedule__actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.schedule__actions { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
 .schedule__status { white-space: nowrap; }
 .schedule__status--ongoing {
   color: var(--pencil);
@@ -123,10 +124,9 @@ export default {
 }
 .schedule__status--completed {
   color: var(--ink);
-  background: var(--accent-soft);
 }
 @media (max-width: 40rem) {
-  .schedule__item { gap: 0.65rem; padding: 0.9rem; grid-template-columns: 1.5rem minmax(0, 1fr); }
+  .schedule__item { gap: 0.6rem; padding: 0.7rem; grid-template-columns: 1.5rem minmax(0, 1fr); }
   .schedule__actions { grid-column: 2; justify-self: start; }
 }
 </style>

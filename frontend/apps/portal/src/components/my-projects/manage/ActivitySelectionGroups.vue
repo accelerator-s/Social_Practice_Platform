@@ -7,7 +7,7 @@
       <li v-for="group in groups" :key="group.name">
         <div>
           <h4>{{ group.name }}</h4>
-          <p>{{ t('rule', { n: group.items.length, m: group.choices }) }} · {{ t('deadlineValue', { date: displayDeadline(group.deadline) }) }}</p>
+          <p>{{ ruleText(group.items.length, group.choices, group.countMode) }} · {{ t('deadlineValue', { date: displayDeadline(group.deadline) }) }}</p>
           <p v-if="group.items.some(isOccupied)">{{ t('locked') }}</p>
         </div>
         <BaseButton size="sm" variant="outline" :disabled="group.items.some(isOccupied)" @click="start(group)">{{ $t('portal.activitiesPanel.edit') }}</BaseButton>
@@ -34,14 +34,17 @@
         <BaseFormItem stacked :label="t('name')" :for-id="`${fieldId}-name`">
           <BaseInput :id="`${fieldId}-name`" v-model="form.group" :placeholder="t('namePlaceholder')" maxlength="40" :disabled="saving || !!originalName" :invalid="!!errors.name" />
         </BaseFormItem>
-        <BaseFormItem stacked :label="t('count')" :for-id="`${fieldId}-count`">
-          <BaseSelect :id="`${fieldId}-count`" v-model="form.choices" :options="countOptions" :placeholder="t('selectFirst')" :disabled="saving || !form.activityIds.length" :invalid="!!errors.count" />
+        <BaseFormItem stacked :label="t('requirement')" :for-id="`${fieldId}-count-mode`">
+          <div class="selection-groups__requirement">
+            <BaseSelect :id="`${fieldId}-count-mode`" v-model="form.countMode" :options="countModeOptions" :disabled="saving" />
+            <BaseSelect v-model="form.choices" :options="countOptions" :placeholder="t('selectFirst')" :disabled="saving || !form.activityIds.length" :invalid="!!errors.count" />
+          </div>
         </BaseFormItem>
         <BaseFormItem class="selection-groups__deadline" stacked :label="t('deadline')" :for-id="`${fieldId}-deadline`">
           <BaseDateTimeField :input-id="`${fieldId}-deadline`" v-model="form.registrationDeadline" :disabled="saving" />
         </BaseFormItem>
       </div>
-      <p class="selection-groups__preview" aria-live="polite">{{ form.activityIds.length ? t('rule', { n: form.activityIds.length, m: form.choices }) : t('selectFirst') }}</p>
+      <p class="selection-groups__preview" aria-live="polite">{{ form.activityIds.length ? ruleText(form.activityIds.length, form.choices, form.countMode) : t('selectFirst') }}</p>
       <div class="selection-groups__actions">
         <BaseButton type="submit" size="sm" :loading="saving">{{ t('save') }}</BaseButton>
         <BaseButton size="sm" variant="outline" :disabled="saving" @click="editing = false">{{ $t('portal.activitiesPanel.cancel') }}</BaseButton>
@@ -59,7 +62,7 @@ import BaseInput from '@shared/components/ui/form/BaseInput.vue';
 import BaseSelect from '@shared/components/ui/form/BaseSelect.vue';
 import BaseDateTimeField from '@shared/components/ui/form/BaseDateTimeField.vue';
 
-const emptyForm = () => ({ group: '', activityIds: [], choices: 1, registrationDeadline: '' });
+const emptyForm = () => ({ group: '', activityIds: [], countMode: 'exact', choices: 1, registrationDeadline: '' });
 
 export default {
   name: 'ActivitySelectionGroups',
@@ -89,26 +92,37 @@ export default {
         if (policy?.mode !== 'choice') continue;
         let group = groups.find(item => item.name === policy.group);
         if (!group) {
-          group = { name: policy.group, choices: policy.choices, deadline: policy.registrationDeadline, items: [] };
+          group = { name: policy.group, countMode: policy.countMode, choices: policy.choices, deadline: policy.registrationDeadline, items: [] };
           groups.push(group);
         }
         group.items.push(activity);
       }
       return groups;
     },
+    countModeOptions() {
+      return [
+        { value: 'exact', label: this.t('countExact') },
+        { value: 'min', label: this.t('countMin') },
+        { value: 'max', label: this.t('countMax') },
+      ];
+    },
     countOptions() {
-      return Array.from({ length: this.form.activityIds.length }, (_, i) => ({ value: i + 1, label: this.t('items', { n: i + 1 }) }));
+      return Array.from({ length: this.form.activityIds.length + 1 }, (_, i) => ({ value: i, label: this.t('items', { n: i }) }));
     },
   },
   watch: {
     open() { this.deadlineMessage = ''; },
     'form.activityIds'(ids) {
-      this.form.choices = Math.max(1, Math.min(Number(this.form.choices), ids.length));
+      this.form.choices = Math.max(0, Math.min(Number(this.form.choices), ids.length));
     },
     projectId() { this.editing = false; this.notice = ''; },
   },
   methods: {
     t(key, params) { return this.$t(`portal.activitySelection.${key}`, params); },
+    ruleText(n, m, countMode) {
+      const key = { exact: 'ruleExact', min: 'ruleMin', max: 'ruleMax' }[countMode];
+      return this.t(key, { n, m });
+    },
     displayDeadline(value) { return (value || '').replace('T', ' ').slice(0, 16); },
     isOccupied(activity) {
       return activity.enrolled > 0 || this.applications.some(item => String(item.activityId) === String(activity.id) && ['pending', 'approved'].includes(item.status));
@@ -121,7 +135,9 @@ export default {
     },
     start(group) {
       this.originalName = group?.name || '';
-      this.form = group ? { group: group.name, activityIds: group.items.map(item => item.id), choices: group.choices, registrationDeadline: group.deadline } : emptyForm();
+      this.form = group
+        ? { group: group.name, activityIds: group.items.map(item => item.id), countMode: group.countMode, choices: group.choices, registrationDeadline: group.deadline }
+        : emptyForm();
       this.errors = {}; this.error = ''; this.notice = ''; this.editing = true;
     },
     async save() {
@@ -131,7 +147,8 @@ export default {
       const selected = this.activities.filter(item => this.form.activityIds.includes(item.id));
       if (!name) this.errors.name = this.t('nameRequired');
       else if (!this.originalName && this.groups.some(group => group.name === name)) this.errors.name = this.t('duplicate');
-      if (!selected.length || !Number.isInteger(Number(this.form.choices)) || this.form.choices < 1 || this.form.choices > selected.length) this.errors.count = this.t('selectFirst');
+      if (!selected.length) this.errors.count = this.t('selectFirst');
+      else if (!Number.isInteger(Number(this.form.choices)) || this.form.choices < 0 || this.form.choices > selected.length) this.errors.count = this.t('countInvalid');
       const deadline = this.form.registrationDeadline;
       if (!deadline) this.deadlineMessage = this.t('deadlineRequired');
       else if (selected.some(item => deadline > `${item.date}T${item.policy?.startTime || '09:00'}`)) this.deadlineMessage = this.t('deadlineHint');
@@ -199,7 +216,11 @@ export default {
 .selection-groups__option > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .selection-groups__option strong { font-size: 0.95rem; line-height: 1.5; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .selection-groups__date { display: block; font-size: 0.8rem; line-height: 1.5; color: var(--ink-secondary); white-space: nowrap; overflow-x: auto; }
-.selection-groups__settings { display:grid; grid-template-columns:minmax(0,1fr) minmax(10rem,0.6fr); gap:1.25rem; max-width:44rem; }
+.selection-groups__settings { display:grid; grid-template-columns:minmax(0,1fr) minmax(15rem,0.9fr); gap:1.25rem; max-width:44rem; }
+.selection-groups__requirement { display:flex; gap:0.6rem; min-width:0; }
+.selection-groups__requirement > * { min-width:0; }
+.selection-groups__requirement > :first-child { flex:0 0 6rem; }
+.selection-groups__requirement > :last-child { flex:1; }
 .selection-groups__settings > * { min-width:0; }
 .selection-groups__deadline { grid-column:1 / -1; max-width:30rem; }
 .selection-groups .selection-groups__preview { margin:0; padding:0.75rem 1rem; background:var(--accent-soft); border-radius:var(--radius-sm); color:var(--ink); }

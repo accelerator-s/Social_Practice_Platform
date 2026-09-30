@@ -98,16 +98,23 @@ export default {
   margin-top: 1rem;
 }
 .schedule-form__locations {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   gap: 0.7rem;
   margin-top: 0.75rem;
 }
 .schedule-form__locations-label {
-  flex: none;
-  padding-top: 0.35rem;
   font-size: 0.8rem;
+  line-height: 1.5;
   color: var(--ink-secondary);
+}
+.schedule-form__locations >>> .seq-picker__empty {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  opacity: 1;
 }
 .schedule-form__phase,
 .schedule-form__date {
@@ -177,7 +184,6 @@ export default {
   }
 }
 @media (max-width: 24rem) {
-  .schedule-form__locations { flex-direction: column; }
   .schedule-form__date { flex-basis: 100%; }
 }
 </style>

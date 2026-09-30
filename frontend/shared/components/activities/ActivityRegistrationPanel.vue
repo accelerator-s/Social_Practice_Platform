@@ -4,7 +4,7 @@
     <p v-if="profileIncomplete"><router-link class="text-link" :to="$loc({ name: $routes.portal.account.edit })">{{ $t('portal.registrationList.completeProfile') }}</router-link></p>
     <BaseEmpty v-if="!loading && !activities.length" :text="$t('common.map.noActivities')" />
     <div v-for="group in groups" :key="group.key" class="activity-panel__group">
-      <h3 v-if="group.choice">{{ group.key }} · {{ $t('portal.activityRules.chooseCount', { n: group.items.length, m: group.count }) }}</h3>
+      <h3 v-if="group.choice">{{ group.key }} · {{ requirementText(group) }}</h3>
       <ul class="activity-panel__list">
         <li v-for="a in group.items" :key="a.id">
           <div class="activity-panel__info">
@@ -22,7 +22,7 @@
           </div>
           <div v-if="participant" class="activity-panel__actions">
             <span v-if="policy(a).mode === 'required'">{{ $t('portal.activityRules.requiredLabel') }}</span>
-            <label v-else-if="group.choice && participant" class="activity-panel__choice"><input type="checkbox" :checked="(selections[group.key] || []).includes(a.id)" :disabled="busy || closed(a) || (full(a) && !hasRegistration(a))" @change="toggle(group.key, a.id, $event.target.checked)" />{{ $t('portal.activityRules.select') }}</label>
+            <label v-else-if="group.choice && participant" class="activity-panel__choice"><input type="checkbox" :checked="selectionsOf(group).includes(a.id)" :disabled="busy || closed(a) || (full(a) && !hasRegistration(a)) || capped(group, a.id)" @change="toggle(group.key, a.id, $event.target.checked)" />{{ $t('portal.activityRules.select') }}</label>
             <template v-else-if="participant && !group.choice">
               <BaseButton v-if="hasRegistration(a)" size="sm" variant="outline" :disabled="busy || cancellationClosed(a)" @click="act(a, true)">{{ $t('portal.projectActivities.withdraw') }}</BaseButton>
               <BaseButton v-else size="sm" :disabled="busy || closed(a) || full(a)" @click="act(a, false)">{{ closed(a) ? $t('portal.activityRules.closed') : full(a) ? $t('portal.projectActivities.full') : $t('portal.projectActivities.signup') }}</BaseButton>
@@ -31,8 +31,8 @@
         </li>
       </ul>
       <div v-if="group.choice && participant" class="activity-panel__group-actions">
-        <span>{{ $t('portal.activityRules.selectedCount', { n: (selections[group.key] || []).length, m: group.count }) }}</span>
-        <BaseButton size="sm" :disabled="busy || (selections[group.key] || []).length !== group.count || group.items.some(closed)" @click="submitGroup(group)">{{ $t('portal.activityRules.submitSelection') }}</BaseButton>
+        <span>{{ selectionText(group) }}</span>
+        <BaseButton size="sm" :disabled="busy || !withinLimit(group) || group.items.some(closed)" @click="submitGroup(group)">{{ $t('portal.activityRules.submitSelection') }}</BaseButton>
       </div>
     </div>
   </section>
@@ -50,7 +50,7 @@ export default {
   name:'ActivityRegistrationPanel', components:{BaseButton,BaseLoading,BaseEmpty,ExpandableText},
   props:{projectId:{type:String,required:true},initialActivities:{type:Array,default:()=>[]},locationSeqs:{type:Array,default:null}},
   data(){return{activities:[],selections:{},participant:false,signedIn:!!getCachedRole(),loading:false,loaded:false,busy:false,error:'',profileIncomplete:false}},
-  computed:{groups(){const groups=[];for(const a of this.activities){const p=this.policy(a);const key=p.mode==='choice'?p.group:'_optional';let group=groups.find(g=>g.key===key);if(!group){group={key,choice:p.mode==='choice',count:p.choices,items:[]};groups.push(group)}group.items.push(a)}return groups}},
+  computed:{groups(){const groups=[];for(const a of this.activities){const p=this.policy(a);const key=p.mode==='choice'?p.group:'_optional';let group=groups.find(g=>g.key===key);if(!group){group={key,choice:p.mode==='choice',count:p.choices,countMode:p.countMode,items:[]};groups.push(group)}group.items.push(a)}return groups}},
   watch:{projectId:'load',locationSeqs:'load',initialActivities(){if(!this.signedIn)this.activities=this.initialActivities}},
   created(){this.load()},
   methods:{
@@ -60,6 +60,13 @@ export default {
     cancellationClosed(a){return this.now()>(this.policy(a).cancelDeadline||this.policy(a).registrationDeadline||`${a.endDate||a.date}T23:59`)},
     full(a){return a.capacity>0&&a.enrolled>=a.capacity},hasRegistration(a){return ['pending','approved'].includes(a.registrationStatus)},
     dateRange(a){return a.endDate&&a.endDate!==a.date?`${a.date} — ${a.endDate}`:a.date},
+    selectionsOf(group){return this.selections[group.key]||[]},
+    // 恰好 M 项、至少 M 项、至多 M 项分别对应不同的可选区间，至多时下限为 0。
+    limits(group){const total=group.items.length;if(group.countMode==='min')return{min:group.count,max:total};if(group.countMode==='max')return{min:0,max:group.count};return{min:group.count,max:group.count}},
+    withinLimit(group){const n=this.selectionsOf(group).length,{min,max}=this.limits(group);return n>=min&&n<=max},
+    capped(group,id){return !this.selectionsOf(group).includes(id)&&this.selectionsOf(group).length>=this.limits(group).max},
+    requirementText(group){const key={exact:'chooseExact',min:'chooseMin',max:'chooseMax'}[group.countMode];return this.$t(`portal.activityRules.${key}`,{n:group.items.length,m:group.count})},
+    selectionText(group){const key={exact:'selectedExact',min:'selectedMin',max:'selectedMax'}[group.countMode];return this.$t(`portal.activityRules.${key}`,{n:this.selectionsOf(group).length,m:group.count})},
     async load(){const id=this.projectId;this.error='';this.profileIncomplete=false;if(!this.signedIn){this.activities=this.initialActivities;return}this.loading=true;try{const [items,membership]=await Promise.all([fetchActivities(id),fetchCurrentProjectMembership(id)]);if(id!==this.projectId)return;
       // 选修组始终展示全组，不能因地点筛选导致成员无法选满 M 项。
       this.activities=this.locationSeqs?items.filter(a=>this.policy(a).mode==='choice'||(a.locationSeqs||[]).some(n=>this.locationSeqs.includes(n))):items;
@@ -68,7 +75,7 @@ export default {
     toggle(group,id,checked){const next=[...(this.selections[group]||[])].filter(value=>value!==id);if(checked)next.push(id);this.$set(this.selections,group,next)},
     async perform(action){if(this.busy)return;this.busy=true;this.error='';this.profileIncomplete=false;try{await action();await this.load();this.$emit('changed')}catch(e){this.error=this.$notify(e.message);this.profileIncomplete=e.body?.error==='PROFILE_INCOMPLETE'}finally{this.busy=false}},
     act(a,cancel){return this.perform(()=>cancel?cancelRegistration(a.id):submitRegistration(a.id))},
-    submitGroup(group){return this.perform(()=>http(apiPath(`/locations/${encodeURIComponent(this.projectId)}/activity-selection`),{method:'POST',body:JSON.stringify({group:group.key,activityIds:this.selections[group.key]})}))},
+    submitGroup(group){return this.perform(()=>http(apiPath(`/locations/${encodeURIComponent(this.projectId)}/activity-selection`),{method:'POST',body:JSON.stringify({group:group.key,activityIds:this.selectionsOf(group)})}))},
   },
 };
 </script>
