@@ -85,8 +85,12 @@ class OutcomeIntegrationTest {
     @Autowired
     PasswordEncoder passwordEncoder;
 
+    @Autowired
+    com.sjtu.support.security.SecurityRateLimitRepository rateLimits;
+
     @BeforeEach
     void cleanDatabase() {
+        rateLimits.deleteAll();
         registrations.deleteAll();
         activities.deleteAll();
         outcomes.deleteAll();
@@ -535,6 +539,149 @@ class OutcomeIntegrationTest {
         assertThat(stats.get("reviewedTotal").asLong()).isEqualTo(3);
 
         assertThat(json(get("/api/workspace/projects/stats", owner)).get("pendingOutcomes").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void categoriesAndRichContentStayScopedAndModerated() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("other@sjtu.edu.cn", "外人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String other = loginCookie("other@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        String base = "/api/workspace/projects/" + projectId;
+        var created = post(base + "/outcome-categories", owner, Map.of("name", "调研报告", "description", "报告及研究发现"));
+        assertThat(created.statusCode()).isEqualTo(200);
+        long categoryId = json(created).get("id").asLong();
+        assertThat(post(base + "/outcome-categories", other, Map.of("name", "越权")).statusCode()).isEqualTo(404);
+        assertThat(get(base + "/outcome-categories", other).statusCode()).isEqualTo(404);
+        assertThat(post(base + "/outcome-categories", owner, Map.of("name", "调研报告")).statusCode()).isEqualTo(409);
+        var submitted = postOutcome(base + "/outcomes", owner,
+            Map.of("title", "调研纪实", "type", "text", "content", "## 发现\n\n**正文** <script>alert(1)</script>", "categoryId", categoryId), null, null);
+        assertThat(submitted.statusCode()).isEqualTo(200);
+        assertThat(json(submitted).get("category").get("description").asText()).isEqualTo("报告及研究发现");
+        assertThat(json(submitted).get("url").isNull()).isTrue();
+        assertThat(json(get("/api/results", other))).isEmpty();
+        long id = json(submitted).get("id").asLong();
+        approveOutcome(admin, id);
+        assertThat(json(get("/api/results/" + id, other)).get("content").asText()).contains("**正文**");
+        assertThat(put(base + "/outcome-categories/" + categoryId, owner,
+            Map.of("name", "实践报告", "description", "分类说明")).statusCode()).isEqualTo(200);
+        assertThat(json(get("/api/results/" + id, other)).get("category").get("name").asText()).isEqualTo("实践报告");
+        assertThat(put(base + "/outcome-categories/assign/" + id, other, Map.of("categoryId", categoryId)).statusCode()).isEqualTo(404);
+        assertThat(put(base + "/outcome-categories/assign/" + id, owner, Map.of()).statusCode()).isEqualTo(200);
+        assertThat(json(get("/api/results/" + id, owner)).get("category").isNull()).isTrue();
+        assertThat(put(base + "/outcome-categories/assign/" + id, owner, Map.of("categoryId", categoryId)).statusCode()).isEqualTo(200);
+        var deleted = client.send(request(base + "/outcome-categories/" + categoryId)
+            .header(HttpHeaders.COOKIE, owner).DELETE().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(deleted.statusCode()).isEqualTo(200);
+        assertThat(json(get("/api/results/" + id, owner)).get("category").isNull()).isTrue();
+    }
+
+    @Test
+    void linksAndCrossProjectCategoriesAreValidated() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn"), admin = loginCookie("admin@sjtu.edu.cn");
+        long projectId = createProject(owner, projectPayload());
+        long second = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        submitAndApprove(owner, admin, second);
+        String base = "/api/workspace/projects/" + projectId;
+        long category = json(post("/api/workspace/projects/" + second + "/outcome-categories", owner, Map.of("name", "其他项目"))).get("id").asLong();
+        assertThat(postOutcome(base + "/outcomes", owner, Map.of("title", "错配", "type", "text", "content", "正文", "categoryId", category), null, null).statusCode()).isEqualTo(400);
+        for (String url : List.of("javascript:alert(1)", "data:text/html,test", "//example.com", "https://user:pass@example.com", "https://example.com\\@evil.com")) {
+            assertThat(postOutcome(base + "/outcomes", owner, Map.of("title", "新闻", "type", "link", "url", url), null, null).statusCode()).isEqualTo(400);
+        }
+        var news = postOutcome(base + "/outcomes", owner, Map.of("title", "新闻报道", "type", "link", "url", "https://news.example.com/report"), null, null);
+        assertThat(news.statusCode()).isEqualTo(200);
+        long id = json(news).get("id").asLong();
+        assertThat(json(news).get("url").asText()).isEqualTo("https://news.example.com/report");
+        assertThat(get("/api/outcomes/" + id + "/resource", owner).statusCode()).isEqualTo(404);
+        assertThat(postOutcome(base + "/outcomes", owner, Map.of("title", "空正文", "type", "text", "content", "  "), null, null).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void batchRollsBackDatabaseAndFilesOnAnyFailure() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn"), admin = loginCookie("admin@sjtu.edu.cn");
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        String path = "/api/workspace/projects/" + projectId + "/outcomes/batch";
+        long before = fileCount();
+        var bad = postBatch(path, owner, outcomePayload("批量"), List.of(image("first.png"), textAsImage("bad.png")));
+        assertThat(bad.statusCode()).isEqualTo(400);
+        assertThat(outcomes.count()).isZero();
+        assertThat(fileCount()).isEqualTo(before);
+        var good = postBatch(path, owner, outcomePayload("批量"), List.of(image("first.png"), image("second.png")));
+        assertThat(good.statusCode()).isEqualTo(200);
+        assertThat(json(good)).hasSize(2);
+        assertThat(json(good).get(0).get("title").asText()).isEqualTo("first.png");
+        assertThat(outcomes.count()).isEqualTo(2);
+        assertThat(postBatch(path, owner, outcomePayload("过量"), java.util.Collections.nCopies(21, image("many.png"))).statusCode()).isEqualTo(400);
+        assertThat(outcomes.count()).isEqualTo(2);
+    }
+
+    @Test
+    void documentsRejectSpoofedAndActiveFilesAndExposeSafePreview() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn"), admin = loginCookie("admin@sjtu.edu.cn");
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        String base = "/api/workspace/projects/" + projectId + "/outcomes";
+        var metadata = Map.of("title", "调研文档", "type", "article");
+        try (var input = getClass().getResourceAsStream("/outcome/simple.doc")) {
+            byte[] bytes = input.readAllBytes();
+            var legacyWord = postOutcome(base, owner, metadata, new FilePart("report.doc", "application/msword", bytes), null);
+            assertThat(legacyWord.statusCode()).isEqualTo(200);
+            assertThat(json(legacyWord).get("documentText").asText()).isNotBlank();
+            try (var fs = new org.apache.poi.poifs.filesystem.POIFSFileSystem(new java.io.ByteArrayInputStream(bytes));
+                 var activeOutput = new java.io.ByteArrayOutputStream()) {
+                var pool = (org.apache.poi.poifs.filesystem.DirectoryEntry) fs.getRoot().getEntry("ObjectPool");
+                pool.createDocument("embedded", new java.io.ByteArrayInputStream(new byte[]{1, 2, 3}));
+                fs.writeFilesystem(activeOutput);
+                assertThat(postOutcome(base, owner, metadata, new FilePart("embedded.doc", "application/msword", activeOutput.toByteArray()), null).statusCode()).isEqualTo(400);
+            }
+        }
+        var output = new java.io.ByteArrayOutputStream();
+        try (var doc = new org.apache.poi.xwpf.usermodel.XWPFDocument()) {
+            doc.createParagraph().createRun().setText("正文 <img src=x onerror=alert(1)>");
+            doc.write(output);
+        }
+        var word = postOutcome(base, owner, metadata, new FilePart("report.docx", "application/octet-stream", output.toByteArray()), null);
+        assertThat(word.statusCode()).isEqualTo(200);
+        assertThat(json(word).get("documentText").asText()).contains("正文 <img");
+        String wordUrl = json(word).get("url").asText();
+        assertThat(get(wordUrl, owner).headers().firstValue("Content-Disposition").orElse("")).startsWith("attachment");
+        assertThat(postOutcome(base, owner, metadata, image("fake.docx"), null).statusCode()).isEqualTo(400);
+        assertThat(postOutcome(base, owner, metadata, new FilePart("fake.pdf", "application/pdf", "%PDF-1.7 fake".getBytes()), null).statusCode()).isEqualTo(400);
+        var pdfResult = postOutcome(base, owner, metadata, pdf("report.pdf"), null);
+        assertThat(pdfResult.statusCode()).isEqualTo(200);
+        var preview = get(json(pdfResult).get("url").asText(), owner);
+        assertThat(preview.headers().firstValue("Content-Disposition").orElse("")).startsWith("attachment");
+        assertThat(preview.headers().firstValue("Content-Security-Policy").orElse("")).contains("sandbox");
+        output.reset();
+        try (var doc = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            doc.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            doc.getDocumentCatalog().setOpenAction(new org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript("app.alert('bad')"));
+            doc.save(output);
+        }
+        assertThat(postOutcome(base, owner, metadata, new FilePart("active.pdf", "application/pdf", output.toByteArray()), null).statusCode()).isEqualTo(400);
+        output.reset();
+        try (var zip = new java.util.zip.ZipOutputStream(output)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("word/vbaProject.bin")); zip.write(new byte[]{1}); zip.closeEntry();
+        }
+        assertThat(postOutcome(base, owner, metadata, new FilePart("macros.docx", "application/zip", output.toByteArray()), null).statusCode()).isEqualTo(400);
+    }
+
+    private HttpResponse<String> postBatch(String path, String cookie, Object payload, List<FilePart> resources) throws Exception {
+        var body = MultipartTestBody.outcomeBatch(objectMapper, payload, resources);
+        return client.send(request(path).header(HttpHeaders.CONTENT_TYPE, body.contentType())
+            .header(HttpHeaders.COOKIE, cookie).POST(body.publisher()).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private Map<String, Object> outcomePayload(String title) {

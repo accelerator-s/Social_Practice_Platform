@@ -19,7 +19,12 @@
             interactive
             @click="open(o)"
           >
-            <div class="orl__cover" :style="coverStyle(o)"></div>
+            <div class="orl__cover" :style="coverStyle(o)">
+              <span v-if="!o.cover" class="orl__placeholder">
+                <BaseIcon :name="typeIcon(o)" :size="26" />
+                {{ $t(`outcome.${o.type}`) }}
+              </span>
+            </div>
             <div class="orl__body">
               <div class="orl__row">
                 <span class="orl__name">{{ o.title }}</span>
@@ -35,6 +40,8 @@
 
 <script>
 import { fetchOutcomeReviews } from "@shared/data/review.js";
+import { OUTCOME_TYPE_ICONS } from "@shared/data/outcome-media.js";
+import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -57,6 +64,7 @@ export default {
     BaseCard,
     BaseGrid,
     BaseEmpty,
+    BaseIcon,
     BaseLoading,
     BaseTabs,
     ReviewStatusTag,
@@ -84,6 +92,9 @@ export default {
       this.loading = true;
       this.outcomes = await fetchOutcomeReviews();
       this.loading = false;
+    },
+    typeIcon(o) {
+      return OUTCOME_TYPE_ICONS[o.type] || "article";
     },
     coverStyle(o) {
       return o.cover ? { backgroundImage: `url(${o.cover})` } : {};
@@ -116,6 +127,18 @@ export default {
   background-size: cover;
   background-position: center;
   border-bottom: 1px solid var(--border);
+}
+/* 无封面成果显示类型图标，审核员不用点进去就能分辨视频、文档或链接。 */
+.orl__placeholder {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--accent-soft);
+  color: var(--pencil);
+  font-size: 0.8rem;
 }
 .orl__body {
   padding: 0.9rem 1rem;

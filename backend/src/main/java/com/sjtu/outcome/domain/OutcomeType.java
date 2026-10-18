@@ -3,7 +3,9 @@ package com.sjtu.outcome.domain;
 public enum OutcomeType {
     IMAGE("image"),
     VIDEO("video"),
-    ARTICLE("article");
+    ARTICLE("article"),
+    TEXT("text"),
+    LINK("link");
 
     private final String apiValue;
 

@@ -27,7 +27,10 @@
           <ul class="ws-dash__invitation-list">
             <li v-for="invitation in invitations" :key="invitation.id" class="ws-dash__invitation">
               <div>
-                <strong>{{ invitation.projectName }}</strong>
+                <router-link
+                  class="ws-dash__invitation-link"
+                  :to="$loc({ name: $routes.portal.projects.detail, params: { projectId: invitation.projectId } })"
+                >{{ invitation.projectName }}</router-link>
                 <p>{{ $t("portal.myProjects.invitedByOwner") }}</p>
               </div>
               <div class="ws-dash__invitation-actions">
@@ -41,7 +44,7 @@
             </li>
           </ul>
         </section>
-        <BaseEmpty v-if="!projects.length" :text="$t('portal.myProjects.empty')" icon="alert" />
+        <BaseEmpty v-if="!projects.length" :text="$t('portal.myProjects.empty')" icon="flag" />
 
         <ul v-else class="ws-dash__list">
           <li v-for="p in projects" :key="p.id">
@@ -266,6 +269,19 @@ export default {
   gap: 1rem;
   padding: 0.9rem 0;
   border-bottom: 1px solid var(--border);
+}
+/* 接受前先能看项目介绍，项目名直接链到公开详情页。 */
+.ws-dash__invitation-link {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+.ws-dash__invitation-link:hover {
+  color: var(--pencil);
+  text-decoration-color: var(--pencil);
 }
 .ws-dash__invitation p {
   margin-top: 0.2rem;

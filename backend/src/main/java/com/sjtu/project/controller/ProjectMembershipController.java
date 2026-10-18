@@ -99,6 +99,23 @@ public class ProjectMembershipController {
         return memberships.invite(currentUser, projectId, request);
     }
 
+    @GetMapping("/workspace/projects/{projectId}/member-invitations")
+    public List<ProjectMembershipResponse> memberInvitations(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long projectId
+    ) {
+        return memberships.invitations(currentUser, projectId);
+    }
+
+    @DeleteMapping("/workspace/projects/{projectId}/member-invitations/{membershipId}")
+    public OkResponse withdrawInvitation(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long projectId,
+        @PathVariable Long membershipId
+    ) {
+        return memberships.withdrawInvitation(currentUser, projectId, membershipId);
+    }
+
     @GetMapping("/workspace/projects/{projectId}/membership-applications")
     public List<ProjectMembershipResponse> applications(
         @AuthenticationPrincipal AuthenticatedUser currentUser,

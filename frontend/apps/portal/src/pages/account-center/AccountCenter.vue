@@ -88,7 +88,15 @@
         </BaseCard>
 
         <div v-if="stats" class="account__stats">
-          <BaseCard v-for="s in statItems" :key="s.label" pad="md" radius="8px">
+          <BaseCard
+            v-for="s in statItems"
+            :key="s.label"
+            as="router-link"
+            interactive
+            :to="$loc({ name: s.route })"
+            pad="md"
+            radius="8px"
+          >
             <p class="account__stat-num">{{ s.value }}</p>
             <p class="account__stat-label">{{ s.label }}</p>
           </BaseCard>
@@ -169,10 +177,10 @@ export default {
     statItems() {
       if (!this.stats) return [];
       return [
-        { label: this.$t("portal.accountCenter.statRegistered"), value: this.stats.registeredActivities },
-        { label: this.$t("portal.accountCenter.statActive"), value: this.stats.activeProjects },
-        { label: this.$t("portal.accountCenter.statSubmitted"), value: this.stats.submittedResults },
-        { label: this.$t("portal.accountCenter.statNotifications"), value: this.stats.notifications },
+        { label: this.$t("portal.accountCenter.statRegistered"), value: this.stats.registeredActivities, route: this.$routes.workspace.projects.list },
+        { label: this.$t("portal.accountCenter.statActive"), value: this.stats.activeProjects, route: this.$routes.workspace.projects.list },
+        { label: this.$t("portal.accountCenter.statSubmitted"), value: this.stats.submittedResults, route: this.$routes.workspace.projects.list },
+        { label: this.$t("portal.accountCenter.statNotifications"), value: this.stats.notifications, route: this.$routes.portal.notifications },
       ];
     },
   },

@@ -7,6 +7,7 @@ import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectListingStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.project.service.ProjectAccessService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionService;
@@ -22,17 +23,20 @@ public class OutcomeFileAccessService {
     private final ProjectRepository projects;
     private final PermissionService permissions;
     private final OutcomeFileStorageService storage;
+    private final ProjectAccessService projectAccess;
 
     public OutcomeFileAccessService(
         OutcomeRepository outcomes,
         ProjectRepository projects,
         PermissionService permissions,
-        OutcomeFileStorageService storage
+        OutcomeFileStorageService storage,
+        ProjectAccessService projectAccess
     ) {
         this.outcomes = outcomes;
         this.projects = projects;
         this.permissions = permissions;
         this.storage = storage;
+        this.projectAccess = projectAccess;
     }
 
     @Transactional(readOnly = true)
@@ -48,7 +52,7 @@ public class OutcomeFileAccessService {
             outcome.getResourceMediaType(),
             fileName,
             outcome.getResourceSize() == null ? contentLength(resource) : outcome.getResourceSize(),
-            "application/pdf".equals(outcome.getResourceMediaType())
+            !outcome.getResourceMediaType().startsWith("image/") && !outcome.getResourceMediaType().startsWith("video/")
         );
     }
 
@@ -69,9 +73,10 @@ public class OutcomeFileAccessService {
         boolean published = outcome.getReviewStatus() == OutcomeReviewStatus.APPROVED
             && project.getReviewStatus() == ProjectReviewStatus.APPROVED
             && project.getListingStatus() == ProjectListingStatus.ONLINE;
+        // 项目成员在管理页能看到全队成果条目，文件权限与之保持一致。
         boolean privileged = outcome.getSubmitterId().equals(currentUser.id())
-            || project.getOwnerId().equals(currentUser.id())
-            || permissions.isAdmin(currentUser);
+            || permissions.isAdmin(currentUser)
+            || projectAccess.isParticipant(project.getId(), currentUser.id());
         if (!published && !privileged) throw notFound();
         return outcome;
     }

@@ -3,8 +3,7 @@
     <BaseLoading v-if="loading" :text="$t('portal.common.loading')" />
     <div v-else-if="loadError" role="alert"><BaseEmpty :text="loadError" /><BaseButton @click="load">{{ $t("portal.common.retry") }}</BaseButton></div>
     <template v-else-if="location">
-    <BaseBackLink class="back" :to="$loc({ name: $routes.portal.home, query: { map: '1' } })">{{
-      $t("ui.detail.back") }}</BaseBackLink>
+    <BaseBackLink class="back" :to="backRoute">{{ $t(fromLibrary ? "ui.detail.backToLibrary" : "ui.detail.back") }}</BaseBackLink>
 
     <header class="head">
       <p class="province">{{ locationLine }}</p>
@@ -92,8 +91,13 @@ export default {
     BaseButton,
     StatusTag,
   },
+  // 从项目库点进来的要回到项目库，其余入口（地图、通知、直链）回地图。
+  beforeRouteEnter(to, from, next) {
+    next((vm) => { vm.fromLibrary = from.name === vm.$routes.portal.projects.list; });
+  },
   data() {
     return {
+      fromLibrary: false,
       location: null,
       loading: true,
       loadError: "",
@@ -105,6 +109,11 @@ export default {
     };
   },
   computed: {
+    backRoute() {
+      return this.fromLibrary
+        ? this.$loc({ name: this.$routes.portal.projects.list })
+        : this.$loc({ name: this.$routes.portal.home, query: { map: "1" } });
+    },
     locationLine() {
       return locationLineLabel(this.location.locations, (key, params) => this.$t(key, params));
     },

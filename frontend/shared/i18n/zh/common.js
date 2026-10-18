@@ -69,10 +69,14 @@ export default {
     },
     activityLocations: { filtered: "当前地点：{place}", showAll: "查看全部活动", bound: "活动地点", note: "地点说明" },
     location: {
-      more: "等{count}地",
+      summary: "{place}等{count}地",
       unset: "地点待定",
     },
     dateRange: {
+      prevYear: "上一年",
+      nextYear: "下一年",
+      yearTitle: "{year} 年",
+      monthsShort: "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月",
       single: "选择日期",
       start: "开始日期",
       end: "结束日期",

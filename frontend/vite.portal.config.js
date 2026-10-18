@@ -21,5 +21,5 @@ export default defineConfig({
   }),
   // AMap loader 只被申报编辑页的懒加载子树引用，运行中才被依赖扫描发现，
   // 触发重新预构建导致该页首次访问 504；启动时就纳入预构建避免这个竞态。
-  optimizeDeps: { include: ["@amap/amap-jsapi-loader"] },
+  optimizeDeps: { include: ["@amap/amap-jsapi-loader", "pdfjs-dist/build/pdf.mjs"] },
 });

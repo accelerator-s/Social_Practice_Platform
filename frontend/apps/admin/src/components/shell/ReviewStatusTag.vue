@@ -26,6 +26,7 @@ export default {
   },
   computed: {
     label() {
+      if (["text", "link", "article"].includes(this.status)) return this.$t(`outcome.${this.status}`);
       return STATUS_KEYS.includes(this.status)
         ? this.$t(`admin.statusTag.${this.status}`)
         : this.status;

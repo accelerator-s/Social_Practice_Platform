@@ -105,6 +105,9 @@ function outcomeForm(payload = {}) {
     title: payload.title,
     type: payload.type,
     description: payload.description || "",
+    categoryId: payload.categoryId || null,
+    content: payload.content || "",
+    url: payload.url || "",
   };
   form.append("outcome", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
   if (payload.resourceFile) form.append("resource", payload.resourceFile);
@@ -195,6 +198,17 @@ export async function inviteProjectMember(projectId, email) {
   });
 }
 
+export async function fetchMemberInvitations(projectId) {
+  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/member-invitations`));
+}
+
+export async function withdrawMemberInvitation(projectId, membershipId) {
+  return http(
+    apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/member-invitations/${encodeURIComponent(membershipId)}`),
+    { method: "DELETE" }
+  );
+}
+
 export async function fetchMembershipApplications(projectId) {
   return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/membership-applications`));
 }
@@ -228,4 +242,30 @@ export async function removeProjectMember(projectId, userId) {
     apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`),
     { method: "DELETE" }
   );
+}
+
+export async function fetchOutcomeCategories(projectId) {
+  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/outcome-categories`));
+}
+export async function saveOutcomeCategory(projectId, category) {
+  const base = `/workspace/projects/${encodeURIComponent(projectId)}/outcome-categories`;
+  return http(apiPath(category.id ? `${base}/${encodeURIComponent(category.id)}` : base), {
+    method: category.id ? "PUT" : "POST", body: JSON.stringify(category),
+  });
+}
+export async function submitOutcomeBatch(projectId, payload, onProgress) {
+  const body = outcomeForm({ ...payload, resourceFile: null, coverFile: null });
+  payload.resourceFiles.forEach(file => body.append("resources", file));
+  return uploadMultipart(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/outcomes/batch`), {
+    method: "POST", body, onProgress,
+  });
+}
+
+export async function deleteOutcomeCategory(projectId, categoryId) {
+  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/outcome-categories/${encodeURIComponent(categoryId)}`), { method: "DELETE" });
+}
+export async function assignOutcomeCategory(projectId, outcomeId, categoryId) {
+  return http(apiPath(`/workspace/projects/${encodeURIComponent(projectId)}/outcome-categories/assign/${encodeURIComponent(outcomeId)}`), {
+    method: "PUT", body: JSON.stringify({ categoryId: categoryId || null }),
+  });
 }

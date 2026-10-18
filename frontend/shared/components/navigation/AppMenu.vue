@@ -158,8 +158,13 @@ export default {
   beforeDestroy() {
     if (this._offTheme) this._offTheme();
     window.removeEventListener("scroll", this.onScroll, true);
+    window.removeEventListener("keydown", this.onDrawerKey);
   },
   watch: {
+    drawerOpen(open) {
+      if (open) window.addEventListener("keydown", this.onDrawerKey);
+      else window.removeEventListener("keydown", this.onDrawerKey);
+    },
     $route() {
       this.drawerOpen = false;
       this.accountMenuOpen = false;
@@ -169,6 +174,9 @@ export default {
     },
   },
   methods: {
+    onDrawerKey(event) {
+      if (event.key === "Escape") this.drawerOpen = false;
+    },
     closeAccountMenu() {
       this.accountMenuOpen = false;
       this.$refs.accountTrigger.focus();
@@ -285,8 +293,11 @@ export default {
 .icon-btn {
   pointer-events: auto;
 }
+/* 抽屉打开后关闭按钮仍要露在面板上方，否则只能点遮罩关闭。 */
 .icon-btn.mobile {
   display: none;
+  position: relative;
+  z-index: 21;
 }
 
 .drawer {

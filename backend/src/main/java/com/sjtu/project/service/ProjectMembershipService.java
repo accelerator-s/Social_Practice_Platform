@@ -23,6 +23,7 @@ import com.sjtu.project.dto.ProjectMembershipResponse;
 import com.sjtu.project.dto.RecruitmentSettingsRequest;
 import com.sjtu.project.repository.ProjectMembershipRepository;
 import com.sjtu.project.repository.ProjectRepository;
+import com.sjtu.support.email.SjtuEmail;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.user.domain.User;
@@ -117,6 +118,7 @@ public class ProjectMembershipService {
         Project project = lockOwnedApproved(projectId, currentUser.id());
         ensureCapacity(project);
         String email = request.email().trim().toLowerCase(Locale.ROOT);
+        SjtuEmail.require(email);
         User target = users.findByEmailIgnoreCase(email).filter(this::eligible)
             .orElseThrow(ProjectMembershipService::memberNotEligible);
         if (project.getOwnerId().equals(target.getId())) {
@@ -271,6 +273,29 @@ public class ProjectMembershipService {
             ProjectMembershipStatus.PENDING
         );
         return responses(rows, Map.of(projectId, project));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProjectMembershipResponse> invitations(AuthenticatedUser currentUser, Long projectId) {
+        Project project = access.requireOwner(projectId, currentUser.id());
+        List<ProjectMembership> rows = memberships.findByProjectIdAndRequestTypeAndStatusOrderByCreatedAtAsc(
+            projectId,
+            ProjectMembershipRequestType.INVITATION,
+            ProjectMembershipStatus.PENDING
+        );
+        return responses(rows, Map.of(projectId, project));
+    }
+
+    // 撤回只结束邀请本身，被邀请人的待处理列表随之消失，不再额外发通知。
+    @Transactional
+    public OkResponse withdrawInvitation(AuthenticatedUser currentUser, Long projectId, Long membershipId) {
+        lockOwnedApproved(projectId, currentUser.id());
+        ProjectMembership membership = memberships.findByIdForUpdate(membershipId)
+            .filter(row -> row.getProjectId().equals(projectId))
+            .orElseThrow(ProjectMembershipService::membershipNotFound);
+        requirePending(membership, ProjectMembershipRequestType.INVITATION);
+        end(membership, ProjectMembershipStatus.CLOSED, currentUser.id());
+        return OkResponse.success();
     }
 
     @Transactional

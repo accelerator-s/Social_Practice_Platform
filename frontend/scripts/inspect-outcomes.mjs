@@ -1,0 +1,112 @@
+// Run with the portal Vite server on 5173. All API requests are intercepted.
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { mkdir } from 'node:fs/promises';
+const browser = await chromium.launch({ headless: true });
+const errors = [];
+const output = fileURLToPath(new URL('../../.inspection/outcomes/', import.meta.url));
+const page = await browser.newPage({ viewport: { width: 1280, height: 960 } });
+page.on('pageerror', error => errors.push(error.message));
+const categories = [{ id: '1', name: '调研报告', description: '记录调查过程与研究发现。' }];
+await page.route('**/api/**', async route => {
+  const request = route.request();
+  const data = request.method() === 'GET' ? categories : { id: '2', ...request.postDataJSON() };
+  await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
+});
+await page.route('**/__outcomes_check', route => route.fulfill({ contentType: 'text/html', body: '<html lang="zh"><body><main style="max-width:960px;margin:40px auto;padding:20px"><div id="fixture"></div></main></body></html>' }));
+try {
+  await page.goto('http://localhost:5173/__outcomes_check');
+  await page.evaluate(async () => {
+    const entry = await (await fetch('/src/main.js')).text();
+    const load = async name => (await import(entry.match(new RegExp(`import ${name} from "([^"]+)"`))[1])).default;
+    const Vue = await load('Vue'), i18n = await load('i18n');
+    Vue.use(await load('feedbackPlugin'), { i18n });
+    const shared = entry.match(/import i18n from "([^"]+)"/)[1].split('/i18n/')[0];
+    await import(`${shared}/styles/main.css`);
+    document.documentElement.style.cssText = 'height:auto;overflow:auto';
+    document.body.style.cssText = 'height:auto;overflow:auto';
+    const { default: Panel } = await import('/src/components/my-projects/manage/OutcomesPanel.vue');
+    window.fixture = new Vue({ i18n, data: () => ({ items: [
+      { id: '10', title: '乡村调研报告', type: 'text', content: '## 调研发现\n\n**访谈记录**\n\n<script>window.xss = true</script>\n\n[恶意链接](javascript:alert(1))', status: 'pending', category: { id: '1', name: '调研报告', description: '记录调查过程与研究发现。' } },
+      { id: '11', title: '媒体报道', type: 'link', url: 'https://news.example.com/report', status: 'rejected', canResubmit: true, reviewNote: '请补充报道说明。' },
+    ] }), render(h) { return h(Panel, { ref: 'panel', props: { projectId: '1', outcomes: this.items, canManage: true, canManageCategories: true }, on: {
+      submit: (payload, done) => { window.submitted = payload; done(); },
+      resubmit: (id, payload, done) => { window.resubmitted = { id, payload }; done(); },
+    } }); } }).$mount('#fixture');
+  });
+  await page.getByRole('heading', { name: '成果', exact: true }).waitFor();
+  await page.getByRole('button', { name: '预览', exact: true }).first().click();
+  assert.equal(await page.locator('.markdown-view script').count(), 0);
+  assert.equal(await page.locator('.markdown-view a[href^="javascript:"]').count(), 0);
+  assert.equal(await page.evaluate(() => window.xss), undefined);
+  assert.equal(await page.locator('.markdown-view strong').innerText(), '访谈记录');
+  await page.getByRole('button', { name: '新建分类', exact: true }).click();
+  await page.locator('#out-category-name').fill('影像纪实');
+  await page.locator('#out-category-description').fill('图片和短片记录。');
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await page.locator('.cat-manager__list').getByText('影像纪实', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '添加成果', exact: true }).click();
+  await page.locator('#out-files').setInputFiles([
+    { name: '照片一.png', mimeType: 'image/png', buffer: Buffer.from('test') },
+    { name: '照片二.png', mimeType: 'image/png', buffer: Buffer.from('test') },
+  ]);
+  assert.equal(await page.locator('.file-drop__item').count(), 2);
+  assert((await page.locator('.card-preview__note').innerText()).includes('2'));
+  await page.getByRole('button', { name: '提交 2 项', exact: true }).click();
+  assert.equal(await page.evaluate(() => window.submitted.resourceFiles.length), 2);
+  await page.getByRole('button', { name: '添加成果', exact: true }).click();
+  await page.getByRole('radio', { name: /文字成果/ }).click();
+  await page.locator('#out-title').fill('实践手记');
+  await page.locator('.md-editor__input').fill('## 实践手记\n\n记录**实地发现**。');
+  await mkdir(output, { recursive: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: output + 'desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.screenshot({ path: output + 'mobile.png', fullPage: true });
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.screenshot({ path: output + 'dark.png', fullPage: true });
+  await page.getByRole('button', { name: '提交审核', exact: true }).click();
+  assert.equal(await page.evaluate(() => window.submitted.type), 'text');
+  await page.getByRole('button', { name: '重新提交', exact: true }).click();
+  assert.equal(await page.locator('#out-url').inputValue(), 'https://news.example.com/report');
+  await page.locator('#out-url').fill('javascript:alert(1)');
+  await page.getByRole('button', { name: '重新提交', exact: true }).first().click();
+  await page.getByRole('alert').getByText('请填写完整的 HTTP 或 HTTPS 链接').waitFor();
+  await page.locator('#out-url').fill('https://news.example.com/fixed');
+  await page.getByRole('button', { name: '重新提交', exact: true }).first().click();
+  assert.equal(await page.evaluate(() => window.resubmitted.payload.url), 'https://news.example.com/fixed');
+  await page.getByRole('button', { name: '预览', exact: true }).last().click();
+  assert.equal(await page.locator('.outcome-media iframe').count(), 0);
+  await page.getByRole('button', { name: '加载网页预览', exact: true }).click();
+  assert.equal(await page.locator('.outcome-media iframe').getAttribute('sandbox'), '');
+  assert.equal(await page.locator('.outcome-media iframe').getAttribute('referrerpolicy'), 'no-referrer');
+  // A local two-page PDF exercises the real worker, canvas rendering, pagination and zoom.
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << >> /Contents 5 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << >> /Contents 5 0 R >>',
+    '<< /Length 26 >>\nstream\n0 0 1 rg 20 20 50 50 re f\nendstream',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((obj, i) => { offsets.push(Buffer.byteLength(pdf)); pdf += `${i + 1} 0 obj\n${obj}\nendobj\n`; });
+  const xref = Buffer.byteLength(pdf);
+  pdf += `xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(n => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  await page.route('**/api/outcomes/12/resource', route => route.fulfill({ contentType: 'application/pdf', body: Buffer.from(pdf) }));
+  await page.evaluate(() => { fixture.items = [{ id: '12', title: 'PDF 阅读测试', type: 'article', mediaType: 'application/pdf', url: '/api/outcomes/12/resource', status: 'pending' }]; });
+  await page.getByRole('button', { name: '预览', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.outcome-pdf canvas')?.width > 100 && !document.querySelector('.outcome-pdf [role="status"]'));
+  assert.equal(await page.locator('.outcome-pdf [role="alert"]').count(), 0);
+  assert((await page.locator('.outcome-pdf__toolbar').innerText()).includes('1 / 2'));
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await page.getByRole('button', { name: '上一页', exact: true }).waitFor();
+  assert((await page.locator('.outcome-pdf__toolbar').innerText()).includes('2 / 2'));
+  await page.getByRole('button', { name: '放大', exact: true }).click();
+  assert((await page.locator('.outcome-pdf__toolbar').innerText()).includes('125%'));
+  await page.screenshot({ path: output + 'pdf.png', fullPage: true });
+  assert.deepEqual(errors, []);
+  console.log('Outcome UI checks passed: category creation, batch selection, rich text, XSS, resubmission, sandboxed link preview, responsive layouts, PDF worker, pagination and zoom.');
+} finally { await browser.close(); }

@@ -37,6 +37,18 @@ public final class MultipartTestBody {
         );
     }
 
+    public static Body outcomeBatch(ObjectMapper mapper, Object metadata, java.util.List<FilePart> resources) throws IOException {
+        String boundary = "----sjtu-test-" + UUID.randomUUID();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        writeBoundary(output, boundary);
+        write(output, "Content-Disposition: form-data; name=\"outcome\"\r\nContent-Type: application/json\r\n\r\n");
+        output.write(mapper.writeValueAsBytes(metadata));
+        write(output, "\r\n");
+        for (FilePart part : resources) writePart(output, boundary, "resources", part);
+        write(output, "--" + boundary + "--\r\n");
+        return new Body("multipart/form-data; boundary=" + boundary, HttpRequest.BodyPublishers.ofByteArray(output.toByteArray()));
+    }
+
     public static FilePart image(String name) throws IOException {
         BufferedImage image = new BufferedImage(4, 3, BufferedImage.TYPE_INT_RGB);
         image.setRGB(0, 0, 0x2F6B4F);
@@ -46,9 +58,12 @@ public final class MultipartTestBody {
     }
 
     public static FilePart pdf(String name) {
-        byte[] bytes = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
-            .getBytes(StandardCharsets.US_ASCII);
-        return new FilePart(name, "application/pdf", bytes);
+        try (var document = new org.apache.pdfbox.pdmodel.PDDocument();
+             var output = new ByteArrayOutputStream()) {
+            document.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            document.save(output);
+            return new FilePart(name, "application/pdf", output.toByteArray());
+        } catch (IOException exception) { throw new IllegalStateException(exception); }
     }
 
     public static FilePart mp4(String name) {

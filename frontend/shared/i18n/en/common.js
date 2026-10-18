@@ -69,10 +69,14 @@ export default {
     },
     activityLocations: { filtered: "Current location: {place}", showAll: "Show all activities", bound: "Activity locations", note: "Location notes" },
     location: {
-      more: "+{count} more",
+      summary: "{place} +{more} more",
       unset: "Location TBD",
     },
     dateRange: {
+      prevYear: "Previous year",
+      nextYear: "Next year",
+      yearTitle: "{year}",
+      monthsShort: "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
       single: "Select date",
       start: "Start date",
       end: "End date",

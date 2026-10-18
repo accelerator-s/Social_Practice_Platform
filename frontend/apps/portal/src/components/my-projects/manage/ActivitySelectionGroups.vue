@@ -180,7 +180,7 @@ export default {
   justify-content: center;
   gap: 0.5rem;
   width: 100%;
-  min-height: 2.25rem;
+  min-height: 2.7rem;
   margin-top: 0.7rem;
   padding: 0.42rem 1rem;
   border: 1px dashed var(--border);

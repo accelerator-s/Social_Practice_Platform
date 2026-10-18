@@ -132,7 +132,7 @@ export function locationLineLabel(locations, translate) {
   const base = province || city;
   if (!base) return "";
   if (extraCount > 0) {
-    return `${base} · ${translate("common.location.more", { count: extraCount })}`;
+    return translate("common.location.summary", { place: base, count: extraCount + 1, more: extraCount });
   }
   return base;
 }
@@ -219,6 +219,9 @@ export function createResult(raw = {}) {
     description: raw.description || "",
     originalFileName: raw.originalFileName || "",
     mediaType: raw.mediaType || "",
+    category: raw.category || null,
+    content: raw.content || "",
+    documentText: raw.documentText || "",
     fileSize: typeof raw.fileSize === "number" ? raw.fileSize : 0,
     date: raw.date || "",
   };

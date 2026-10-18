@@ -29,17 +29,20 @@ public class WorkspaceOutcomeService {
     private final PermissionService permissions;
     private final ProjectAccessService access;
     private final OutcomeFileStorageService files;
+    private final OutcomeCategoryService categories;
 
     public WorkspaceOutcomeService(
         OutcomeRepository outcomes,
         PermissionService permissions,
         ProjectAccessService access,
-        OutcomeFileStorageService files
+        OutcomeFileStorageService files,
+        OutcomeCategoryService categories
     ) {
         this.outcomes = outcomes;
         this.permissions = permissions;
         this.access = access;
         this.files = files;
+        this.categories = categories;
     }
 
     @Transactional
@@ -98,6 +101,45 @@ public class WorkspaceOutcomeService {
         return WorkspaceOutcomeResponse.from(outcomes.save(outcome), currentUser.id());
     }
 
+    @Transactional
+    public java.util.List<WorkspaceOutcomeResponse> submitBatch(AuthenticatedUser user, Long projectId,
+            OutcomeSubmitRequest request, java.util.List<MultipartFile> resources) {
+        permissions.requirePermission(user, PermissionKeys.OUTCOME_CREATE_OWN);
+        requireParticipant(user, projectId);
+        if (resources == null || resources.isEmpty() || resources.size() > 20
+                || resources.stream().mapToLong(MultipartFile::getSize).sum() > 100L * 1024 * 1024)
+            throw invalid("每批请提交 1–20 个文件，总大小不超过 100MB");
+        OutcomeType type = OutcomeType.fromApi(request.type());
+        if (type == null || type == OutcomeType.TEXT || type == OutcomeType.LINK) throw invalid("批量提交仅支持文件成果");
+        java.util.List<WorkspaceOutcomeResponse> result = new java.util.ArrayList<>();
+        for (MultipartFile file : resources) {
+            String name = file.getOriginalFilename() == null ? request.title() : file.getOriginalFilename().replace('\\', '/');
+            name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "").trim();
+            if (name.isEmpty()) name = request.title();
+            String title = resources.size() == 1 ? request.title() : name.substring(0, Math.min(120, name.length()));
+            result.add(submit(user, projectId, new OutcomeSubmitRequest(title, request.type(), request.description(),
+                request.categoryId(), null, null), file, null));
+        }
+        return result;
+    }
+
+    private BusinessException invalid(String message) {
+        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_OUTCOME", message);
+    }
+
+    private String safeLink(String value) {
+        try {
+            String url = value == null ? "" : value.trim();
+            java.net.URI uri = new java.net.URI(url);
+            if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                || uri.getHost() == null || uri.getUserInfo() != null || url.length() > 500
+                || url.contains("\\")) throw new IllegalArgumentException();
+            String normalized = uri.toASCIIString();
+            if (normalized.length() > 500) throw new IllegalArgumentException();
+            return normalized;
+        } catch (Exception exception) { throw invalid("请填写完整的 HTTP 或 HTTPS 新闻 / 网站链接"); }
+    }
+
     private Project requireParticipant(AuthenticatedUser currentUser, Long projectId) {
         Project project = access.requireParticipant(projectId, currentUser.id());
         access.requireApproved(project);
@@ -116,6 +158,13 @@ public class WorkspaceOutcomeService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_OUTCOME",
                 "成果信息过长");
         }
+        if (title.isBlank()) throw invalid("请填写成果标题");
+        outcome.setCategory(request.categoryId() == null ? null : categories.require(outcome.getProjectId(), request.categoryId()));
+        String content = request.content() == null ? "" : request.content().trim();
+        if (content.length() > 100000) throw invalid("正文不能超过 100000 个字符");
+        if (type == OutcomeType.TEXT && content.isBlank()) throw invalid("请填写文字成果正文");
+        outcome.setContent(type == OutcomeType.TEXT ? content : null);
+        outcome.setUrl(type == OutcomeType.LINK ? safeLink(request.url()) : null);
         outcome.setTitle(title);
         outcome.setType(type);
         outcome.setDescription(description.isEmpty() ? null : description);
@@ -128,6 +177,16 @@ public class WorkspaceOutcomeService {
         MultipartFile resource,
         boolean required
     ) {
+        if (type == OutcomeType.TEXT || type == OutcomeType.LINK) {
+            if (resource != null && !resource.isEmpty()) throw invalid("文字和链接成果不接受附件，请选择文档类型");
+            scheduleReplacement(outcome.getResourceStorageKey(), null);
+            outcome.setResourceStorageKey(null);
+            outcome.setResourceOriginalName(null);
+            outcome.setResourceMediaType(null);
+            outcome.setResourceSize(null);
+            outcome.setDocumentText(null);
+            return;
+        }
         if (resource == null || resource.isEmpty()) {
             if (required) {
                 throw new BusinessException(
@@ -141,6 +200,7 @@ public class WorkspaceOutcomeService {
         String previous = outcome.getResourceStorageKey();
         StoredFile stored = files.storeResource(outcome.getId(), type, resource);
         outcome.setResourceStorageKey(stored.storageKey());
+        outcome.setDocumentText(stored.documentText());
         outcome.setResourceOriginalName(stored.originalName());
         outcome.setResourceMediaType(stored.mediaType());
         outcome.setResourceSize(stored.size());

@@ -19,6 +19,7 @@
               </span>
               <span>{{ $t("portal.membersPanel.pendingCount", { n: applications.length }) }}</span>
             </div>
+            <p class="members__recruitment-desc">{{ $t(recruitmentDescKey) }}</p>
           </div>
           <div class="members__recruitment-control">
             <BaseSwitch
@@ -56,20 +57,47 @@
         <div class="members__invite-section members__card">
           <h3 class="members__heading"><BaseIcon name="mail" :size="18" />{{ $t("portal.membersPanel.inviteTitle") }}</h3>
           <form class="members__invite" @submit.prevent="submitInvitation">
-            <input
-              v-model.trim="inviteEmail"
-              type="email"
-              :placeholder="$t('portal.membersPanel.invitePlaceholder')"
-              :disabled="!hasMemberCapacity"
-              required
-            />
+            <div class="members__invite-field" :class="{ 'is-invalid': inviteDomainError }">
+              <input
+                v-model.trim="inviteEmail"
+                type="text"
+                inputmode="email"
+                autocomplete="off"
+                :aria-label="$t('portal.membersPanel.inviteTitle')"
+                :placeholder="$t('portal.membersPanel.invitePlaceholder')"
+                :disabled="!hasMemberCapacity"
+                @input="inviteDomainError = false"
+              />
+              <span v-if="!inviteEmail.includes('@')" class="members__invite-suffix">@sjtu.edu.cn</span>
+            </div>
             <BaseButton type="submit" variant="outline" size="sm" :disabled="!hasMemberCapacity">
               {{ $t("portal.membersPanel.invite") }}
             </BaseButton>
           </form>
-          <p v-if="!hasMemberCapacity" class="members__capacity-warning">
+          <p v-if="inviteDomainError" class="members__capacity-warning" role="alert">
+            {{ $t("portal.membersPanel.inviteDomain") }}
+          </p>
+          <p v-else-if="!hasMemberCapacity" class="members__capacity-warning">
             {{ $t("portal.membersPanel.capacityReached") }}
           </p>
+          <p v-else-if="invitedEmail" class="members__invite-done" role="status">
+            {{ $t("portal.membersPanel.invited", { email: invitedEmail }) }}
+          </p>
+          <p v-else class="members__invite-hint">{{ $t("portal.membersPanel.inviteHint") }}</p>
+          <template v-if="invitations.length">
+            <h4 class="members__invitations-title">{{ $t("portal.membersPanel.invitations") }}</h4>
+            <ul class="members__invitations">
+              <li v-for="invitation in invitations" :key="invitation.id">
+                <div class="members__id">
+                  <span class="members__name">{{ invitation.userName }}</span>
+                  <span class="members__sid">{{ invitation.email }}</span>
+                </div>
+                <BaseButton variant="outline" size="sm" tone="danger" @click="$emit('withdraw-invitation', invitation.id)">
+                  {{ $t("portal.membersPanel.withdrawInvitation") }}
+                </BaseButton>
+              </li>
+            </ul>
+          </template>
         </div>
 
         <div v-if="applications.length" class="members__applications members__card">
@@ -176,19 +204,18 @@ export default {
   props: {
     members: { type: Array, default: () => [] },
     applications: { type: Array, default: () => [] },
+    invitations: { type: Array, default: () => [] },
     canManage: { type: Boolean, default: false },
     membershipEnabled: { type: Boolean, default: false },
     recruitmentEnabled: { type: Boolean, default: false },
     listingStatus: { type: String, default: "online" },
     recruitmentSaving: { type: Boolean, default: false },
-    recruitmentError: { type: String, default: "" },
     memberLimit: { type: Number, default: 50 },
     memberLimitSaving: { type: Boolean, default: false },
-    memberLimitError: { type: String, default: "" },
     memberRole: { type: String, default: "" },
   },
   data() {
-    return { inviteEmail: "", memberLimitInput: this.memberLimit };
+    return { inviteEmail: "", invitedEmail: "", inviteDomainError: false, memberLimitInput: this.memberLimit };
   },
   watch: {
     memberLimit(value) {
@@ -207,6 +234,12 @@ export default {
     recruitmentToggleDisabled() {
       return this.recruitmentSaving || (!this.recruitmentEnabled && !this.hasMemberCapacity);
     },
+    recruitmentDescKey() {
+      if (!this.recruitmentEnabled) return "portal.membersPanel.recruitmentClosedDescription";
+      return this.listingStatus === "online"
+        ? "portal.membersPanel.recruitmentOpenDescription"
+        : "portal.membersPanel.recruitmentOfflineDescription";
+    },
     recruitmentStatus() {
       if (!this.recruitmentEnabled) return "closed";
       return this.listingStatus === "online" ? "recruiting" : "paused";
@@ -215,9 +248,16 @@ export default {
   methods: {
     submitInvitation() {
       if (!this.inviteEmail || !this.hasMemberCapacity) return;
-      const email = this.inviteEmail;
+      // 只能邀请交大邮箱；只填前缀时自动补全，与登录的免后缀规则一致。
+      const email = (this.inviteEmail.includes("@") ? this.inviteEmail : `${this.inviteEmail}@sjtu.edu.cn`).toLowerCase();
+      if (!/^[^@\s]+@sjtu\.edu\.cn$/.test(email)) {
+        this.inviteDomainError = true;
+        return;
+      }
       this.$emit("invite", email, (success) => {
-        if (success && this.inviteEmail === email) this.inviteEmail = "";
+        if (!success) return;
+        this.invitedEmail = email;
+        this.inviteEmail = "";
       });
     },
     submitMemberLimit() {
@@ -284,8 +324,8 @@ export default {
   color: var(--ink);
 }
 .members__invite-section > p {
-  margin-top: 0.35rem;
-  font-size: 0.875rem;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
   line-height: 1.6;
   color: var(--ink-secondary);
 }
@@ -299,6 +339,12 @@ export default {
   color: var(--pencil);
 }
 /* 开关靠 margin-left 顶到卡片右侧自成一块，保留中段留白，不再挤在标题行里。 */
+.members__recruitment-desc {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
 .members__recruitment-control {
   margin-left: auto;
   display: flex;
@@ -309,11 +355,6 @@ export default {
 .members__recruitment-control > span {
   font-size: 0.75rem;
   color: var(--ink-secondary);
-}
-.members__error {
-  margin-top: 0.65rem;
-  color: var(--danger);
-  font-size: 0.85rem;
 }
 /* 标题和提示摞成左列，数字框加保存按钮作为右列整体跟着卡片高度居中。 */
 .members__limit {
@@ -376,11 +417,27 @@ export default {
   gap: 0.6rem;
   margin-top: 0.9rem;
 }
+.members__invite-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.members__invite-suffix {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  pointer-events: none;
+}
+.members__invite-field.is-invalid input { border-color: var(--danger); }
 .members__invite input {
   min-width: 0;
   flex: 1;
   height: 2.25rem;
-  padding: 0.42rem 0.75rem;
+  padding: 0.42rem 6.5rem 0.42rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
@@ -388,6 +445,27 @@ export default {
   font: inherit;
   font-size: 0.875rem;
 }
+.members__invite-section > p.members__invite-done { color: var(--pencil); }
+.members__invitations-title {
+  margin: 0.9rem 0 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.members__invitations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.members__invitations li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.members__invitations li:last-child { border-bottom: 0; }
 .members__applications h3 {
   margin-bottom: 0.6rem;
 }

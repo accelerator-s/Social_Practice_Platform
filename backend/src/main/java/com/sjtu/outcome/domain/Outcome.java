@@ -55,6 +55,23 @@ public class Outcome {
     @Column(name = "cover_storage_key", length = 255)
     private String coverStorageKey;
 
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = "category_id")
+    private OutcomeCategory category;
+
+    @Column(columnDefinition = "longtext")
+    private String content;
+
+    @Column(name = "document_text", columnDefinition = "longtext")
+    private String documentText;
+
+    public OutcomeCategory getCategory() { return category; }
+    public void setCategory(OutcomeCategory value) { category = value; }
+    public String getContent() { return content; }
+    public void setContent(String value) { content = value; }
+    public String getDocumentText() { return documentText; }
+    public void setDocumentText(String value) { documentText = value; }
+
     @Column(length = 2000)
     private String description;
 

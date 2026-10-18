@@ -73,19 +73,19 @@
             v-show="tab === 'members'"
             :members="project.members"
             :applications="membershipApplications"
+            :invitations="memberInvitations"
             :can-manage="canManage"
             :membership-enabled="project.reviewStatus === 'approved'"
             :recruitment-enabled="project.memberRecruitmentEnabled"
             :listing-status="project.listingStatus"
             :recruitment-saving="recruitmentSaving"
-            :recruitment-error="recruitmentError"
             :member-limit="project.memberLimit"
             :member-limit-saving="memberLimitSaving"
-            :member-limit-error="memberLimitError"
             :member-role="project.memberRole"
             @set-recruitment="onSetRecruitment"
             @set-member-limit="onSetMemberLimit"
             @invite="onInvite"
+            @withdraw-invitation="onWithdrawInvitation"
             @decide-application="onMembershipDecision"
             @decide-leave="onLeaveDecision"
             @request-leave="onRequestLeave"
@@ -94,7 +94,11 @@
           <OutcomesPanel
             v-show="tab === 'outcomes'"
             :outcomes="project.outcomes"
+            :project-id="project.id"
+            :can-manage-categories="canManage"
             :can-manage="canEditOutcomes"
+            @updated="onOutcomeUpdated"
+            @category-deleted="onOutcomeCategoryDeleted"
             @resubmit="onResubmit"
             @submit="onSubmitOutcome"
           />
@@ -110,11 +114,14 @@ import {
   setScheduleCompletion,
   decideApplication,
   submitOutcome,
+  submitOutcomeBatch,
   resubmitOutcome,
   setProjectRecruitment,
   setProjectMemberLimit,
   inviteProjectMember,
   fetchMembershipApplications,
+  fetchMemberInvitations,
+  withdrawMemberInvitation,
   decideMembershipApplication,
   requestProjectLeave,
   decideProjectLeave,
@@ -157,15 +164,14 @@ export default {
     return {
       project: null,
       membershipApplications: [],
+      memberInvitations: [],
       loading: true,
       tab: "schedule",
       actionError: "",
       memberActionBusy: false,
       scheduleSavingIndex: null,
       recruitmentSaving: false,
-      recruitmentError: "",
       memberLimitSaving: false,
-      memberLimitError: "",
       declareError: "",
       loadError: "",
     };
@@ -203,16 +209,17 @@ export default {
       this.loading = true;
       this.loadError = "";
       this.actionError = "";
-      this.recruitmentError = "";
-      this.memberLimitError = "";
       this.declareError = "";
       try {
         const project = await fetchMyProject(id);
-        const applications = project && project.memberRole === "owner" && project.reviewStatus === "approved"
-          ? await fetchMembershipApplications(project.id) : [];
+        const managing = project && project.memberRole === "owner" && project.reviewStatus === "approved";
+        const [applications, invitations] = managing
+          ? await Promise.all([fetchMembershipApplications(project.id), fetchMemberInvitations(project.id)])
+          : [[], []];
         if (id !== this.$route.params.projectId) return;
         this.project = project;
         this.membershipApplications = applications;
+        this.memberInvitations = invitations;
       } catch (e) {
         if (id !== this.$route.params.projectId) return;
         this.loadError = this.$notify(e.message || this.$t("portal.myProjectManage.loadFailed"));
@@ -267,12 +274,11 @@ export default {
     async onSetRecruitment(enabled) {
       if (this.recruitmentSaving) return;
       this.recruitmentSaving = true;
-      this.recruitmentError = "";
       try {
         await setProjectRecruitment(this.project.id, enabled);
         this.project.memberRecruitmentEnabled = enabled;
       } catch (e) {
-        this.recruitmentError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
+        this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
       } finally {
         this.recruitmentSaving = false;
       }
@@ -280,12 +286,11 @@ export default {
     async onSetMemberLimit(memberLimit) {
       if (this.memberLimitSaving) return;
       this.memberLimitSaving = true;
-      this.memberLimitError = "";
       try {
         await setProjectMemberLimit(this.project.id, memberLimit);
         await this.load();
       } catch (e) {
-        this.memberLimitError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
+        this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
       } finally {
         this.memberLimitSaving = false;
       }
@@ -293,8 +298,16 @@ export default {
     async onInvite(email, done) {
       const success = await this.runMemberAction(async () => {
         await inviteProjectMember(this.project.id, email);
+        this.memberInvitations = await fetchMemberInvitations(this.project.id);
       });
       if (done) done(success);
+    },
+    async onWithdrawInvitation(id) {
+      if (!await this.$confirm(this.$t("portal.membersPanel.withdrawInvitationConfirm"))) return;
+      await this.runMemberAction(async () => {
+        await withdrawMemberInvitation(this.project.id, id);
+        this.memberInvitations = this.memberInvitations.filter((item) => item.id !== id);
+      });
     },
     async onMembershipDecision({ id, status }) {
       await this.runMemberAction(async () => {
@@ -333,6 +346,13 @@ export default {
         return false;
       } finally { this.memberActionBusy = false; }
     },
+    onOutcomeUpdated(updated) {
+      const index = this.project.outcomes.findIndex(item => item.id === updated.id);
+      if (index >= 0) this.$set(this.project.outcomes, index, updated);
+    },
+    onOutcomeCategoryDeleted(id) {
+      this.project.outcomes.forEach(item => { if (item.category && item.category.id === id) this.$set(item, 'category', null); });
+    },
     async onResubmit(id, payload, done, onProgress) {
       this.actionError = "";
       try {
@@ -348,8 +368,13 @@ export default {
     async onSubmitOutcome(payload, done, onProgress) {
       this.actionError = "";
       try {
-        const created = await submitOutcome(this.project.id, payload, onProgress);
-        this.project.outcomes.unshift(created);
+        if (payload.resourceFiles && payload.resourceFiles.length > 1) {
+          const created = await submitOutcomeBatch(this.project.id, payload, onProgress);
+          this.project.outcomes.unshift(...created);
+        } else {
+          const created = await submitOutcome(this.project.id, payload, onProgress);
+          this.project.outcomes.unshift(created);
+        }
         done();
       } catch (e) {
         this.actionError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
@@ -382,16 +407,21 @@ export default {
   line-height: 1.4;
 }
 .manage >>> button.base-btn:not(.base-btn--icon) { min-width: 4.2rem; }
-/* 进度安排的完成/撤销、活动卡片的编辑/删除都是行内次要操作，允许比页内表单控件矮一档。
+/* 进度安排的完成/撤销、活动/成果卡片里的行内次要操作，允许比页内表单控件矮一档。
    必须带上 .manage 前缀：否则会被上面这条归一化规则按优先级盖掉。 */
 .manage >>> .schedule__actions button.base-btn:not(.base-btn--icon),
-.manage >>> .acts__actions button.base-btn:not(.base-btn--icon) {
+.manage >>> .acts__actions button.base-btn:not(.base-btn--icon),
+.manage >>> .outcomes__item-actions button.base-btn:not(.base-btn--icon),
+.manage >>> .outcomes__move button.base-btn:not(.base-btn--icon),
+.manage >>> .cat-manager__actions button.base-btn:not(.base-btn--icon) {
   min-height: 2rem;
   padding: 0.3rem 1rem;
 }
 .manage >>> .acts__add,
-.manage >>> .selection-groups__add {
-  min-height: 2.25rem;
+.manage >>> .selection-groups__add,
+.manage >>> .outcomes__add,
+.manage >>> .cat-manager__add:not(.is-empty) {
+  min-height: 2.7rem;
   padding: 0.42rem 1rem;
   border-radius: 6px;
   font-size: 0.875rem;
@@ -490,8 +520,6 @@ export default {
 }
 @media (max-width: 36rem) {
   .manage >>> button.base-btn:not(.base-btn--icon),
-  .manage >>> .acts__add,
-  .manage >>> .selection-groups__add,
   .manage >>> .file-picker__button { min-height: 2.35rem; padding-inline: 0.9rem; }
   .manage >>> .base-input,
   .manage >>> .base-select__trigger,

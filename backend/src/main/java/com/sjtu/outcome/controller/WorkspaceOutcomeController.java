@@ -51,6 +51,21 @@ public class WorkspaceOutcomeController {
         });
     }
 
+    @PostMapping(value = "/batch", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public java.util.List<WorkspaceOutcomeResponse> batch(
+        @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @PathVariable Long projectId,
+        @Valid @RequestPart("outcome") OutcomeSubmitRequest request,
+        @RequestPart("resources") java.util.List<MultipartFile> resources,
+        HttpServletRequest servletRequest
+    ) {
+        String ip = servletRequest.getRemoteAddr();
+        return anomalies.guard("outcome", currentUser.id(), currentUser.user().getName(), ip, () -> {
+            rateLimits.checkOutcomeUploadAllowed(ip, currentUser.id());
+            return workspace.submitBatch(currentUser, projectId, request, resources);
+        });
+    }
+
     @PostMapping(value = "/{outcomeId}/resubmit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public WorkspaceOutcomeResponse resubmit(
         @AuthenticationPrincipal AuthenticatedUser currentUser,

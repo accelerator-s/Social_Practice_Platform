@@ -21,15 +21,25 @@
         <button
           type="button"
           class="drp__nav"
+          :class="{ 'is-hidden': choosingMonth }"
           :aria-label="$t('common.dateRange.prevMonth')"
           @click="shiftMonth(-1)"
         >
           <BaseIcon name="arrow-left" :size="15" />
         </button>
-        <input type="month" class="drp__month" :aria-label="monthTitle" :value="`${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`" @change="jumpMonth($event.target.value)" />
+        <button
+          type="button"
+          class="drp__month"
+          :aria-expanded="choosingMonth ? 'true' : 'false'"
+          @click="choosingMonth = !choosingMonth"
+        >
+          {{ monthTitle }}
+          <BaseIcon name="chevron-down" :size="14" class="drp__month-caret" :class="{ 'is-open': choosingMonth }" />
+        </button>
         <button
           type="button"
           class="drp__nav"
+          :class="{ 'is-hidden': choosingMonth }"
           :aria-label="$t('common.dateRange.nextMonth')"
           @click="shiftMonth(1)"
         >
@@ -37,6 +47,13 @@
         </button>
       </div>
 
+      <MonthPicker
+        v-if="choosingMonth"
+        class="drp__months"
+        :value="{ year: viewYear, month: viewMonth }"
+        @select="pickMonth"
+      />
+      <template v-else>
       <div v-if="!single" class="drp__dates">
         <button type="button" class="drp__boundary" :class="{ 'is-active': boundary === 'start' }" :aria-pressed="boundary === 'start'" @click="selectBoundary('start')">
           <span>{{ $t("common.dateRange.start") }}</span>
@@ -71,12 +88,14 @@
           {{ day.num }}
         </button>
       </div>
+      </template>
     </div>
   </div>
 </template>
 
 <script>
 import BaseIcon from "../BaseIcon.vue";
+import MonthPicker from "./date/MonthPicker.vue";
 
 function toIso(year, monthIndex, day) {
   return (
@@ -86,7 +105,7 @@ function toIso(year, monthIndex, day) {
 
 export default {
   name: "BaseDateRangePicker",
-  components: { BaseIcon },
+  components: { BaseIcon, MonthPicker },
   props: {
     inputId: { type: String, default: "" },
     single: { type: Boolean, default: false },
@@ -105,6 +124,7 @@ export default {
       viewMonth: now.getMonth(),
       todayIso: toIso(now.getFullYear(), now.getMonth(), now.getDate()),
       hoverIso: "",
+      choosingMonth: false,
     };
   },
   computed: {
@@ -184,6 +204,11 @@ export default {
         maxHeight: `${availableHeight}px`,
       };
     },
+    pickMonth({ year, month }) {
+      this.viewYear = year;
+      this.viewMonth = month;
+      this.choosingMonth = false;
+    },
     jumpMonth(value) {
       if (!/^\d{4}-\d{2}$/.test(value)) return;
       const [year, month] = value.split("-").map(Number);
@@ -225,6 +250,7 @@ export default {
     },
     close() {
       this.open = false;
+      this.choosingMonth = false;
       this.hoverIso = "";
       this.unbind();
     },
@@ -281,7 +307,29 @@ export default {
 </script>
 
 <style scoped>
-.drp__month { min-width: 0; width: 10rem; border: 0; color: var(--ink); background: var(--surface); font-size: 1rem; }
+.drp__month {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+/* 年月面板打开时只留年份翻页，月份箭头让位但保持占位，标题不跳动。 */
+.drp__nav.is-hidden { visibility: hidden; }
+.drp__month:hover { background: var(--accent-soft); color: var(--pencil); }
+.drp__month:focus-visible { outline: 2px solid var(--pencil); outline-offset: 2px; }
+.drp__month-caret { transition: transform 0.18s ease; }
+.drp__month-caret.is-open { transform: rotate(180deg); }
+.drp__months { margin-top: 0.25rem; }
 .drp__dates { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-block: 0.75rem; }
 .drp__boundary {
   display: flex;
@@ -442,6 +490,5 @@ export default {
 }
 @media (max-width: 20rem) {
   .drp__head { flex-wrap: wrap; gap: 0.5rem; }
-  .drp__month { order: -1; flex: 0 0 100%; width: 100%; }
 }
 </style>

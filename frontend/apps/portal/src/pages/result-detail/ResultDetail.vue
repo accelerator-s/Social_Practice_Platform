@@ -15,13 +15,12 @@
 
     <BaseEmpty v-else-if="!results.length" :text="$t('ui.results.empty')" />
 
-    <BaseGrid v-else min="15rem" max-width="60rem">
-      <ResultCard v-for="r in results" :key="r.id" :result="r" />
-    </BaseGrid>
+    <OutcomeGroups v-else :items="results" />
   </div>
 </template>
 
 <script>
+import OutcomeGroups from "../../components/results/OutcomeGroups.vue";
 import { fetchLocation, fetchResults } from "@shared/data/api.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
@@ -32,7 +31,7 @@ import ResultCard from "../../components/results/ResultCard.vue";
 
 export default {
   name: "ResultDetail",
-  components: { HeadingSeparator, BaseBackLink, BaseGrid, BaseEmpty, BaseLoading, ResultCard },
+  components: { OutcomeGroups, HeadingSeparator, BaseBackLink, BaseGrid, BaseEmpty, BaseLoading, ResultCard },
   data() {
     return { location: null, results: [], loading: true };
   },

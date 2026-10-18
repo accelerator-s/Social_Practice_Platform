@@ -1,22 +1,28 @@
 <!-- 按钮有 solid、outline、pill、icon 四种样式。loading 时禁用按钮，文案由默认 slot 传入。
-     tone="danger" 把强调绿换成危险色，用于删除、移除、退出这类不可逆操作。 -->
+     tone="danger" 把强调绿换成危险色，用于删除、移除、退出这类不可逆操作。
+     传 href 时渲染成新窗口打开的链接，避免在 <a> 里再套 <button>。 -->
 <template>
-  <button
+  <component
+    :is="href ? 'a' : 'button'"
     class="base-btn"
     :class="[`base-btn--${variant}`, `base-btn--${size}`, { 'is-block': block, 'is-loading': loading, 'is-danger': tone === 'danger' }]"
-    :type="type"
-    :disabled="disabled || loading"
+    :type="href ? null : type"
+    :disabled="href ? null : disabled || loading"
+    :href="href || null"
+    :target="href ? '_blank' : null"
+    :rel="href ? 'noopener noreferrer' : null"
     @click="$emit('click', $event)"
   >
     <span v-if="loading" class="base-btn__dots" aria-hidden="true">…</span>
     <slot v-else />
-  </button>
+  </component>
 </template>
 
 <script>
 export default {
   name: "BaseButton",
   props: {
+    href: { type: String, default: "" },
     variant: {
       type: String,
       default: "solid",
@@ -43,6 +49,7 @@ export default {
 <style scoped>
 .base-btn {
   font-family: inherit;
+  text-decoration: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;

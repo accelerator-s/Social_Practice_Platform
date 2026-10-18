@@ -19,29 +19,16 @@
 
         <div class="ord__layout">
           <div class="ord__content">
-        <div v-if="outcome.type === 'image'" class="ord__preview">
-          <img :src="outcome.sourceUrl" :alt="outcome.title" />
-        </div>
-        <video
-          v-else-if="outcome.type === 'video'"
-          class="ord__video"
-          :src="outcome.sourceUrl"
-          :poster="outcome.cover || undefined"
-          controls
-          preload="metadata"
-        ></video>
-        <div v-else class="ord__preview" :style="coverStyle">
-          <span v-if="!outcome.cover" class="ord__preview-empty">{{ $t("admin.outcomeReviewDetail.previewEmpty") }}</span>
-        </div>
+        <section v-if="outcome.category" class="outcome-category">
+          <h2>{{ outcome.category.name }}</h2>
+          <p>{{ outcome.category.description }}</p>
+        </section>
+        <OutcomeMedia :item="outcome" />
 
         <dl class="ord__meta">
           <div><dt>{{ $t("admin.outcomeReviewDetail.project") }}</dt><dd>{{ outcome.project }}</dd></div>
           <div><dt>{{ $t("admin.outcomeReviewDetail.submittedBy") }}</dt><dd>{{ outcome.submittedBy }}</dd></div>
           <div><dt>{{ $t("admin.outcomeReviewDetail.submittedAt") }}</dt><dd>{{ outcome.submittedAt }}</dd></div>
-          <div v-if="outcome.sourceUrl">
-            <dt>{{ $t("admin.outcomeReviewDetail.sourceUrl") }}</dt>
-            <dd><a :href="outcome.sourceUrl" target="_blank" rel="noopener">{{ $t("admin.outcomeReviewDetail.viewSource") }}</a></dd>
-          </div>
           <div v-if="outcome.originalFileName">
             <dt>{{ $t("admin.outcomeReviewDetail.fileName") }}</dt>
             <dd>{{ outcome.originalFileName }}</dd>
@@ -119,6 +106,7 @@
 </template>
 
 <script>
+import OutcomeMedia from "@shared/components/OutcomeMedia.vue";
 import { fetchOutcomeReview, submitOutcomeDecision } from "@shared/data/review.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
@@ -134,6 +122,7 @@ const STATUS_LABEL_KEYS = { approved: "statusApproved", rejected: "statusRejecte
 export default {
   name: "OutcomeReviewDetail",
   components: {
+    OutcomeMedia,
     HeadingSeparator,
     BaseBackLink,
     BaseButton,
@@ -219,6 +208,9 @@ export default {
 </script>
 
 <style scoped>
+.outcome-category { margin: 1rem 0; padding: 1rem; border-left: 2px solid var(--pencil); background: var(--surface); }
+.outcome-category h2 { font-size: 1rem; }
+.outcome-category p { white-space: pre-wrap; font-size: .85rem; color: var(--ink-secondary); margin-top: .4rem; }
 .ord__main {
   max-width: 68rem;
   margin: 0 auto;

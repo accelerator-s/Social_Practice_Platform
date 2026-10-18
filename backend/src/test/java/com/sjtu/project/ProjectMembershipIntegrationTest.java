@@ -269,6 +269,34 @@ class ProjectMembershipIntegrationTest {
     }
 
     @Test
+    void ownerSeesAndWithdrawsPendingInvitations() throws Exception {
+        User ownerUser = createUser("owner@sjtu.edu.cn", "Owner", Role.STUDENT, null);
+        User invitedUser = createUser("invited@sjtu.edu.cn", "Invited", Role.STUDENT, "500010");
+        createUser("admin@sjtu.edu.cn", "Admin", Role.ADMIN, null);
+        String owner = login(ownerUser.getEmail());
+        String invited = login(invitedUser.getEmail());
+        String admin = login("admin@sjtu.edu.cn");
+        long projectId = approvedProject(owner, admin);
+        String path = "/api/workspace/projects/" + projectId + "/member-invitations";
+
+        assertError(post(path, owner, Map.of("email", "someone@gmail.com")), 400, "INVALID_EMAIL_DOMAIN");
+        long membershipId = body(post(path, owner, Map.of("email", invitedUser.getEmail()))).get("id").asLong();
+        JsonNode pending = body(get(path, owner));
+        assertThat(pending).hasSize(1);
+        assertThat(pending.get(0).get("email").asText()).isEqualTo(invitedUser.getEmail());
+        assertThat(get(path, invited).statusCode()).isEqualTo(404);
+        assertThat(delete(path + "/" + membershipId, invited).statusCode()).isEqualTo(404);
+
+        assertThat(delete(path + "/" + membershipId, owner).statusCode()).isEqualTo(200);
+        assertThat(body(get(path, owner))).isEmpty();
+        assertThat(body(get("/api/workspace/project-invitations", invited))).isEmpty();
+        assertError(post("/api/workspace/project-invitations/" + membershipId + "/accept", invited, null),
+            404, "MEMBERSHIP_NOT_FOUND");
+        assertThat(delete(path + "/" + membershipId, owner).statusCode()).isEqualTo(404);
+        assertThat(post(path, owner, Map.of("email", invitedUser.getEmail())).statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void memberCanSubmitOutcomeButOnlyResubmitOwnRejectedOutcome() throws Exception {
         User ownerUser = createUser("owner@sjtu.edu.cn", "Owner", Role.STUDENT, null);
         User memberUser = createUser("member@sjtu.edu.cn", "Member", Role.STUDENT, null);
@@ -293,6 +321,11 @@ class ProjectMembershipIntegrationTest {
             outcome("Owner outcome")
         );
         long ownerOutcomeId = body(ownerOutcome).get("id").asLong();
+        // 待审成果对同队成员可见，项目外的人仍然拿不到文件。
+        User outsiderUser = createUser("outsider@sjtu.edu.cn", "Outsider", Role.STUDENT, "500020");
+        assertThat(get("/api/outcomes/" + ownerOutcomeId + "/resource", member).statusCode()).isEqualTo(200);
+        assertThat(get("/api/outcomes/" + ownerOutcomeId + "/resource", login(outsiderUser.getEmail())).statusCode())
+            .isEqualTo(404);
 
         assertThat(post(
             "/api/admin/outcomes/reviews/" + memberOutcomeId + "/decision",
@@ -539,6 +572,12 @@ class ProjectMembershipIntegrationTest {
 
     private HttpResponse<String> get(String path, String cookie) throws Exception {
         HttpRequest.Builder builder = request(path).GET();
+        if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> delete(String path, String cookie) throws Exception {
+        HttpRequest.Builder builder = request(path).DELETE();
         if (cookie != null) builder.header(HttpHeaders.COOKIE, cookie);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }

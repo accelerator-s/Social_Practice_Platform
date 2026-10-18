@@ -48,6 +48,7 @@ export function createConfig({
     // VITE_AMAP_KEY 读不到。
     envDir: frontendRoot,
     plugins: [vue(), glsl({ compress: false })],
+    optimizeDeps: { include: ["portal", "admin"].includes(appName) ? ["pdfjs-dist/build/pdf.mjs"] : [] },
     resolve: {
       alias: [
         { find: "@shared", replacement: sharedDir },
@@ -70,6 +71,7 @@ export function createConfig({
         output: {
           manualChunks(id) {
             if (!id.includes("node_modules")) return undefined;
+            if (id.includes("/pdfjs-dist/")) return "vendor-pdf";
             if (id.includes("/three/examples/")) return "vendor-three-extras";
             if (id.includes("/three/")) return "vendor-three";
             if (id.includes("/gsap/")) return "vendor-animation";

@@ -98,10 +98,11 @@
       />
 
       <template v-else-if="canShowResults">
-        <BaseGrid min="15rem" max-width="60rem">
+        <OutcomeGroups v-if="viewMode === 'project'" :items="filtered" />
+        <BaseGrid v-else min="15rem" max-width="60rem">
           <ResultGalleryCard v-for="r in pageItems" :key="r.id" :result="r" />
         </BaseGrid>
-        <BasePagination
+        <BasePagination v-if="viewMode !== 'project'"
           :page="page"
           :total="filtered.length"
           :page-size="pageSize"
@@ -113,6 +114,7 @@
 </template>
 
 <script>
+import OutcomeGroups from "../../components/results/OutcomeGroups.vue";
 import { fetchAllResults, fetchLocations, fetchResults } from "@shared/data/api.js";
 import { formatLocationSummary } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
@@ -128,7 +130,9 @@ const FILTERS = [
   { labelKey: "portal.publicResults.filterAll", value: "all" },
   { labelKey: "portal.publicResults.filterImage", value: "image" },
   { labelKey: "portal.publicResults.filterVideo", value: "video" },
-  { labelKey: "portal.publicResults.filterArticle", value: "article" },
+  { labelKey: "outcome.article", value: "article" },
+  { labelKey: "outcome.text", value: "text" },
+  { labelKey: "outcome.link", value: "link" },
 ];
 
 const VIEWS = [
@@ -139,6 +143,7 @@ const VIEWS = [
 export default {
   name: "PublicResults",
   components: {
+    OutcomeGroups,
     HeadingSeparator,
     BaseButton,
     BaseGrid,
@@ -285,8 +290,8 @@ export default {
         .filter(Boolean)
         .filter((value, index, all) => all.indexOf(value) === index);
       if (!values.length) return this.$t("portal.publicResults.placeUnknown");
-      if (extraCount > 0) values.push(this.$t("common.location.more", { count: extraCount }));
-      return values.join(" · ");
+      const place = values.join(" · ");
+      return extraCount > 0 ? this.$t("common.location.summary", { place, count: extraCount + 1, more: extraCount }) : place;
     },
   },
 };

@@ -114,6 +114,18 @@ export const ICONS = {
     type: "stroke",
     paths: [{ d: "M6 3h9l5 5v13H6zM15 3v5h5M9 13h7M9 17h7M9 9h3" }],
   },
+  video: {
+    type: "stroke",
+    paths: [{ d: "M4 6h12v12H4zM16 10l4-2.5v9L16 14" }],
+  },
+  text: {
+    type: "stroke",
+    paths: [{ d: "M5 6h14M5 10h14M5 14h10M5 18h7" }],
+  },
+  upload: {
+    type: "stroke",
+    paths: [{ d: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" }],
+  },
   // 校验通过 / 成功
   check: {
     type: "stroke",

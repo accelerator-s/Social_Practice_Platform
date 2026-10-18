@@ -15,6 +15,7 @@ import com.sjtu.auth.repository.EmailVerificationCodeRepository;
 import com.sjtu.support.config.EmailVerificationProperties;
 import com.sjtu.support.email.EmailSendException;
 import com.sjtu.support.email.EmailSender;
+import com.sjtu.support.email.SjtuEmail;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthProperties;
 import com.sjtu.support.security.PasswordPolicyService;
@@ -45,7 +46,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
 
-    private static final String SJTU_EMAIL_DOMAIN = "sjtu.edu.cn";
     private final UserRepository users;
     private final EmailVerificationCodeRepository verificationCodes;
     private final PasswordEncoder passwordEncoder;
@@ -88,7 +88,7 @@ public class AuthService {
         passwordPolicy.validateForRegistration(request.password());
 
         String email = normalizeEmail(request.email());
-        ensureSjtuEmail(email);
+        SjtuEmail.require(email);
         String ip = clientIp(servletRequest);
         rateLimits.checkRegisterAllowed(ip, email);
 
@@ -151,7 +151,7 @@ public class AuthService {
     @Transactional
     public PasswordResetStartResponse requestPasswordReset(PasswordResetCodeRequest request, HttpServletRequest servletRequest) {
         String email = normalizeEmail(request.email());
-        ensureSjtuEmail(email);
+        SjtuEmail.require(email);
         String ip = clientIp(servletRequest);
         rateLimits.checkVerificationEmailSendAllowed(ip, email);
 
@@ -174,7 +174,7 @@ public class AuthService {
         passwordPolicy.validateForRegistration(request.password());
 
         String email = normalizeEmail(request.email());
-        ensureSjtuEmail(email);
+        SjtuEmail.require(email);
         String ip = clientIp(servletRequest);
         rateLimits.checkVerificationAttemptAllowed(ip, email);
 
@@ -323,23 +323,7 @@ public class AuthService {
         String value = account.trim().toLowerCase(Locale.ROOT);
         if (value.isEmpty() || value.indexOf('@') >= 0) return value;
         if (users.existsByEmailIgnoreCase(value)) return value;
-        return value + "@" + SJTU_EMAIL_DOMAIN;
-    }
-
-    private void ensureSjtuEmail(String email) {
-        int at = email.lastIndexOf('@');
-        if (at < 1 || at == email.length() - 1) {
-            throw invalidEmailDomain();
-        }
-
-        String domain = email.substring(at + 1);
-        if (!SJTU_EMAIL_DOMAIN.equals(domain)) {
-            throw invalidEmailDomain();
-        }
-    }
-
-    private BusinessException invalidEmailDomain() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_EMAIL_DOMAIN", "请使用上海交通大学邮箱");
+        return value + "@" + SjtuEmail.DOMAIN;
     }
 
     private String normalizeOptional(String value) {

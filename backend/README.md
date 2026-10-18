@@ -135,6 +135,8 @@ backend/
 | POST | `/api/workspace/projects/{projectId}/outcomes` | 提交成果（进入待审） |
 | POST | `/api/workspace/projects/{projectId}/outcomes/{outcomeId}/resubmit` | 被驳回成果重新送审 |
 
+成果分类、批量提交、文字/文档/新闻链接及预览的接口与安全边界见 [成果内容说明](../docs/outcome-content.md)。
+
 项目介绍正文（`content`）以 Markdown 原文字符串存取，后端不做 HTML 清洗，渲染与转义由前端 markdown-it（禁用原始 HTML）完成。头像、封面、正文插图与成果文件的图片上传共用一套安全管线：限字节读取、PNG/JPEG 魔数校验、限尺寸解码防解压炸弹、统一重编码、随机文件名原子落盘。随申报提交的正文插图按 IP（30 次/10 分钟）与用户（15 次/10 分钟）限流，配置见 `application.yml` 的 `app.account-action` 段。所有上传端点的异常拒绝（校验失败、超限、限流等）都会记入审计日志（action=`upload.rejected`），告警窗口内累计达到 `app.ops.upload-reject-threshold`（默认 10，环境变量 `APP_OPS_UPLOAD_REJECT_THRESHOLD`）时在运维告警中心触发 `upload-anomaly` 告警。
 
 ### 审核与运营 admin（角色 admin / superadmin）

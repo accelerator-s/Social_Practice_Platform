@@ -53,6 +53,8 @@ public class OutcomeFileController {
             .cacheControl(CacheControl.noStore())
             .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
             .header("X-Content-Type-Options", "nosniff")
+            .header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'self'; sandbox")
+            .header("Referrer-Policy", "no-referrer")
             .body(download.resource());
     }
 }

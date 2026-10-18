@@ -77,8 +77,11 @@
             v-model="note"
             :rows="3"
             maxlength="500"
+            :invalid="noteMissing"
             :placeholder="$t('admin.projectReviewDetail.notePlaceholder')"
+            @input="noteMissing = false"
           />
+          <p v-if="noteMissing" class="prd__note-error" role="alert">{{ $t("admin.projectReviewDetail.noteRequired") }}</p>
           <div class="prd__actions">
             <BaseButton variant="solid" :loading="submitting" @click="decide('approved')">
               {{ $t("admin.projectReviewDetail.approve") }}
@@ -147,6 +150,7 @@ export default {
       project: null,
       loading: true,
       note: "",
+      noteMissing: false,
       error: "",
       submitting: false,
       showResult: false,
@@ -191,9 +195,12 @@ export default {
     async decide(decision) {
       this.error = "";
       if (decision === "rejected" && !this.note.trim()) {
-        this.error = this.$notify(this.$t("admin.projectReviewDetail.noteRequired"));
+        this.noteMissing = true;
         return;
       }
+      // 审核结论不可撤销，提交前再确认一次。
+      const confirmKey = decision === "approved" ? "approveConfirm" : "rejectConfirm";
+      if (!await this.$confirm(this.$t(`admin.projectReviewDetail.${confirmKey}`, { name: this.project.name }))) return;
       this.submitting = true;
       try {
         await submitReviewDecision({ id: this.project.id, decision, note: this.note });
@@ -221,6 +228,11 @@ export default {
 </script>
 
 <style scoped>
+.prd__note-error {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--danger);
+}
 .prd__main {
   max-width: 68rem;
   margin: 0 auto;

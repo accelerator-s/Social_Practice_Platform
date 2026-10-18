@@ -74,7 +74,8 @@ export default {
     }catch(e){if(id===this.projectId)this.error=this.$notify(e.message)}finally{if(id===this.projectId)this.loading=false}},
     toggle(group,id,checked){const next=[...(this.selections[group]||[])].filter(value=>value!==id);if(checked)next.push(id);this.$set(this.selections,group,next)},
     async perform(action){if(this.busy)return;this.busy=true;this.error='';this.profileIncomplete=false;try{await action();await this.load();this.$emit('changed')}catch(e){this.error=this.$notify(e.message);this.profileIncomplete=e.body?.error==='PROFILE_INCOMPLETE'}finally{this.busy=false}},
-    act(a,cancel){return this.perform(()=>cancel?cancelRegistration(a.id):submitRegistration(a.id))},
+    // 取消会立即释放名额，名额紧张时可能再也报不上，先确认。
+    async act(a,cancel){if(cancel&&!await this.$confirm(this.$t('portal.projectActivities.withdrawConfirm')))return;return this.perform(()=>cancel?cancelRegistration(a.id):submitRegistration(a.id))},
     submitGroup(group){return this.perform(()=>http(apiPath(`/locations/${encodeURIComponent(this.projectId)}/activity-selection`),{method:'POST',body:JSON.stringify({group:group.key,activityIds:this.selectionsOf(group)})}))},
   },
 };

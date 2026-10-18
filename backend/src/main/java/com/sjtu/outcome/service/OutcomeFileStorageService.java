@@ -23,7 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 成果文件存储：图片走 SafeImagePipeline 共享管线重编码为 JPEG；
- * PDF / MP4 走流式限量拷贝并校验文件头魔数，存储在公开目录之外，读取需鉴权。
+ * PDF / Word 校验文档结构和主动内容，MP4 校验容器头；流式限量写入私有目录，读取需鉴权。
  */
 @Service
 public class OutcomeFileStorageService {
@@ -38,6 +38,7 @@ public class OutcomeFileStorageService {
 
     private final Path outcomeDir;
     private final SafeImagePipeline pipeline;
+    private final java.util.concurrent.Semaphore documentSlots = new java.util.concurrent.Semaphore(2);
     private final SecureRandom random = new SecureRandom();
 
     public OutcomeFileStorageService(UploadProperties uploadProperties, SafeImagePipeline pipeline) {
@@ -62,14 +63,8 @@ public class OutcomeFileStorageService {
                 MAX_IMAGE_BYTES,
                 RESOURCE_IMAGE_MAX_DIMENSION
             );
-            case ARTICLE -> storeRaw(
-                outcomeId,
-                file,
-                "resource",
-                MAX_PDF_BYTES,
-                "application/pdf",
-                "pdf"
-            );
+            case ARTICLE -> storeDocument(outcomeId, file);
+            case TEXT, LINK -> throw invalidFile();
             case VIDEO -> storeRaw(
                 outcomeId,
                 file,
@@ -87,7 +82,7 @@ public class OutcomeFileStorageService {
     }
 
     public Resource open(String storageKey) {
-        if (storageKey == null || !storageKey.matches("^[0-9]+-[a-f0-9]{32}-(resource|cover)\\.(jpg|pdf|mp4)$")) {
+        if (storageKey == null || !storageKey.matches("^[0-9]+-[a-f0-9]{32}-(resource|cover)\\.(jpg|pdf|mp4|doc|docx)$")) {
             throw fileNotFound();
         }
         Path target = outcomeDir.resolve(storageKey).normalize();
@@ -103,6 +98,136 @@ public class OutcomeFileStorageService {
         } catch (BusinessException | IOException ignored) {
             // File cleanup must not turn a committed business transaction into an error response.
         }
+    }
+
+    private StoredFile storeDocument(Long outcomeId, MultipartFile file) {
+        String name = originalName(file, "").toLowerCase(java.util.Locale.ROOT);
+        String extension = name.substring(name.lastIndexOf('.') + 1);
+        String mediaType = switch (extension) {
+            case "pdf" -> "application/pdf";
+            case "doc" -> "application/msword";
+            case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            default -> throw invalidFile();
+        };
+        return storeRaw(outcomeId, file, "resource", MAX_PDF_BYTES, mediaType, extension);
+    }
+
+    // Parse only after the bounded upload is complete. Never execute macros or resolve external URLs.
+    private String validateDocument(Path path, String extension) {
+        if (!java.util.Set.of("doc", "docx", "pdf").contains(extension)) return null;
+        if (!documentSlots.tryAcquire()) throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
+            "OUTCOME_DOCUMENT_PROCESSING_BUSY", "文档处理繁忙，请稍后重试");
+        try {
+            if ("pdf".equals(extension)) {
+                try (var document = org.apache.pdfbox.Loader.loadPDF(path.toFile())) {
+                    if (document.isEncrypted() || document.getNumberOfPages() < 1 || document.getNumberOfPages() > 2000) throw invalidFile();
+                    validatePdfObjects(document.getDocumentCatalog().getCOSObject());
+                }
+                return null;
+            }
+            if ("doc".equals(extension)) {
+                try (var fs = new org.apache.poi.poifs.filesystem.POIFSFileSystem(path.toFile(), true)) {
+                    rejectActiveEntries(fs.getRoot(), 0, new int[]{0});
+                    if (!fs.getRoot().hasEntry("WordDocument")) throw invalidFile();
+                    try (var doc = new org.apache.poi.hwpf.HWPFDocument(fs)) {
+                        return boundedText(doc.getRange().text());
+                    }
+                }
+            }
+            if ("docx".equals(extension)) {
+                // Bound uncompressed data and entry count before invoking the document parser.
+                try (var zip = new java.util.zip.ZipFile(path.toFile())) {
+                    var entries = zip.entries();
+                    var names = new java.util.HashSet<String>();
+                    long total = 0;
+                    while (entries.hasMoreElements()) {
+                        var entry = entries.nextElement();
+                        String name = entry.getName();
+                        String lower = name.toLowerCase(java.util.Locale.ROOT);
+                        if (!names.add(name) || names.size() > 2000 || name.contains("..")
+                            || lower.contains("vbaproject") || lower.contains("embeddings/")
+                            || lower.contains("activex/")) throw invalidFile();
+                        try (var in = zip.getInputStream(entry)) {
+                            byte[] buffer = new byte[8192];
+                            int read;
+                            while ((read = in.read(buffer)) != -1) {
+                                total += read;
+                                if (total > 50L * 1024 * 1024) throw invalidFile();
+                            }
+                        }
+                    }
+                    if (!names.contains("word/document.xml") || !names.contains("[Content_Types].xml")) throw invalidFile();
+                }
+                try (var in = Files.newInputStream(path);
+                     var doc = new org.apache.poi.xwpf.usermodel.XWPFDocument(in);
+                     var extractor = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(doc)) {
+                    for (var part : doc.getPackage().getParts()) {
+                        if (part.getContentType().toLowerCase(java.util.Locale.ROOT).contains("macroenabled")) throw invalidFile();
+                        if (part.isRelationshipPart()) continue;
+                        for (var relation : part.getRelationships()) {
+                            if (relation.getTargetMode() == org.apache.poi.openxml4j.opc.TargetMode.EXTERNAL
+                                && (!relation.getRelationshipType().endsWith("/hyperlink") || !safeWebUri(relation.getTargetURI().toString()))) throw invalidFile();
+                        }
+                    }
+                    return boundedText(extractor.getText());
+                }
+            }
+            return null;
+        } catch (BusinessException exception) { throw exception; }
+        catch (Exception exception) { throw invalidFile(); }
+        finally { documentSlots.release(); }
+    }
+
+    private void rejectActiveEntries(org.apache.poi.poifs.filesystem.DirectoryEntry dir, int depth, int[] count) {
+        if (depth > 20) throw invalidFile();
+        for (var entry : dir) {
+            if (++count[0] > 2000) throw invalidFile();
+            String name = entry.getName().toLowerCase(java.util.Locale.ROOT);
+            if (name.contains("vba") || name.contains("macros")) throw invalidFile();
+            // Word 97 creates an empty ObjectPool even when the document has no embedded objects.
+            if (name.equals("objectpool") && (!entry.isDirectoryEntry()
+                    || ((org.apache.poi.poifs.filesystem.DirectoryEntry) entry).getEntryCount() > 0)) throw invalidFile();
+            if (entry.isDirectoryEntry()) rejectActiveEntries((org.apache.poi.poifs.filesystem.DirectoryEntry) entry, depth + 1, count);
+        }
+    }
+
+    private void validatePdfObjects(org.apache.pdfbox.cos.COSBase root) {
+        var queue = new java.util.ArrayDeque<org.apache.pdfbox.cos.COSBase>();
+        var visited = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<org.apache.pdfbox.cos.COSBase, Boolean>());
+        var forbidden = java.util.Set.of("JS", "JavaScript", "Launch", "OpenAction", "AA", "EmbeddedFiles", "EF", "RichMedia", "XFA");
+        queue.add(root);
+        while (!queue.isEmpty()) {
+            var object = queue.remove();
+            if (!visited.add(object)) continue;
+            if (visited.size() > 100000 || queue.size() > 100000) throw invalidFile();
+            if (object instanceof org.apache.pdfbox.cos.COSObject reference) {
+                if (reference.getObject() != null) queue.add(reference.getObject());
+            } else if (object instanceof org.apache.pdfbox.cos.COSDictionary dictionary) {
+                for (var entry : dictionary.entrySet()) {
+                    if (forbidden.contains(entry.getKey().getName())) throw invalidFile();
+                    if (entry.getValue() != null) queue.add(entry.getValue());
+                }
+                var uri = dictionary.getDictionaryObject(org.apache.pdfbox.cos.COSName.URI);
+                if (uri instanceof org.apache.pdfbox.cos.COSString link && !safeWebUri(link.getString())) throw invalidFile();
+                String action = dictionary.getNameAsString(org.apache.pdfbox.cos.COSName.S);
+                if (action != null && java.util.Set.of("JavaScript", "Launch", "SubmitForm", "ImportData", "GoToR", "GoToE", "Rendition").contains(action)) throw invalidFile();
+            } else if (object instanceof org.apache.pdfbox.cos.COSArray array) {
+                for (var item : array) if (item != null) queue.add(item);
+            }
+        }
+    }
+
+    private boolean safeWebUri(String value) {
+        try {
+            var uri = java.net.URI.create(value);
+            return ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                && uri.getHost() != null && uri.getUserInfo() == null;
+        } catch (IllegalArgumentException exception) { return false; }
+    }
+
+    private String boundedText(String text) {
+        if (text.length() > 100000) throw invalidFile();
+        return text.replace("\r\n", "\n").replace("\r", "\n").replaceAll("[\\p{Cntrl}&&[^\\n\\t]]", "");
     }
 
     private StoredFile storeImage(
@@ -124,7 +249,7 @@ public class OutcomeFileStorageService {
         BufferedImage normalized = pipeline.normalize(source, maxDimension, false);
         String key = storageKey(outcomeId, kind, "jpg");
         long size = pipeline.writeJpegAtomically(normalized, outcomeDir, key, JPEG_QUALITY, this::storeFailed);
-        return new StoredFile(key, originalName(file, "image.jpg"), "image/jpeg", size);
+        return new StoredFile(key, originalName(file, "image.jpg"), "image/jpeg", size, null);
     }
 
     private StoredFile storeRaw(
@@ -154,6 +279,7 @@ public class OutcomeFileStorageService {
                 );
             }
             if (total <= 0) throw invalidFile();
+            String documentText = validateDocument(temporary, extension);
             String key = storageKey(outcomeId, kind, extension);
             moveAtomically(temporary, outcomeDir.resolve(key));
             temporary = null;
@@ -161,7 +287,8 @@ public class OutcomeFileStorageService {
                 key,
                 originalName(file, "outcome." + extension),
                 mediaType,
-                total
+                total,
+                documentText
             );
         } catch (BusinessException exception) {
             throw exception;
@@ -194,6 +321,15 @@ public class OutcomeFileStorageService {
     }
 
     private void validateRawPrefix(byte[] prefix, String extension) {
+        if ("doc".equals(extension)) {
+            byte[] magic = {(byte)0xd0, (byte)0xcf, 0x11, (byte)0xe0, (byte)0xa1, (byte)0xb1, 0x1a, (byte)0xe1};
+            if (prefix.length < 8 || !java.util.Arrays.equals(magic, java.util.Arrays.copyOf(prefix, 8))) throw invalidFile();
+            return;
+        }
+        if ("docx".equals(extension)) {
+            if (prefix.length < 4 || prefix[0] != 'P' || prefix[1] != 'K' || prefix[2] != 3 || prefix[3] != 4) throw invalidFile();
+            return;
+        }
         if ("pdf".equals(extension)) {
             boolean pdf = prefix.length >= 5
                 && prefix[0] == '%' && prefix[1] == 'P' && prefix[2] == 'D'
@@ -279,6 +415,6 @@ public class OutcomeFileStorageService {
         return new BusinessException(HttpStatus.NOT_FOUND, "OUTCOME_FILE_NOT_FOUND", "成果文件不存在");
     }
 
-    public record StoredFile(String storageKey, String originalName, String mediaType, long size) {
+    public record StoredFile(String storageKey, String originalName, String mediaType, long size, String documentText) {
     }
 }

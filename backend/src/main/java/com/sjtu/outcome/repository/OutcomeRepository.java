@@ -13,6 +13,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface OutcomeRepository extends JpaRepository<Outcome, Long> {
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update Outcome o set o.category = null where o.category.id = :categoryId")
+    void clearCategory(@Param("categoryId") Long categoryId);
+
 
     List<Outcome> findByProjectIdInOrderBySubmittedAtDesc(Collection<Long> projectIds);
 

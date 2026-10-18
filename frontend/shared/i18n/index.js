@@ -14,11 +14,14 @@ import enAdmin from "./en/admin.js";
 import enSuperadmin from "./en/superadmin.js";
 import enAuth from "./en/auth.js";
 
+import zhOutcomes from "./zh/outcomes.js";
+import enOutcomes from "./en/outcomes.js";
+
 Vue.use(VueI18n);
 
 // 各域顶层键互不重叠，浅合并即可。
-const zh = { ...zhCommon, ...zhPortal, ...zhAdmin, ...zhSuperadmin, ...zhAuth };
-const en = { ...enCommon, ...enPortal, ...enAdmin, ...enSuperadmin, ...enAuth };
+const zh = { ...zhCommon, ...zhPortal, ...zhAdmin, ...zhSuperadmin, ...zhAuth, ...zhOutcomes };
+const en = { ...enCommon, ...enPortal, ...enAdmin, ...enSuperadmin, ...enAuth, ...enOutcomes };
 
 export const SUPPORTED_LOCALES = ["zh", "en"];
 export const DEFAULT_LOCALE = "zh";

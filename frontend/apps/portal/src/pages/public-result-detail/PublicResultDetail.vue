@@ -15,22 +15,11 @@
         <h1 class="result-page__title">{{ result.title }}</h1>
         <p class="result-page__date">{{ $t("portal.publicResultDetail.publishedAt", { date: result.date }) }}</p>
 
-        <BaseCard as="section" class="result-page__media" radius="8px">
-          <div v-if="result.type === 'image'" class="result-page__image">
-            <ContentImage :src="result.url" :alt="result.title" />
-          </div>
-          <video
-            v-else-if="result.type === 'video'"
-            class="result-page__video"
-            :src="result.url"
-            :poster="result.thumbnail || undefined"
-            controls
-            preload="metadata"
-          ></video>
-          <div v-else class="result-page__thumb">
-            <ContentImage class="result-page__cover" :src="result.thumbnail" :alt="$t('portal.publicResultDetail.coverAlt', { title: result.title })" />
-          </div>
-        </BaseCard>
+        <section v-if="result.category" class="outcome-category">
+          <h2>{{ result.category.name }}</h2>
+          <p>{{ result.category.description }}</p>
+        </section>
+        <OutcomeMedia :item="result" />
 
         <section v-if="result.description" class="result-page__description">
           <h2>{{ $t("portal.publicResultDetail.description") }}</h2>
@@ -43,9 +32,10 @@
         </p>
 
         <div class="result-page__actions">
-          <a class="result-page__src" :href="result.url" target="_blank" rel="noopener">
-            <BaseButton variant="solid">{{ $t("portal.publicResultDetail.viewSource") }}</BaseButton>
-          </a>
+          <!-- 链接和文档的媒体区自带「打开原网页 / 下载原文件」，这里只给图片和视频补原件入口。 -->
+          <BaseButton v-if="sourceUrl && ['image', 'video'].includes(result.type)" variant="solid" :href="sourceUrl">
+            {{ $t("portal.publicResultDetail.viewSource") }}
+          </BaseButton>
           <BaseButton
             v-if="location"
             variant="outline"
@@ -60,6 +50,8 @@
 </template>
 
 <script>
+import OutcomeMedia from "@shared/components/OutcomeMedia.vue";
+import { safeOutcomeUrl } from "@shared/data/outcome-media.js";
 import { fetchResult, fetchLocation } from "@shared/data/api.js";
 import ContentImage from "@shared/components/ui/ContentImage.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
@@ -72,12 +64,15 @@ import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 const TYPE_KEYS = {
   image: "portal.publicResultDetail.typeImage",
   video: "portal.publicResultDetail.typeVideo",
-  article: "portal.publicResultDetail.typeArticle",
+  article: "outcome.article",
+  text: "outcome.text",
+  link: "outcome.link",
 };
 
 export default {
   name: "PublicResultDetail",
   components: {
+    OutcomeMedia,
     ContentImage,
     HeadingSeparator,
     BaseBackLink,
@@ -90,6 +85,7 @@ export default {
     return { result: null, location: null, loading: true };
   },
   computed: {
+    sourceUrl() { return safeOutcomeUrl(this.result && (this.result.url || this.result.sourceUrl)); },
     typeLabel() {
       if (!this.result) return "";
       const key = TYPE_KEYS[this.result.type];
@@ -121,6 +117,9 @@ export default {
 </script>
 
 <style scoped>
+.outcome-category { margin: 1rem 0; padding: 1rem; border-left: 2px solid var(--pencil); background: var(--surface); }
+.outcome-category h2 { font-size: 1rem; }
+.outcome-category p { white-space: pre-wrap; font-size: .85rem; color: var(--ink-secondary); margin-top: .4rem; }
 .result-page {
   position: relative;
   min-height: 100%;
@@ -195,7 +194,4 @@ export default {
 .result-page__description h2 { font-size: 1.05rem; }
 .result-page__description p { margin-top: 0.65rem; line-height: 1.75; white-space: pre-wrap; }
 .result-page__file { margin-top: 1rem; font-size: 0.78rem; color: var(--ink-secondary); overflow-wrap: anywhere; }
-.result-page__src {
-  display: inline-flex;
-}
 </style>

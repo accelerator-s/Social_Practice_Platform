@@ -22,7 +22,8 @@ const RAW_ROUTES = [
   ["portal", `${PORTAL}/zh/projects`, "项目库"],
   ["portal", `${PORTAL}/zh/projects/{projectId}`, "项目详情"],
   ["portal", `${PORTAL}/zh/projects/{projectId}/results`, "成果库"],
-  ["portal", `${PORTAL}/zh/projects/{projectId}/apply`, "活动报名"],
+  // 旧报名入口按路由配置重定向到详情页的活动区，第四项写明预期落点。
+  ["portal", `${PORTAL}/zh/projects/{projectId}/apply`, "活动报名", `/zh/projects/{projectId}`],
   ["unauth", "http://localhost:5173/unauth/zh/login", "登录"],
   ["unauth", "http://localhost:5173/unauth/zh/register", "注册"],
   ["unauth", "http://localhost:5173/unauth/zh/reset", "找回密码"],
@@ -178,7 +179,7 @@ if (roleSatisfies("superadmin")) {
 
 // 组装最终路由：登录态不满足或 id 未解析到的条目跳过，并各打一行说明。
 const ROUTES = [];
-for (const [app, rawUrl, label] of RAW_ROUTES) {
+for (const [app, rawUrl, label, rawExpected] of RAW_ROUTES) {
   if (ONLY_APPS && !ONLY_APPS.has(app)) continue;
   if (process.env.INSPECT_LABELS && !process.env.INSPECT_LABELS.split(",").includes(label)) continue;
   const need = requiredRole(app, rawUrl);
@@ -196,7 +197,8 @@ for (const [app, rawUrl, label] of RAW_ROUTES) {
     console.log(`跳过(未解析到真实 id ${unresolved}): ${app} / ${label}`);
     continue;
   }
-  ROUTES.push([app, url, label]);
+  const expectedPath = rawExpected ? rawExpected.replace(/\{(\w+)\}/g, (_, key) => encodeURIComponent(ids[key] || "")) : undefined;
+  ROUTES.push([app, url, label, expectedPath]);
 }
 if (idErrors.length) console.log("id 解析失败项:", idErrors.join(", "));
 
@@ -471,7 +473,7 @@ for (const device of DEVICES.filter((d) => !process.env.INSPECT_DEVICES
       }
     });
 
-    for (const [app, url, label] of ROUTES) {
+    for (const [app, url, label, expectedPath] of ROUTES) {
       if (report.some((entry) => entry.url === url && entry.theme === theme && entry.device === device.name && entry.zoom === zoom)) continue;
       const entry = { app, label, url, theme, device: device.name, zoom, ok: true, errors: [] };
       try {
@@ -482,9 +484,9 @@ for (const device of DEVICES.filter((d) => !process.env.INSPECT_DEVICES
         const apiDeadline = Date.now() + 15000;
         while (pendingApi.size && Date.now() < apiDeadline) await page.waitForTimeout(100);
         if (pendingApi.size) throw new Error("接口请求超过 15 秒未完成");
-        await page.locator("h1:visible, .page-layer:visible, .auth-panel:visible, .console__main:visible").first().waitFor({ timeout: 15000 });
+        await page.locator("h1:visible, .page-layer:visible, .auth-panel:visible, .console__main:visible, .auth-card:visible").first().waitFor({ timeout: 15000 });
         entry.finalUrl = page.url();
-        if (new URL(entry.finalUrl).pathname !== new URL(url).pathname) {
+        if (new URL(entry.finalUrl).pathname !== (expectedPath || new URL(url).pathname)) {
           throw new Error(`意外跳转: ${url} -> ${entry.finalUrl}`);
         }
         const diag = await page.evaluate(diagnose, { layoutOnly: !!process.env.INSPECT_LAYOUT_ONLY });
