@@ -1,0 +1,116 @@
+# 本地开发用的容器编排：MySQL 8.4 + Mailpit + 后端 + 前端四应用。
+# 目标是宿主机不装 JDK/MySQL/SMTP/依赖，所有可写数据都落在命名卷里。
+# 启动：docker compose up -d --build
+# 入口：http://localhost:5173（只从这个地址访问，cookie 按 host 存）
+name: social-practice
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: social-practice-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-SpDev2026pass}
+      MYSQL_DATABASE: social_practice
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+    # 不映射 3306：调试时用 docker compose exec mysql mysql -uroot -p 进容器。
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: social-practice-mailpit
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      TZ: Asia/Shanghai
+    # 1025 只在容器网络内给后端用；8025 是浏览器查看验证码的收件箱。
+    ports:
+      - "8025:8025"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: social-practice-backend
+    working_dir: /workspace
+    environment:
+      # 数据库：服务名 mysql 由 compose 网络解析。
+      DB_URL: jdbc:mysql://mysql:3306/social_practice?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-SpDev2026pass}
+      # 空库首次启动自动创建超管 admin，密码即下面这个。
+      APP_BOOTSTRAP_PASSWORD: ${APP_BOOTSTRAP_PASSWORD:-Admin2026pass}
+      # Mailpit 不需要认证，且 1025 不支持 STARTTLS，必须显式关掉。
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_USERNAME: noreply@sjtu.edu.cn
+      MAIL_PASSWORD: devonly
+      MAIL_SMTP_AUTH: "false"
+      MAIL_SMTP_STARTTLS_ENABLE: "false"
+      MAIL_SMTP_STARTTLS_REQUIRED: "false"
+      AUTH_COOKIE_SECURE: "false"
+      # 公开图片与待审成果分开放，私有目录必须在公开目录之外。
+      APP_UPLOAD_DIR: /data/uploads
+      APP_PRIVATE_UPLOAD_DIR: /data/private-uploads
+      APP_AMAP_SECURITY_CODE: ${APP_AMAP_SECURITY_CODE:-}
+      TZ: Asia/Shanghai
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Shanghai
+    volumes:
+      # 源码挂在容器里保留热更新；写操作全部落到命名卷，不污染宿主机。
+      - ./backend:/workspace
+      - maven-repo:/root/.m2
+      - backend-target:/workspace/target
+      - uploads-data:/data
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: ["mvn", "spring-boot:run"]
+
+  frontend:
+    image: node:22-bookworm
+    container_name: social-practice-frontend
+    restart: unless-stopped
+    working_dir: /workspace
+    environment:
+      # 关键：容器内 localhost 不是后端，代理目标改走服务名。
+      VITE_API_TARGET: http://backend:8080
+      VITE_AMAP_KEY: ${VITE_AMAP_KEY:-}
+      # Windows 挂载收不到 inotify 事件，轮询才能触发热更新。
+      CHOKIDAR_USEPOLLING: "true"
+      TZ: Asia/Shanghai
+    volumes:
+      - ./frontend:/workspace
+      - frontend-node-modules:/workspace/node_modules
+    ports:
+      - "5173:5173"
+      - "5174:5174"
+      - "5175:5175"
+      - "5176:5176"
+    depends_on:
+      - backend
+    # npm ci 首次安装；卷里已有依赖时直接启动，避免每次重启重装。
+    command:
+      - sh
+      - -c
+      - if [ ! -d node_modules/.package-lock.json ]; then npm ci; fi; npm run dev:all
+
+volumes:
+  mysql-data:
+  maven-repo:
+  backend-target:
+  frontend-node-modules:
+  uploads-data:
