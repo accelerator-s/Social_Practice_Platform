@@ -237,4 +237,43 @@ class ProjectDeclarationIntegrationTest extends ProjectTestSupport {
         assertThat(detail.get("schedule")).hasSize(1);
         assertThat(detail.has("members")).isFalse();
     }
+
+    // 重报校验失败时事务整体回滚，名称、简介、地点和审核状态都应保持修改前的值。
+    @Test
+    void failedResubmitKeepsPreviousDeclaration() throws Exception {
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        Map<String, Object> original = new java.util.LinkedHashMap<>(projectPayload());
+        long id = createProject(student, original);
+        assertThat(post(
+            "/api/admin/projects/reviews/" + id + "/decision",
+            admin,
+            Map.of("decision", "rejected", "note", "补充材料")
+        ).statusCode()).isEqualTo(200);
+
+        Map<String, Object> invalid = new java.util.LinkedHashMap<>(original);
+        invalid.put("name", "修改后的项目");
+        invalid.put("summary", "修改后的简介");
+        invalid.put("content", "   ");
+        invalid.put("locations", List.of(Map.of(
+            "province", "上海市",
+            "city", "上海市",
+            "centroid", List.of(121.47, 31.23)
+        )));
+        HttpResponse<String> failed = post(
+            "/api/workspace/projects/" + id + "/resubmit", student, invalid);
+        assertThat(failed.statusCode()).isEqualTo(400);
+        assertThat(json(failed).get("error").asText()).isEqualTo("PROJECT_INCOMPLETE");
+
+        JsonNode detail = json(get("/api/workspace/projects/" + id, student));
+        assertThat(detail.get("reviewStatus").asText()).isEqualTo("rejected");
+        assertThat(detail.get("reviewNote").asText()).isEqualTo("补充材料");
+        assertThat(detail.get("name").asText()).isEqualTo("满满项目");
+        assertThat(detail.get("summary").asText()).isEqualTo("走进革命圣地开展红色教育实践。");
+        assertThat(detail.get("content").asText()).contains("## 宝塔山");
+        assertThat(detail.get("locations")).hasSize(1);
+        assertThat(detail.get("locations").get(0).get("province").asText()).isEqualTo("陕西省");
+    }
 }
