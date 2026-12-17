@@ -382,7 +382,8 @@ export default {
       this.submitting = true;
       this.error = "";
       try {
-        const submitted = await submitDeclaration({ ...this.form, id: this.project?.id, school: DEFAULT_SCHOOL });
+        // 编辑页的学校字段允许修改，提交以表单当前值为准；新建页的默认值已由 emptyForm 提供。
+        const submitted = await submitDeclaration({ ...this.form, id: this.project?.id });
         this.project = submitted;
         this.submitted = true;
         try { await this.clearLocal(); }
