@@ -51,7 +51,7 @@ export async function submitReviewDecision(payload = {}) {
     method: "POST",
     body: JSON.stringify({ decision: payload.decision, note: payload.note }),
   });
-  return { ok: true, id: resp.id, decision: resp.status };
+  return resp;
 }
 
 /**
@@ -63,5 +63,5 @@ export async function submitOutcomeDecision(payload = {}) {
     method: "POST",
     body: JSON.stringify({ decision: payload.decision, note: payload.note }),
   });
-  return { ok: true, id: resp.id, decision: resp.status };
+  return resp;
 }

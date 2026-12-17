@@ -6,7 +6,9 @@
 
       <BaseTabs v-model="filter" :items="filters" class="prl__tabs" />
 
+      <ReviewListTools v-model="search" :placeholder="$t('admin.common.projectSearch')" :count="shown.length" :loading="loading" @refresh="load" />
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
+      <ReviewLoadError v-else-if="loadError" :message="loadError" @retry="load" />
 
       <template v-else>
         <BaseEmpty v-if="!shown.length" :text="$t('admin.projectReview.empty')" icon="alert" />
@@ -28,6 +30,8 @@
 </template>
 
 <script>
+import ReviewListTools from "../../components/review/ReviewListTools.vue";
+import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
 import { fetchProjectReviews } from "@shared/data/review.js";
 import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
@@ -47,6 +51,8 @@ const FILTERS = [
 export default {
   name: "ProjectReviewList",
   components: {
+    ReviewListTools,
+    ReviewLoadError,
     HeadingSeparator,
     BaseCard,
     BaseEmpty,
@@ -55,7 +61,7 @@ export default {
     ReviewStatusTag,
   },
   data() {
-    return { projects: [], loading: true, filter: "pending" };
+    return { projects: [], search: "", loadError: "", loading: true, filter: "pending" };
   },
   computed: {
     filters() {
@@ -65,8 +71,11 @@ export default {
       }));
     },
     shown() {
-      if (this.filter === "all") return this.projects;
-      return this.projects.filter((p) => p.status === this.filter);
+      const query = this.search.trim().toLocaleLowerCase();
+      return this.projects.filter((p) =>
+        (this.filter === "all" || p.status === this.filter) &&
+        [p.name, p.owner, p.school, p.intro].some((value) => String(value || "").toLocaleLowerCase().includes(query))
+      );
     },
   },
   created() {
@@ -78,8 +87,14 @@ export default {
     },
     async load() {
       this.loading = true;
-      this.projects = await fetchProjectReviews();
-      this.loading = false;
+      this.loadError = "";
+      try {
+        this.projects = await fetchProjectReviews();
+      } catch (e) {
+        this.loadError = e.message || this.$t("admin.common.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
     open(p) {
       this.$router.push(this.$loc({ name: this.$routes.admin.projects.detail, params: { projectId: p.id } }));

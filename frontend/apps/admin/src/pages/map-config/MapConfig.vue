@@ -7,6 +7,8 @@
 
     <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
+    <ReviewLoadError v-else-if="loadError" :message="loadError" @retry="load" />
+
     <fieldset v-else :disabled="saving" class="mc__fieldset">
       <div class="mc__sec-head">
         <h2 class="mc__sec-title">{{ $t("admin.mapConfig.projectsTitle") }}</h2>
@@ -41,8 +43,11 @@
         </li>
       </ul>
 
+      <ul v-if="saveFailures.length" class="mc__failures" role="alert">
+        <li v-for="failure in saveFailures" :key="failure.id">{{ failure.name }}：{{ failure.message }}</li>
+      </ul>
       <div class="mc__actions">
-        <BaseButton variant="solid" :loading="saving" @click="save">{{ $t("admin.mapConfig.save") }}</BaseButton>
+        <BaseButton variant="solid" :loading="saving" :disabled="!hasChanges" @click="save">{{ $t("admin.mapConfig.save") }}</BaseButton>
       </div>
     </fieldset>
 
@@ -56,6 +61,7 @@
 </template>
 
 <script>
+import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
 import { fetchPublishedProjects, saveProjectConfig } from "@shared/data/admin.js";
 import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
@@ -71,6 +77,7 @@ import LocationImagePanel from "../../components/map-config/LocationImagePanel.v
 export default {
   name: "MapConfig",
   components: {
+    ReviewLoadError,
     HeadingSeparator,
     BaseCard,
     BaseTag,
@@ -82,12 +89,23 @@ export default {
     LocationImagePanel,
   },
   data() {
-    return { projects: [], loading: true, saving: false, error: "", saveFailures: [], savedConfigs: {}, showResult: false, expanded: [] };
+    return { projects: [], loadError: "", loading: true, saving: false, error: "", saveFailures: [], savedConfigs: {}, showResult: false, expanded: [] };
   },
   computed: {
+    hasChanges() {
+      return this.projects.some((p) => this.configSnapshot(p) !== this.savedConfigs[p.id]);
+    },
     onMapCount() {
       return this.projects.filter((p) => p.onHomepage).length;
     },
+  },
+  async beforeRouteLeave(to, from, next) {
+    if (this.saving) { next(false); return; }
+    if (this.hasChanges && !await this.$confirm(this.$t("admin.common.unsavedChanges"))) {
+      next(false);
+      return;
+    }
+    next();
   },
   created() {
     this.load();
@@ -98,11 +116,12 @@ export default {
     },
     async load() {
       this.loading = true;
+      this.loadError = "";
       this.error = "";
       try {
         this.projects = await fetchPublishedProjects();
         this.savedConfigs = Object.fromEntries(this.projects.map((p) => [p.id, this.configSnapshot(p)]));
-      } catch (e) { this.error = this.$notify(e.message); }
+      } catch (e) { this.loadError = e.message || this.$t("admin.common.loadFailed"); }
       finally { this.loading = false; }
     },
     toggleExpand(id) {
@@ -114,7 +133,7 @@ export default {
       return JSON.stringify({ onHomepage: project.onHomepage, display: project.display });
     },
     async save() {
-      if (this.saving) return;
+      if (this.saving || !this.hasChanges) return;
       this.saving = true;
       this.error = "";
       this.saveFailures = [];
@@ -137,6 +156,7 @@ export default {
 </script>
 
 <style scoped>
+.mc__failures { color: var(--danger); margin: 1rem 0; padding-left: 1.2rem; }
 .mc__fieldset { border: 0; min-width: 0; }
 .mc__main {
   max-width: 64rem;

@@ -6,7 +6,9 @@
 
       <BaseTabs v-model="filter" :items="filters" class="orl__tabs" />
 
+      <ReviewListTools v-model="search" :placeholder="$t('admin.common.outcomeSearch')" :count="shown.length" :loading="loading" @refresh="load" />
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
+      <ReviewLoadError v-else-if="loadError" :message="loadError" @retry="load" />
 
       <template v-else>
         <BaseEmpty v-if="!shown.length" :text="$t('admin.outcomeReview.empty')" icon="alert" />
@@ -39,6 +41,8 @@
 </template>
 
 <script>
+import ReviewListTools from "../../components/review/ReviewListTools.vue";
+import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
 import { fetchOutcomeReviews } from "@shared/data/review.js";
 import { OUTCOME_TYPE_ICONS } from "@shared/data/outcome-media.js";
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
@@ -60,6 +64,8 @@ const FILTERS = [
 export default {
   name: "OutcomeReviewList",
   components: {
+    ReviewListTools,
+    ReviewLoadError,
     HeadingSeparator,
     BaseCard,
     BaseGrid,
@@ -70,7 +76,7 @@ export default {
     ReviewStatusTag,
   },
   data() {
-    return { outcomes: [], loading: true, filter: "pending" };
+    return { outcomes: [], search: "", loadError: "", loading: true, filter: "pending" };
   },
   computed: {
     filters() {
@@ -80,8 +86,11 @@ export default {
       }));
     },
     shown() {
-      if (this.filter === "all") return this.outcomes;
-      return this.outcomes.filter((o) => o.status === this.filter);
+      const query = this.search.trim().toLocaleLowerCase();
+      return this.outcomes.filter((o) =>
+        (this.filter === "all" || o.status === this.filter) &&
+        [o.title, o.project, o.submittedBy].some((value) => String(value || "").toLocaleLowerCase().includes(query))
+      );
     },
   },
   created() {
@@ -90,8 +99,14 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.outcomes = await fetchOutcomeReviews();
-      this.loading = false;
+      this.loadError = "";
+      try {
+        this.outcomes = await fetchOutcomeReviews();
+      } catch (e) {
+        this.loadError = e.message || this.$t("admin.common.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
     typeIcon(o) {
       return OUTCOME_TYPE_ICONS[o.type] || "article";

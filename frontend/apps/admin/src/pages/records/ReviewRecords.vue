@@ -6,7 +6,9 @@
 
       <BaseTabs v-model="filter" :items="filters" class="rec__tabs" />
 
+      <ReviewListTools v-model="search" :placeholder="$t('admin.common.recordSearch')" :count="shown.length" :loading="loading" @refresh="load" />
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
+      <ReviewLoadError v-else-if="loadError" :message="loadError" @retry="load" />
 
       <template v-else>
         <BaseEmpty v-if="!shown.length" :text="$t('admin.records.empty')" icon="alert" />
@@ -18,7 +20,7 @@
                 <span class="rec__target">{{ r.target }}</span>
                 <ReviewStatusTag :status="r.action" />
               </div>
-              <p class="rec__note">{{ r.note }}</p>
+              <p class="rec__note">{{ r.note || $t("admin.common.noNote") }}</p>
             </div>
             <div class="rec__meta">
               <span>{{ r.reviewer }}</span>
@@ -31,6 +33,8 @@
 </template>
 
 <script>
+import ReviewListTools from "../../components/review/ReviewListTools.vue";
+import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
 import { fetchReviewRecords } from "@shared/data/review.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -48,6 +52,8 @@ const KIND_LABEL_KEYS = { project: "kindProject", outcome: "kindOutcome" };
 export default {
   name: "ReviewRecords",
   components: {
+    ReviewListTools,
+    ReviewLoadError,
     HeadingSeparator,
     BaseEmpty,
     BaseLoading,
@@ -55,7 +61,7 @@ export default {
     ReviewStatusTag,
   },
   data() {
-    return { records: [], loading: true, filter: "all" };
+    return { records: [], search: "", loadError: "", loading: true, filter: "all" };
   },
   computed: {
     filters() {
@@ -65,8 +71,11 @@ export default {
       }));
     },
     shown() {
-      if (this.filter === "all") return this.records;
-      return this.records.filter((r) => r.kind === this.filter);
+      const query = this.search.trim().toLocaleLowerCase();
+      return this.records.filter((r) =>
+        (this.filter === "all" || r.kind === this.filter) &&
+        [r.target, r.reviewer, r.note].some((value) => String(value || "").toLocaleLowerCase().includes(query))
+      );
     },
   },
   created() {
@@ -75,8 +84,14 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.records = await fetchReviewRecords();
-      this.loading = false;
+      this.loadError = "";
+      try {
+        this.records = await fetchReviewRecords();
+      } catch (e) {
+        this.loadError = e.message || this.$t("admin.common.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
     kindLabel(kind) {
       const key = KIND_LABEL_KEYS[kind];

@@ -11,6 +11,7 @@ import com.sjtu.project.dto.AdminReviewStatsResponse;
 import com.sjtu.project.dto.ProjectLocationDto;
 import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.outcome.repository.ReviewHistoryRepository;
 import com.sjtu.project.dto.ReviewDecisionRequest;
 import com.sjtu.project.repository.ProjectLocationRepository;
 import com.sjtu.project.repository.ProjectRepository;
@@ -52,6 +53,7 @@ public class AdminProjectReviewService {
     private final NotificationService notifications;
     private final GovernanceFlagRepository governanceFlags;
     private final AuditLogService audit;
+    private final ReviewHistoryRepository history;
 
     public AdminProjectReviewService(
         ProjectRepository projects,
@@ -62,7 +64,8 @@ public class AdminProjectReviewService {
         PermissionService permissions,
         NotificationService notifications,
         GovernanceFlagRepository governanceFlags,
-        AuditLogService audit
+        AuditLogService audit,
+        ReviewHistoryRepository history
     ) {
         this.projects = projects;
         this.locations = locations;
@@ -73,6 +76,7 @@ public class AdminProjectReviewService {
         this.notifications = notifications;
         this.governanceFlags = governanceFlags;
         this.audit = audit;
+        this.history = history;
     }
 
     @Transactional(readOnly = true)
@@ -115,6 +119,8 @@ public class AdminProjectReviewService {
         project.setReviewerId(currentUser.id());
         project.setReviewNote(note);
         Project saved = projects.save(project);
+        history.append("project", saved.getId(), saved.getName(), decision, currentUser.id(),
+            currentUser.user().getName(), saved.getReviewedAt(), note);
         Map<String, Object> params = rejected
             ? Map.of("projectName", saved.getName(), "note", note)
             : Map.of("projectName", saved.getName());
@@ -144,10 +150,7 @@ public class AdminProjectReviewService {
         permissions.requirePermission(currentUser, PermissionKeys.PROJECT_REVIEW);
         long pendingProjects = projects.countByReviewStatus(ProjectReviewStatus.SUBMITTED);
         long pendingOutcomes = outcomes.countByReviewStatus(OutcomeReviewStatus.PENDING);
-        long reviewedTotal = projects.countByReviewStatus(ProjectReviewStatus.APPROVED)
-            + projects.countByReviewStatus(ProjectReviewStatus.REJECTED)
-            + outcomes.countByReviewStatus(OutcomeReviewStatus.APPROVED)
-            + outcomes.countByReviewStatus(OutcomeReviewStatus.REJECTED);
+        long reviewedTotal = history.count();
         return new AdminReviewStatsResponse(
             pendingProjects,
             pendingOutcomes,

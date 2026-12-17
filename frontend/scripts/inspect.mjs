@@ -3,6 +3,7 @@
 // 用法：INSPECT_EMAIL=… INSPECT_PASSWORD=… node scripts/inspect.mjs
 // 凭据可选：未提供时跳过需要登录的路由，公开页照常巡检。
 // 产物写入 /tmp 下 inspect-shots/ 与 stdout 的 JSON 汇总。
+import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -484,7 +485,11 @@ for (const device of DEVICES.filter((d) => !process.env.INSPECT_DEVICES
         const apiDeadline = Date.now() + 15000;
         while (pendingApi.size && Date.now() < apiDeadline) await page.waitForTimeout(100);
         if (pendingApi.size) throw new Error("接口请求超过 15 秒未完成");
-        await page.locator("h1:visible, .page-layer:visible, .auth-panel:visible, .console__main:visible, .auth-card:visible").first().waitFor({ timeout: 15000 });
+        // 控制台壳先于懒加载页面出现，不能把空壳当作页面加载完成。
+        const readySelector = app === "admin" || app === "superadmin"
+          ? ".console__main h1:visible, .console__main .review-load-error:visible"
+          : "h1:visible, .page-layer:visible, .auth-panel:visible, .auth-card:visible";
+        await page.locator(readySelector).first().waitFor({ timeout: 15000 });
         entry.finalUrl = page.url();
         if (new URL(entry.finalUrl).pathname !== (expectedPath || new URL(url).pathname)) {
           throw new Error(`意外跳转: ${url} -> ${entry.finalUrl}`);
@@ -524,6 +529,76 @@ for (const device of DEVICES.filter((d) => !process.env.INSPECT_DEVICES
     await ctx.close();
   }
 }
+}
+// 可选的审核交互回归全部拦截接口，不会修改本地数据库里的申报材料。
+if (process.env.INSPECT_REVIEW_CHECKS === "1") {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  const project = { id: "101", name: "审核回归项目", owner: "张同学", school: "测试学院", status: "pending", locations: [], outcomesPlan: [], schedule: [], content: "材料正文", intro: "项目简介" };
+  const outcome = { id: "102", title: "审核回归成果", type: "article", project: project.name, submittedBy: "李同学", status: "pending", content: "成果正文" };
+  let failProjects = true;
+  let decisions = 0;
+  let conflict = false;
+  await page.route("**/api/**", async route => {
+    const url = new URL(route.request().url()).pathname;
+    const reply = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (url.endsWith("/account/me")) return reply({ id: "900", role: "admin", name: "测试审核员" });
+    if (url.endsWith("/unread-count")) return reply({ count: 0 });
+    if (url.endsWith("/decision")) {
+      decisions++;
+      if (conflict) { project.status = "approved"; return reply({ message: "项目已由其他审核员处理" }, 409); }
+      const body = route.request().postDataJSON();
+      Object.assign(outcome, { status: body.decision, reviewNote: body.note });
+      return reply(outcome);
+    }
+    if (url.endsWith("/projects/reviews/101")) return reply(project);
+    if (url.endsWith("/outcomes/reviews/102")) return reply(outcome);
+    if (url.endsWith("/projects/reviews")) return failProjects ? reply({ message: "测试加载失败" }, 500) : reply([project]);
+    if (url.endsWith("/outcomes/reviews")) return reply([outcome]);
+    if (url.endsWith("/reviews/records")) return reply([{ id: "review-1", kind: "project", target: "历史项目", action: "rejected", reviewer: "测试审核员", note: "补充材料", at: "2026-12-17 12:00:00" }]);
+    return reply([]);
+  });
+  try {
+    await page.goto(PORTAL + "/admin/zh/reviews/projects");
+    await page.getByText("测试加载失败", { exact: true }).waitFor();
+    failProjects = false;
+    await page.getByRole("button", { name: "重新加载", exact: true }).click();
+    await page.locator(".prl__name").waitFor();
+    await page.getByRole("searchbox").fill("不存在的名称");
+    await page.waitForFunction(() => document.querySelectorAll(".prl__name").length === 0);
+    await page.getByRole("searchbox").fill("测试学院");
+    await page.locator(".prl__name").click();
+    await page.getByRole("button", { name: "整体驳回", exact: true }).click();
+    await page.locator(".prd__note-error").waitFor();
+    assert.equal(decisions, 0, "空意见不得提交驳回");
+    await page.locator("textarea").fill("补充材料");
+    conflict = true;
+    await page.getByRole("button", { name: "整体驳回", exact: true }).click();
+    await page.getByRole("button", { name: "确认", exact: true }).click();
+    await page.getByText("项目已由其他审核员处理", { exact: true }).waitFor();
+    await page.locator(".prd__done").waitFor();
+    assert.equal(decisions, 1, "冲突只能提交一次并刷新结论");
+    conflict = false;
+    await page.goto(PORTAL + "/admin/zh/reviews/outcomes/102");
+    await page.getByRole("button", { name: "驳回", exact: true }).click();
+    await page.locator(".ord__note-error").waitFor();
+    assert.equal(decisions, 1);
+    await page.locator("textarea").fill("需要补充成果说明");
+    await page.getByRole("button", { name: "驳回", exact: true }).click();
+    await page.getByRole("button", { name: "确认", exact: true }).click();
+    await page.locator(".ord__done").waitFor();
+    assert.equal(outcome.reviewNote, "需要补充成果说明");
+    assert.equal(decisions, 2);
+    await page.goto(PORTAL + "/admin/zh/records");
+    await page.locator(".rec__target").waitFor();
+    await page.getByRole("searchbox").fill("补充材料");
+    assert.equal(await page.locator(".rec__item").count(), 1);
+    await page.getByRole("searchbox").fill("无匹配意见");
+    await page.waitForFunction(() => document.querySelectorAll(".rec__item").length === 0);
+    console.log("审核交互回归通过：加载重试、检索、驳回校验、确认、冲突刷新和结论回显。");
+  } finally {
+    await ctx.close();
+  }
 }
 await browser.close();
 

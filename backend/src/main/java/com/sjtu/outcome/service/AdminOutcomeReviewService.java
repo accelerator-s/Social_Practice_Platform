@@ -7,6 +7,7 @@ import com.sjtu.notification.service.NotificationTemplates;
 import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.dto.AdminOutcomeReviewResponse;
 import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.outcome.repository.ReviewHistoryRepository;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.dto.ReviewDecisionRequest;
 import com.sjtu.project.repository.ProjectRepository;
@@ -38,6 +39,7 @@ public class AdminOutcomeReviewService {
     private final PermissionService permissions;
     private final NotificationService notifications;
     private final AuditLogService audit;
+    private final ReviewHistoryRepository history;
 
     public AdminOutcomeReviewService(
         OutcomeRepository outcomes,
@@ -45,7 +47,8 @@ public class AdminOutcomeReviewService {
         UserRepository users,
         PermissionService permissions,
         NotificationService notifications,
-        AuditLogService audit
+        AuditLogService audit,
+        ReviewHistoryRepository history
     ) {
         this.outcomes = outcomes;
         this.projects = projects;
@@ -53,6 +56,7 @@ public class AdminOutcomeReviewService {
         this.permissions = permissions;
         this.notifications = notifications;
         this.audit = audit;
+        this.history = history;
     }
 
     @Transactional(readOnly = true)
@@ -106,6 +110,8 @@ public class AdminOutcomeReviewService {
         outcome.setReviewerId(currentUser.id());
         outcome.setReviewNote(note);
         Outcome saved = outcomes.save(outcome);
+        history.append("outcome", saved.getId(), saved.getTitle(), decision, currentUser.id(),
+            currentUser.user().getName(), saved.getReviewedAt(), note);
         Project project = projects.findById(saved.getProjectId()).orElse(null);
         String projectName = project == null ? "" : project.getName();
         if (approved && project != null) {

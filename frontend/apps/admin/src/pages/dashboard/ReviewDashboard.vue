@@ -7,7 +7,9 @@
         {{ $t("admin.dashboard.note") }}
       </p>
 
+      <BaseButton variant="outline" size="sm" :disabled="loading" @click="load">{{ $t("admin.common.refresh") }}</BaseButton>
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
+      <ReviewLoadError v-else-if="loadError" :message="loadError" @retry="load" />
 
       <template v-else>
         <BaseGrid class="rv-dash__stats" min="11rem" gap="1rem">
@@ -74,11 +76,13 @@
 </template>
 
 <script>
+import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
 import {
   fetchReviewStats,
   fetchProjectReviews,
   fetchOutcomeReviews,
 } from "@shared/data/review.js";
+import BaseButton from "@shared/components/ui/BaseButton.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -89,6 +93,8 @@ import ReviewStatusTag from "../../components/shell/ReviewStatusTag.vue";
 export default {
   name: "ReviewDashboard",
   components: {
+    ReviewLoadError,
+    BaseButton,
     HeadingSeparator,
     BaseCard,
     BaseGrid,
@@ -97,7 +103,7 @@ export default {
     ReviewStatusTag,
   },
   data() {
-    return { stats: null, projects: [], outcomes: [], loading: true };
+    return { stats: null, projects: [], outcomes: [], loadError: "", loading: true };
   },
   computed: {
     statItems() {
@@ -122,12 +128,14 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      [this.stats, this.projects, this.outcomes] = await Promise.all([
-        fetchReviewStats(),
-        fetchProjectReviews(),
-        fetchOutcomeReviews(),
-      ]);
-      this.loading = false;
+      this.loadError = "";
+      try {
+        [this.stats, this.projects, this.outcomes] = await Promise.all([fetchReviewStats(), fetchProjectReviews(), fetchOutcomeReviews()]);
+      } catch (e) {
+        this.loadError = e.message || this.$t("admin.common.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
     openProject(p) {
       this.$router.push(this.$loc({ name: this.$routes.admin.projects.detail, params: { projectId: p.id } }));

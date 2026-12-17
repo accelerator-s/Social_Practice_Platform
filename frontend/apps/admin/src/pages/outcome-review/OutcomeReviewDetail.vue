@@ -6,6 +6,7 @@
       </BaseBackLink>
 
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
+      <ReviewLoadError v-else-if="loadError" :message="loadError" @retry="load" />
 
       <BaseEmpty v-else-if="!outcome" :text="$t('admin.outcomeReviewDetail.notFound')" icon="alert" />
 
@@ -58,8 +59,11 @@
             v-model="note"
             :rows="3"
             maxlength="500"
+            :invalid="noteMissing"
+            @input="noteMissing = false"
             :placeholder="$t('admin.outcomeReviewDetail.notePlaceholder')"
           />
+          <p v-if="noteMissing" class="ord__note-error" role="alert">{{ $t("admin.common.noteRequired") }}</p>
           <div class="ord__actions">
             <BaseButton variant="solid" :loading="submitting" @click="openApprovalConfirm">
               {{ $t("admin.outcomeReviewDetail.approve") }}
@@ -106,6 +110,7 @@
 </template>
 
 <script>
+import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
 import OutcomeMedia from "@shared/components/OutcomeMedia.vue";
 import { fetchOutcomeReview, submitOutcomeDecision } from "@shared/data/review.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
@@ -122,6 +127,7 @@ const STATUS_LABEL_KEYS = { approved: "statusApproved", rejected: "statusRejecte
 export default {
   name: "OutcomeReviewDetail",
   components: {
+    ReviewLoadError,
     OutcomeMedia,
     HeadingSeparator,
     BaseBackLink,
@@ -135,8 +141,9 @@ export default {
   data() {
     return {
       outcome: null,
-      loading: true,
+      loadError: "", loading: true,
       note: "",
+      noteMissing: false,
       error: "",
       submitting: false,
       showApprovalConfirm: false,
@@ -162,15 +169,26 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.outcome = await fetchOutcomeReview(this.$route.params.outcomeId);
-      this.loading = false;
+      this.loadError = "";
+      try {
+        this.outcome = await fetchOutcomeReview(this.$route.params.outcomeId);
+      } catch (e) {
+        this.loadError = e.message || this.$t("admin.common.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
     async decide(decision) {
+      if (this.submitting || !this.outcome || this.outcome.status !== "pending") return;
       this.error = "";
+      if (decision === "rejected" && !this.note.trim()) {
+        this.noteMissing = true;
+        return;
+      }
       this.submitting = true;
       try {
-        await submitOutcomeDecision({ id: this.outcome.id, decision, note: this.note });
-        this.outcome.status = decision;
+        if (decision === "rejected" && !await this.$confirm(this.$t("admin.common.rejectConfirm", { name: this.outcome.title }))) return;
+        this.outcome = await submitOutcomeDecision({ id: this.outcome.id, decision, note: this.note.trim() });
         this.showApprovalConfirm = false;
         this.resultTitle =
           decision === "approved"
@@ -183,11 +201,16 @@ export default {
         this.showResult = true;
       } catch (e) {
         this.error = this.$notify(e.message || this.$t("admin.outcomeReviewDetail.submitFailed"));
+        if (e.status === 409) {
+          this.showApprovalConfirm = false;
+          await this.load();
+        }
       } finally {
         this.submitting = false;
       }
     },
     openApprovalConfirm() {
+      if (this.submitting) return;
       this.error = "";
       this.showApprovalConfirm = true;
     },
@@ -208,6 +231,7 @@ export default {
 </script>
 
 <style scoped>
+.ord__note-error { color: var(--danger); margin-top: .4rem; font-size: .8rem; }
 .outcome-category { margin: 1rem 0; padding: 1rem; border-left: 2px solid var(--pencil); background: var(--surface); }
 .outcome-category h2 { font-size: 1rem; }
 .outcome-category p { white-space: pre-wrap; font-size: .85rem; color: var(--ink-secondary); margin-top: .4rem; }

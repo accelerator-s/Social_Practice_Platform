@@ -1,18 +1,19 @@
-<!-- 项目管理：对已上线项目做上下架与编辑入口。 -->
+<!-- 项目管理：查看申报材料，控制项目的公开状态。 -->
 <template>
   <div class="pm__main">
     <HeadingSeparator :caption="$t('admin.manage.caption')" />
     <h1 class="pm__title">{{ $t("admin.manage.title") }}</h1>
     <p class="pm__note">{{ $t("admin.manage.note") }}</p>
 
+    <ReviewListTools v-model="search" :placeholder="$t('admin.common.projectSearch')" :count="shown.length" :loading="loading || busyIds.length > 0" @refresh="load" />
     <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
 
-    <BaseEmpty v-else-if="loadError" :text="loadError" icon="alert" />
+    <ReviewLoadError v-else-if="loadError" :message="loadError" @retry="load" />
 
     <template v-else>
-      <BaseEmpty v-if="!projects.length" :text="$t('admin.manage.empty')" icon="alert" />
+      <BaseEmpty v-if="!shown.length" :text="$t('admin.manage.empty')" icon="alert" />
       <ul v-else class="pm__list">
-        <li v-for="p in projects" :key="p.id">
+        <li v-for="p in shown" :key="p.id">
           <BaseCard pad="md" radius="8px">
             <div class="pm__row">
               <div class="pm__id">
@@ -31,8 +32,8 @@
               >
                 {{ p.status === "online" ? $t("admin.manage.takeOffline") : $t("admin.manage.putOnline") }}
               </BaseButton>
-              <BaseButton variant="outline" size="sm" @click="edit(p)">
-                {{ $t("admin.manage.edit") }}
+              <BaseButton variant="outline" size="sm" @click="view(p)">
+                {{ $t("admin.common.viewDetail") }}
               </BaseButton>
             </div>
           </BaseCard>
@@ -50,6 +51,8 @@
 </template>
 
 <script>
+import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
+import ReviewListTools from "../../components/review/ReviewListTools.vue";
 import { fetchManagedProjects, setManagedProjectStatus } from "@shared/data/admin.js";
 import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
@@ -63,6 +66,7 @@ import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 export default {
   name: "ProjectManageList",
   components: {
+    ReviewLoadError, ReviewListTools,
     HeadingSeparator,
     BaseCard,
     BaseTag,
@@ -74,6 +78,7 @@ export default {
   data() {
     return {
       projects: [],
+      search: "",
       loading: true,
       loadError: "",
       actionError: "",
@@ -81,6 +86,13 @@ export default {
       showResult: false,
       resultBody: "",
     };
+  },
+  computed: {
+    shown() {
+      const query = this.search.trim().toLocaleLowerCase();
+      return this.projects.filter((p) => [p.name, p.owner, this.locationLine(p)]
+        .some((value) => String(value || "").toLocaleLowerCase().includes(query)));
+    },
   },
   created() {
     this.load();
@@ -96,7 +108,7 @@ export default {
         this.projects = await fetchManagedProjects();
       } catch (e) {
         this.projects = [];
-        this.loadError = this.$notify(e.message || this.$t("admin.manage.loadFailed"));
+        this.loadError = e.message || this.$t("admin.manage.loadFailed");
       } finally {
         this.loading = false;
       }
@@ -107,6 +119,10 @@ export default {
       const status = p.status === "online" ? "offline" : "online";
       this.busyIds = [...this.busyIds, p.id];
       try {
+        if (!await this.$confirm(this.$t("admin.common.toggleConfirm", {
+          name: p.name,
+          action: this.$t(status === "online" ? "admin.manage.putOnline" : "admin.manage.takeOffline"),
+        }))) return;
         const updated = await setManagedProjectStatus(p.id, status);
         Object.assign(p, updated);
         this.resultBody =
@@ -120,8 +136,7 @@ export default {
         this.busyIds = this.busyIds.filter((id) => id !== p.id);
       }
     },
-    edit(p) {
-      // 暂无独立编辑页，编辑入口先落到项目审核详情做只读查看。
+    view(p) {
       this.$router.push(this.$loc({ name: this.$routes.admin.projects.detail, params: { projectId: p.id } }));
     },
   },

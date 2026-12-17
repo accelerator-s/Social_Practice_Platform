@@ -7,6 +7,7 @@
       </BaseBackLink>
 
       <BaseLoading v-if="loading" :text="$t('admin.common.loading')" />
+      <ReviewLoadError v-else-if="loadError" :message="loadError" @retry="load" />
 
       <BaseEmpty v-else-if="!project" :text="$t('admin.projectReviewDetail.notFound')" icon="alert" />
 
@@ -39,6 +40,10 @@
           <img v-if="project.cover" class="prd__cover" :src="project.cover" :alt="project.name" />
         </section>
 
+        <section v-if="project.status !== 'pending'" class="prd__section">
+          <h2 class="prd__sec-title">{{ $t('admin.common.decisionNote') }}</h2>
+          <p class="prd__intro">{{ project.reviewNote || $t('admin.common.noNote') }}</p>
+        </section>
         <section class="prd__section">
           <h2 class="prd__sec-title">{{ $t("admin.projectReviewDetail.introTitle") }}</h2>
           <p class="prd__intro">{{ project.intro }}</p>
@@ -106,6 +111,7 @@
 </template>
 
 <script>
+import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
 import { fetchProjectReview, submitReviewDecision } from "@shared/data/review.js";
 import { locationLineLabel } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
@@ -135,6 +141,7 @@ const CATEGORY_LABEL_KEYS = {
 export default {
   name: "ProjectReviewDetail",
   components: {
+    ReviewLoadError,
     HeadingSeparator,
     MarkdownView,
     BaseBackLink,
@@ -148,7 +155,7 @@ export default {
   data() {
     return {
       project: null,
-      loading: true,
+      loadError: "", loading: true,
       note: "",
       noteMissing: false,
       error: "",
@@ -189,22 +196,27 @@ export default {
   methods: {
     async load() {
       this.loading = true;
-      this.project = await fetchProjectReview(this.$route.params.projectId);
-      this.loading = false;
+      this.loadError = "";
+      try {
+        this.project = await fetchProjectReview(this.$route.params.projectId);
+      } catch (e) {
+        this.loadError = e.message || this.$t("admin.common.loadFailed");
+      } finally {
+        this.loading = false;
+      }
     },
     async decide(decision) {
+      if (this.submitting || !this.project || this.project.status !== "pending") return;
       this.error = "";
       if (decision === "rejected" && !this.note.trim()) {
         this.noteMissing = true;
         return;
       }
-      // 审核结论不可撤销，提交前再确认一次。
-      const confirmKey = decision === "approved" ? "approveConfirm" : "rejectConfirm";
-      if (!await this.$confirm(this.$t(`admin.projectReviewDetail.${confirmKey}`, { name: this.project.name }))) return;
       this.submitting = true;
       try {
-        await submitReviewDecision({ id: this.project.id, decision, note: this.note });
-        this.project.status = decision;
+        const confirmKey = decision === "approved" ? "approveConfirm" : "rejectConfirm";
+        if (!await this.$confirm(this.$t(`admin.projectReviewDetail.${confirmKey}`, { name: this.project.name }))) return;
+        this.project = await submitReviewDecision({ id: this.project.id, decision, note: this.note.trim() });
         this.resultTitle =
           decision === "approved"
             ? this.$t("admin.projectReviewDetail.resultApproved")
@@ -215,7 +227,8 @@ export default {
             : this.$t("admin.projectReviewDetail.bodyRejected");
         this.showResult = true;
       } catch (e) {
-        this.error = this.$notify(this.$t("admin.projectReviewDetail.submitFailed"));
+        this.error = this.$notify(e.message || this.$t("admin.projectReviewDetail.submitFailed"));
+        if (e.status === 409) await this.load();
       } finally {
         this.submitting = false;
       }

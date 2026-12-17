@@ -87,8 +87,12 @@ abstract class ProjectTestSupport {
     @Autowired
     PasswordEncoder passwordEncoder;
 
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     @BeforeEach
     void cleanDatabase() {
+        jdbc.update("delete from review_history");
         registrations.deleteAll();
         activities.deleteAll();
         outcomes.deleteAll();
