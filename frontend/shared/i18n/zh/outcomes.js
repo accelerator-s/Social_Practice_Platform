@@ -1,5 +1,20 @@
 export default {
   "outcome": {
+    "board": {
+      "title": "成果看板",
+      "fold": "收起看板",
+      "expand": "展开看板",
+      "failed": "统计暂时无法加载",
+      "rate": "审核通过率",
+      "storage": "当前附件",
+      "types": "类型分布",
+      "total": "成果总数",
+      "contributions": "成员提交量",
+      "trend": "提交趋势",
+      "times": "{n} 次",
+      "days": "近 {n} 天",
+      "note": "通过率按当前已审核成果计算。趋势按北京时间统计，包含重提和恢复。附件大小不含封面和历史版本。"
+    },
     "missingDraftCategory": "草稿原分类已不可用，请重新选择分类。",
     "catalogSearch": "搜索成果标题、说明、项目或分类",
     "order": "发布时间排序",
@@ -38,7 +53,6 @@ export default {
     "emptyFile": "{name} 是空文件，请重新选择",
     "wrongFormat": "{name} 格式不符，请选择 {formats} 文件",
     "tooLarge": "{name} 超过 {max} MB，请缩小文件后重试",
-    "duplicateFile": "已选择同名、大小和修改时间相同的文件 {name}，请勿重复添加",
     "rateLimited": "提交过于频繁，请稍后重试",
     "connectionFailed": "连接中断，请先检查成果列表，确认未提交后再重试。",
     "category": "成果分类",

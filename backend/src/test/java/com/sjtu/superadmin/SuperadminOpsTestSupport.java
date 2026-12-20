@@ -221,7 +221,7 @@ abstract class SuperadminOpsTestSupport {
         MultipartTestBody.Body body = MultipartTestBody.outcome(
             objectMapper,
             payload,
-            MultipartTestBody.image("outcome.png"),
+            MultipartTestBody.image("outcome.png", payload.hashCode()),
             null
         );
         HttpRequest.Builder builder = request(path)

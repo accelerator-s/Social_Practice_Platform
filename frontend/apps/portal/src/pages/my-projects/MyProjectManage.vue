@@ -93,6 +93,7 @@
           />
           <OutcomesPanel
             ref="outcomesPanel"
+            :active="tab === 'outcomes'"
             :members="project.members"
             v-show="tab === 'outcomes'"
             :outcomes="project.outcomes"

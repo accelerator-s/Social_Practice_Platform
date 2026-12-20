@@ -595,7 +595,7 @@ class ProjectMembershipIntegrationTest {
         MultipartTestBody.Body body = MultipartTestBody.outcome(
             json,
             payload,
-            MultipartTestBody.image("outcome.png"),
+            MultipartTestBody.image("outcome.png", payload.hashCode()),
             null
         );
         HttpRequest.Builder builder = request(path)

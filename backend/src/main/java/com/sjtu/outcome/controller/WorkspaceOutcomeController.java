@@ -3,6 +3,8 @@ package com.sjtu.outcome.controller;
 import com.sjtu.outcome.dto.OutcomeSubmitRequest;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.service.WorkspaceOutcomeService;
+import com.sjtu.outcome.service.OutcomeStatsService;
+import org.springframework.web.bind.annotation.GetMapping;
 import com.sjtu.outcome.service.OutcomeVersionService;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.sjtu.superadmin.service.UploadAnomalyRecorder;
@@ -29,16 +31,25 @@ public class WorkspaceOutcomeController {
 
     private final OutcomeVersionService versions;
 
+    private final OutcomeStatsService stats;
+
     public WorkspaceOutcomeController(
+        OutcomeStatsService stats,
         OutcomeVersionService versions,
         WorkspaceOutcomeService workspace,
         RateLimitService rateLimits,
         UploadAnomalyRecorder anomalies
     ) {
+        this.stats = stats;
         this.versions = versions;
         this.workspace = workspace;
         this.rateLimits = rateLimits;
         this.anomalies = anomalies;
+    }
+
+    @GetMapping("/stats")
+    public OutcomeStatsService.Stats stats(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long projectId) {
+        return stats.stats(user, projectId);
     }
 
     @PostMapping("/{outcomeId}/versions/{revision}/restore")

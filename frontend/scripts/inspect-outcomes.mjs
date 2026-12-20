@@ -13,6 +13,12 @@ const categories = [{ id: '1', name: '调研报告', description: '记录调查�
 await page.route('**/api/**', async route => {
   const request = route.request();
   const path = new URL(request.url()).pathname;
+  if (path === '/api/workspace/projects/1/outcomes/stats') return route.fulfill({ json: {
+    total: 3, approved: 1, pending: 1, rejected: 1, fileBytes: 0,
+    types: { image: 0, video: 0, article: 0, text: 2, link: 1 },
+    authors: [{ id: '7', name: '张同学', count: 3 }],
+    trend: Object.fromEntries(Array.from({ length: 30 }, (_, i) => ['2026-01-' + String(i + 1).padStart(2, '0'), i % 2])),
+  } });
   if (path === '/api/account/me') return route.fulfill({ json: { id: viewer, role: 'student' } });
   if (path.endsWith('/versions/1/restore')) {
     assert.equal(new URL(request.url()).searchParams.get('expected'), '2');
@@ -46,13 +52,23 @@ try {
       { id: '10', title: '乡村调研报告', type: 'text', content: '## 调研发现\n\n**访谈记录**\n\n<script>window.xss = true</script>\n\n[恶意链接](javascript:alert(1))', status: 'pending', category: { id: '1', name: '调研报告', description: '记录调查过程与研究发现。' } },
       { id: '13', title: '结项报告', type: 'text', status: 'approved', reviewNote: '内容完整', submittedAt: '2026-01-01T10:00:00Z', submitterId: '7' },
       { id: '11', revision: 2, title: '媒体报道', type: 'link', url: 'https://news.example.com/report', status: 'rejected', canResubmit: true, reviewNote: '请补充报道说明。' },
-    ] }), render(h) { return h(Panel, { ref: 'panel', props: { projectId: '1', members: [{ id: 7, name: '张同学' }], outcomes: this.items, canManage: true, canManageCategories: true }, on: {
+    ] }), render(h) { return h(Panel, { ref: 'panel', props: { active: true, projectId: '1', members: [{ id: 7, name: '张同学' }], outcomes: this.items, canManage: true, canManageCategories: true }, on: {
       updated: row => { this.items = this.items.map(item => item.id === row.id ? row : item); },
       submit: (payload, done) => { window.submitted = payload; done(); },
       resubmit: (id, payload, done) => { window.resubmitted = { id, payload }; done(); },
     } }); } }).$mount('#fixture');
   });
   await page.getByRole('heading', { name: '成果', exact: true }).waitFor();
+  const board = page.locator('.stats');
+  await board.getByText('50%', { exact: true }).waitFor();
+  await board.locator('select').selectOption('7');
+  assert.equal(await board.locator('.bars button').count(), 7);
+  const rejected = board.locator('.figures button').last();
+  await rejected.click();
+  assert.equal(await page.locator('.outcomes__item').count(), 1);
+  assert.match(await page.locator('.outcomes__item').innerText(), /媒体报道/);
+  await rejected.click();
+  assert.equal(await page.locator('.outcomes__item').count(), 3);
   const search = page.getByRole('searchbox');
   await search.fill('张同学');
   assert.equal(await page.locator('.outcomes__item').count(), 1);

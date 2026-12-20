@@ -50,8 +50,12 @@ public final class MultipartTestBody {
     }
 
     public static FilePart image(String name) throws IOException {
+        return image(name, name.hashCode());
+    }
+
+    public static FilePart image(String name, int color) throws IOException {
         BufferedImage image = new BufferedImage(4, 3, BufferedImage.TYPE_INT_RGB);
-        image.setRGB(0, 0, 0x2F6B4F);
+        image.setRGB(0, 0, color);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ImageIO.write(image, "png", output);
         return new FilePart(name, "image/png", output.toByteArray());

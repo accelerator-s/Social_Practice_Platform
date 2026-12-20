@@ -224,17 +224,14 @@ export default {
       const config = CONFIG[this.form.type];
       const next = this.editingId ? files.slice(0, 1) : [...this.form.resourceFiles, ...files];
       if (next.length > 20 || next.reduce((n, f) => n + f.size, 0) > 100 * 1024 * 1024) { this.formError = this.$t("outcome.batchLimit"); return; }
-      const seen = new Set();
       for (const file of next) {
-        const key = JSON.stringify([file.name, file.size, file.lastModified]);
         const reason = !file.size ? "emptyFile" :
           !config.accept.split(",").some(ext => file.name.toLowerCase().endsWith(ext)) ? "wrongFormat" :
-          file.size > config.max * 1024 * 1024 ? "tooLarge" : seen.has(key) ? "duplicateFile" : "";
+          file.size > config.max * 1024 * 1024 ? "tooLarge" : "";
         if (reason) {
           this.formError = this.$t("outcome." + reason, { name: file.name, max: config.max, formats: config.accept });
           return;
         }
-        seen.add(key);
       }
       this.form.resourceFiles = next;
       this.syncTitle();

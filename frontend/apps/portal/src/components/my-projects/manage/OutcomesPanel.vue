@@ -20,7 +20,9 @@
     />
     <p v-if="doneMessage && !showForm" class="outcomes__done" role="status">{{ doneMessage }}</p>
 
-    <div v-if="outcomes.length" class="outcomes__summary">
+    <OutcomeDashboard v-if="canManageCategories && active && !showForm"
+      :key="projectId" :project-id="projectId" :status="status" :refresh-key="statsKey" @filter="status = $event" />
+    <div v-if="outcomes.length && !canManageCategories" class="outcomes__summary">
       <span v-for="s in statusCounts" :key="s.status" :class="`is-${s.status}`">{{ $t(`outcome.count.${s.status}`, { n: s.n }) }}</span>
     </div>
     <div v-if="outcomes.length" class="outcomes__filters">
@@ -90,14 +92,16 @@ import OutcomeMedia from '@shared/components/OutcomeMedia.vue';
 import { fetchOutcomeCategories, saveOutcomeCategory, deleteOutcomeCategory, assignOutcomeCategory } from '@shared/data/my-projects.js';
 import { safeOutcomeUrl, groupOutcomes, OUTCOME_TYPE_ICONS } from '@shared/data/outcome-media.js';
 import StatusTag from '../shell/StatusTag.vue';
+import OutcomeDashboard from '../outcomes/OutcomeDashboard.vue';
 import OutcomeForm from '../outcomes/OutcomeForm.vue';
 import OutcomeCategoryManager from '../outcomes/OutcomeCategoryManager.vue';
 export default {
   name: 'OutcomesPanel',
-  components: { BaseInput, BaseSelect, BaseButton, BaseEmpty, BaseIcon, OutcomeMedia, StatusTag, OutcomeHistory, OutcomeForm, OutcomeCategoryManager },
-  props: { members: { type: Array, default: () => [] }, outcomes: { type: Array, default: () => [] }, projectId: { type: [String, Number], required: true }, canManage: Boolean, canManageCategories: Boolean },
+  components: { OutcomeDashboard, BaseInput, BaseSelect, BaseButton, BaseEmpty, BaseIcon, OutcomeMedia, StatusTag, OutcomeHistory, OutcomeForm, OutcomeCategoryManager },
+  props: { active: Boolean, members: { type: Array, default: () => [] }, outcomes: { type: Array, default: () => [] }, projectId: { type: [String, Number], required: true }, canManage: Boolean, canManageCategories: Boolean },
   data: () => ({ query: '', status: '', brokenThumbs: [], showForm: false, editingItem: null, formKey: 0, doneMessage: '', previewId: null, moveId: null, categories: [], categoriesError: false, categorySaving: false }),
   computed: {
+    statsKey() { return this.outcomes.map(item => [item.id, item.revision, item.status].join(':')).join(','); },
     categoryOptions() { return [{ value: '', label: this.$t('outcome.uncategorized') }, ...this.categories.map(c => ({ value: c.id, label: c.name }))]; },
     statusOptions() {
       return [{ value: '', label: this.$t('outcome.allStatuses') },

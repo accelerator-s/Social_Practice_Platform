@@ -16,8 +16,6 @@ import com.sjtu.support.security.PermissionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 // 项目成员提交 / 重新提交自己的成果，提交后进入待审状态。
@@ -30,6 +28,7 @@ public class WorkspaceOutcomeService {
     private final OutcomeFileStorageService files;
     private final OutcomeCategoryService categories;
     private final OutcomeVersionService versions;
+    private final OutcomeFingerprintService fingerprints;
 
     public WorkspaceOutcomeService(
         OutcomeRepository outcomes,
@@ -37,7 +36,8 @@ public class WorkspaceOutcomeService {
         ProjectAccessService access,
         OutcomeFileStorageService files,
         OutcomeCategoryService categories,
-        OutcomeVersionService versions
+        OutcomeVersionService versions,
+        OutcomeFingerprintService fingerprints
     ) {
         this.outcomes = outcomes;
         this.permissions = permissions;
@@ -45,6 +45,7 @@ public class WorkspaceOutcomeService {
         this.files = files;
         this.categories = categories;
         this.versions = versions;
+        this.fingerprints = fingerprints;
     }
 
     @Transactional
@@ -207,14 +208,13 @@ public class WorkspaceOutcomeService {
             }
             return;
         }
-        StoredFile stored = files.storeResource(outcome.getId(), type, resource);
+        StoredFile stored = fingerprints.store(outcome, type, resource);
         outcome.setResourceStorageKey(stored.storageKey());
         outcome.setDocumentText(stored.documentText());
         outcome.setResourceOriginalName(stored.originalName());
         outcome.setResourceMediaType(stored.mediaType());
         outcome.setResourceSize(stored.size());
         outcome.setUrl(null);
-        cleanupOnRollback(stored.storageKey());
     }
 
     private void replaceCover(Outcome outcome, MultipartFile cover) {
@@ -222,16 +222,6 @@ public class WorkspaceOutcomeService {
         StoredFile stored = files.storeCover(outcome.getId(), cover);
         outcome.setCoverStorageKey(stored.storageKey());
         outcome.setCover(null);
-        cleanupOnRollback(stored.storageKey());
-    }
-
-    // 旧附件仍由历史版本引用；仅回滚时移除本次新写入的文件。
-    private void cleanupOnRollback(String stored) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == TransactionSynchronization.STATUS_ROLLED_BACK) files.delete(stored);
-            }
-        });
+        fingerprints.cleanupOnRollback(stored.storageKey());
     }
 }

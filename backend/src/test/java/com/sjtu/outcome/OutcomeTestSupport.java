@@ -33,12 +33,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+// 每个子类都有独立的 @TempDir，不能复用仍指向上一目录的存储服务。
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 abstract class OutcomeTestSupport {
 
     private static final String PASSWORD = "123456";
@@ -119,7 +122,7 @@ abstract class OutcomeTestSupport {
             "/api/workspace/projects/" + projectId + "/outcomes",
             cookie,
             payload,
-            image("record.png"),
+            image("record.png", payload.hashCode()),
             null
         );
         assertThat(response.statusCode()).isEqualTo(200);

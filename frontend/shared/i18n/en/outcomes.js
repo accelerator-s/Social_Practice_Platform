@@ -1,5 +1,20 @@
 export default {
   "outcome": {
+    "board": {
+      "title": "Outcome overview",
+      "fold": "Collapse",
+      "expand": "Expand",
+      "failed": "Could not load statistics",
+      "rate": "Approval rate",
+      "storage": "Current files",
+      "types": "By type",
+      "total": "Outcomes",
+      "contributions": "By contributor",
+      "trend": "Submissions",
+      "times": "{n} total",
+      "days": "Last {n} days",
+      "note": "Approval rate uses reviewed outcomes only. Daily totals include revisions and restores in Shanghai time. File size excludes covers and past versions."
+    },
     "missingDraftCategory": "The draft category is unavailable. Please choose another.",
     "catalogSearch": "Search titles, descriptions, projects or categories",
     "order": "Publication order",
@@ -38,7 +53,6 @@ export default {
     "emptyFile": "{name} is empty. Select another file.",
     "wrongFormat": "Invalid format for {name}. Choose {formats}.",
     "tooLarge": "{name} exceeds {max} MB. Reduce its size and try again.",
-    "duplicateFile": "A file with the same name, size and modification time as {name} is already selected.",
     "rateLimited": "Too many requests. Try again later.",
     "connectionFailed": "Connection interrupted. Check the list before resubmitting.",
     "category": "Outcome category",

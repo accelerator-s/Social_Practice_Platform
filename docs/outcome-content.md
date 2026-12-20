@@ -55,10 +55,35 @@ V28 迁移创建 `outcome_categories`，为 `outcomes` 增加 `category_id`、`c
 
 实现参考：[PDF.js 官方示例](https://mozilla.github.io/pdf.js/examples/)、[Apache POI 安全说明](https://poi.apache.org/security.html)、[PDFBox 下载与版本](https://pdfbox.apache.org/download.cgi)、[markdown-it 安全说明](https://github.com/markdown-it/markdown-it/blob/master/docs/safety.md)。
 
+## 成果看板与文件去重（V31）
+
+项目负责人打开工作台的「成果」页时，前端请求 `GET /api/workspace/projects/{id}/outcomes/stats`。看板统计整个项目，列表筛选不改变统计范围。点击状态卡片可筛选列表，再次点击取消。
+
+- 类型、成员贡献和审核状态按当前成果计数。通过率为已通过数除以已通过与已驳回之和，待审核项不进入分母。
+- 近 7、14、30 天的趋势按上海时间和版本提交时间统计，重新提交也计一次。文件大小仅合计当前主附件，不含封面和旧版本。
+- 服务器在转码前流式计算原文件的 SHA-256。项目与摘要的组合唯一约束防止并发写入重复附件。同一项目的其他成果使用过相同附件时返回 HTTP 409 和 `DUPLICATE_OUTCOME_FILE`，整批提交回滚。同一成果重提可以复用自己的历史附件，不影响其他项目。
+- 仅为 V31 生效后新上传的主附件登记摘要。旧图片可能已经转码，无法从存储文件还原原始摘要。封面、文本、链接和相似图片识别不在去重范围内。
+
+## 本机答辩演示
+
+先启动采用 V31 的本地后端及门户。脚本读取 `backend/.env`，只支持本机 MySQL 3307 的 social_practice 开发库。若管理员已改密，运行前用环境变量 `DEMO_ADMIN_PASSWORD` 提供当前密码。在仓库根目录运行以下命令。
+
+```shell
+python -m pip install -r scripts/requirements-demo.txt
+python -X utf8 scripts/seed_outcome_demo.py
+```
+
+脚本创建 4 名虚构学生、项目及成员关系，调用实际接口提交和审核样例，并调整样例时间以展示趋势。媒体文件是演示素材，访谈数据为模拟值。重复运行跳过同名成果，不会重置审核状态。随机密码、账号清单和重复图片位于仓库上一级的 `.local/outcome-demo/`，请勿提交密码文件。
+
+1. 用 accounts.txt 中的负责人账号登录，进入「【答辩演示】一江两岸 · 滨水公共空间调研」的「成果」页。初始共 12 项，8 项通过、2 项驳回、2 项待审，通过率为 80%。
+2. 切换至近 30 天，导入当天可看到 13 次提交。点击驳回卡片，打开《访谈结论与改进建议》，对比两个版本和对应审核意见，说明多出的一次提交。
+3. 取消筛选，添加图片成果并上传 renamed-demo.png，提交时可看到《沿岸景观 · 日间配色提案》已使用该文件的提示，成果数量不变。
+4. 到公开成果库查看该项目，初始仅能看到 8 项已通过成果。若要现场重新提交，建议放在最后，以免改变前面的演示数字。
+
 ## 验证
 
 - `mvn -f backend/pom.xml test`
 - `npm --prefix frontend run build`
 - 启动 portal Vite 服务后：`node frontend/scripts/inspect-outcomes.mjs`
 
-浏览器巡检拦截 API 使用测试数据，不修改实际数据库。截图输出到 `.inspection/outcomes/`。覆盖分类创建、多文件选择、排版/XSS、重新提交、外站 sandbox、PDF Worker 翻页缩放以及手机与深色主题。
+浏览器巡检拦截 API 使用测试数据，不修改实际数据库。截图输出到 `.inspection/outcomes/`。覆盖看板通过率、趋势切换、状态筛选、分类创建、多文件选择、排版/XSS、重新提交、外站 sandbox、PDF Worker 翻页缩放以及手机与深色主题。
