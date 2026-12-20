@@ -8,6 +8,7 @@
     <OutcomeForm
       v-if="showForm"
       ref="editor"
+      :project-id="projectId"
       :key="`form-${formKey}`"
       :item="editingItem"
       :categories="categories"
@@ -40,7 +41,7 @@
             <img v-if="thumb(item) && !brokenThumbs.includes(item.id)" class="outcomes__thumb" :src="thumb(item)" alt="" @error="brokenThumbs.push(item.id)" />
             <span v-else class="outcomes__thumb outcomes__thumb--icon"><BaseIcon :name="typeIcon(item)" :size="20" /></span>
             <div class="outcomes__identity">
-              <strong>{{ item.title }}</strong>
+              <strong>{{ item.title }} <small v-if="item.revision">V{{ item.revision }}</small></strong>
               <span class="outcomes__hint">{{ $t(`outcome.${item.type}`) }}<template v-if="item.originalFileName"> · {{ item.originalFileName }}</template><template v-if="item.fileSize"> · {{ formatSize(item.fileSize) }}</template></span>
               <span v-if="item.submittedAt" class="outcomes__hint">{{ item.author }} · <time :datetime="item.submittedAt">{{ formatTime(item.submittedAt) }}</time></span>
               <p v-if="item.reviewNote && item.status === 'rejected'" class="outcomes__error">{{ $t('outcome.rejectedNote', { note: item.reviewNote }) }}</p>
@@ -58,6 +59,7 @@
             <BaseButton v-for="option in moveTargets(item)" :key="option.value" variant="outline" size="sm" :disabled="categorySaving" @click="moveItem(item, option.value)">{{ option.label }}</BaseButton>
           </div>
           <div v-if="previewId === item.id" class="outcomes__preview">
+            <OutcomeHistory :key="item.id + '-' + item.revision" :item="item" :project-id="projectId" :editing="showForm" @restored="onRestored" />
             <OutcomeMedia :item="item" /><p v-if="item.description" class="outcomes__hint">{{ item.description }}</p>
           </div>
         </li>
@@ -83,6 +85,7 @@ import BaseSelect from '@shared/components/ui/form/BaseSelect.vue';
 import BaseButton from '@shared/components/ui/BaseButton.vue';
 import BaseEmpty from '@shared/components/ui/BaseEmpty.vue';
 import BaseIcon from '@shared/components/ui/BaseIcon.vue';
+import OutcomeHistory from '@shared/components/OutcomeHistory.vue';
 import OutcomeMedia from '@shared/components/OutcomeMedia.vue';
 import { fetchOutcomeCategories, saveOutcomeCategory, deleteOutcomeCategory, assignOutcomeCategory } from '@shared/data/my-projects.js';
 import { safeOutcomeUrl, groupOutcomes, OUTCOME_TYPE_ICONS } from '@shared/data/outcome-media.js';
@@ -91,7 +94,7 @@ import OutcomeForm from '../outcomes/OutcomeForm.vue';
 import OutcomeCategoryManager from '../outcomes/OutcomeCategoryManager.vue';
 export default {
   name: 'OutcomesPanel',
-  components: { BaseInput, BaseSelect, BaseButton, BaseEmpty, BaseIcon, OutcomeMedia, StatusTag, OutcomeForm, OutcomeCategoryManager },
+  components: { BaseInput, BaseSelect, BaseButton, BaseEmpty, BaseIcon, OutcomeMedia, StatusTag, OutcomeHistory, OutcomeForm, OutcomeCategoryManager },
   props: { members: { type: Array, default: () => [] }, outcomes: { type: Array, default: () => [] }, projectId: { type: [String, Number], required: true }, canManage: Boolean, canManageCategories: Boolean },
   data: () => ({ query: '', status: '', brokenThumbs: [], showForm: false, editingItem: null, formKey: 0, doneMessage: '', previewId: null, moveId: null, categories: [], categoriesError: false, categorySaving: false }),
   computed: {
@@ -131,7 +134,9 @@ export default {
         this.$notify(this.$t('outcome.waitForUpload'));
         return false;
       }
-      return !editor || !editor.dirty || await this.$confirm(this.$t('outcome.discard'));
+      if (!editor || !editor.dirty) return true;
+      await editor.saveDraft();
+      return await this.$confirm(this.$t(editor.draftState === 'draftSaved' ? 'outcome.leaveSaved' : 'outcome.discard'));
     },
     async requestClose() {
       if (await this.canDiscard()) this.closeForm();
@@ -149,6 +154,13 @@ export default {
       this.$nextTick(() => this.$el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     },
     closeForm() { this.showForm = false; this.editingItem = null; },
+    onRestored(updated) {
+      this.$emit('updated', updated);
+      this.resetFilters();
+      this.brokenThumbs = [];
+      this.previewId = null;
+      this.doneMessage = this.$t('outcome.restored', { n: updated.revision });
+    },
     onDone(n) { this.resetFilters(); this.brokenThumbs = []; this.doneMessage = this.$t('outcome.submittedN', { n }); this.closeForm(); },
     // 移动目标排除成果当前所在的分组，空分组也能作为目标。
     moveTargets(item) { const current = item.category ? item.category.id : ''; return this.categoryOptions.filter(option => option.value !== current); },

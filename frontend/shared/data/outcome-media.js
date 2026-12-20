@@ -1,7 +1,7 @@
 // Resource URLs are restricted to our media routes; external links must be HTTP(S).
 export function safeOutcomeUrl(value) {
   if (typeof value !== "string" || /[\u0000-\u0020\\]/.test(value)) return "";
-  if (/^\/api\/outcomes\/\d+\/(resource|cover)$/.test(value)) return value;
+  if (/^\/api\/outcomes\/\d+\/(?:versions\/\d+\/)?(resource|cover)$/.test(value)) return value;
   try {
     const url = new URL(value);
     return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url.href : "";

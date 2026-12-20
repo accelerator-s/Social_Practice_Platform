@@ -8,6 +8,7 @@ import java.time.ZoneId;
 // 成果审核台视图，对齐 frontend/shared/data/seed/review.json 的 outcomeReviews。
 public record AdminOutcomeReviewResponse(
     String id,
+    int revision,
     String title,
     String type,
     String project,
@@ -30,6 +31,7 @@ public record AdminOutcomeReviewResponse(
     public static AdminOutcomeReviewResponse from(Outcome o, String projectName, String submitterName) {
         return new AdminOutcomeReviewResponse(
             String.valueOf(o.getId()),
+            o.getRevision(),
             o.getTitle(),
             o.getType().apiValue(),
             projectName,

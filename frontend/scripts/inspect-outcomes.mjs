@@ -8,9 +8,24 @@ const errors = [];
 const output = fileURLToPath(new URL('../../.inspection/outcomes/', import.meta.url));
 const page = await browser.newPage({ viewport: { width: 1280, height: 960 } });
 page.on('pageerror', error => errors.push(error.message));
+let viewer = 7;
 const categories = [{ id: '1', name: '调研报告', description: '记录调查过程与研究发现。' }];
 await page.route('**/api/**', async route => {
   const request = route.request();
+  const path = new URL(request.url()).pathname;
+  if (path === '/api/account/me') return route.fulfill({ json: { id: viewer, role: 'student' } });
+  if (path.endsWith('/versions/1/restore')) {
+    assert.equal(new URL(request.url()).searchParams.get('expected'), '2');
+    return route.fulfill({ json: { id: '11', revision: 3, title: '旧稿', status: 'pending', type: 'text', content: '第一版正文' } });
+  }
+  if (path === '/api/outcomes/11/versions') return route.fulfill({ json: [
+    { revision: 2, type: 'link', title: '媒体报道', submittedAt: '2026-01-02T00:00:00Z', status: 'rejected' },
+    { revision: 1, type: 'text', title: '旧稿', submittedAt: '2026-01-01T00:00:00Z', status: 'rejected',
+      reviewedAt: '2026-01-01T01:00:00Z', reviewNote: '请补充出处' },
+  ] });
+  if (path.startsWith('/api/outcomes/11/versions/')) return route.fulfill({ json: {
+    id: path, type: 'text', title: '报告', content: path.endsWith('/1') ? '第一版正文' : '新版正文',
+  } });
   const data = request.method() === 'GET' ? categories : { id: '2', ...request.postDataJSON() };
   await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
 });
@@ -30,8 +45,9 @@ try {
     window.fixture = new Vue({ i18n, data: () => ({ items: [
       { id: '10', title: '乡村调研报告', type: 'text', content: '## 调研发现\n\n**访谈记录**\n\n<script>window.xss = true</script>\n\n[恶意链接](javascript:alert(1))', status: 'pending', category: { id: '1', name: '调研报告', description: '记录调查过程与研究发现。' } },
       { id: '13', title: '结项报告', type: 'text', status: 'approved', reviewNote: '内容完整', submittedAt: '2026-01-01T10:00:00Z', submitterId: '7' },
-      { id: '11', title: '媒体报道', type: 'link', url: 'https://news.example.com/report', status: 'rejected', canResubmit: true, reviewNote: '请补充报道说明。' },
+      { id: '11', revision: 2, title: '媒体报道', type: 'link', url: 'https://news.example.com/report', status: 'rejected', canResubmit: true, reviewNote: '请补充报道说明。' },
     ] }), render(h) { return h(Panel, { ref: 'panel', props: { projectId: '1', members: [{ id: 7, name: '张同学' }], outcomes: this.items, canManage: true, canManageCategories: true }, on: {
+      updated: row => { this.items = this.items.map(item => item.id === row.id ? row : item); },
       submit: (payload, done) => { window.submitted = payload; done(); },
       resubmit: (id, payload, done) => { window.resubmitted = { id, payload }; done(); },
     } }); } }).$mount('#fixture');
@@ -57,6 +73,7 @@ try {
   await page.getByRole('button', { name: '保存', exact: true }).click();
   await page.locator('.cat-manager__list').getByText('影像纪实', { exact: true }).waitFor();
   await page.getByRole('button', { name: '添加成果', exact: true }).click();
+  await page.locator('#out-title:enabled').waitFor();
   await page.locator('#out-files').setInputFiles([
     { name: '照片一.png', mimeType: 'image/png', buffer: Buffer.from('test') },
     { name: '照片二.png', mimeType: 'image/png', buffer: Buffer.from('test') },
@@ -71,6 +88,21 @@ try {
   assert.equal(await page.locator('#out-title').inputValue(), '自定义标题');
   await addPhoto();
   assert((await page.locator('.card-preview__note').innerText()).includes('2'));
+  await page.getByText(/草稿已保存到本机/).waitFor();
+  await page.evaluate(() => fixture.$refs.panel.closeForm());
+  await page.getByRole('button', { name: '添加成果', exact: true }).click();
+  await page.getByRole('button', { name: '恢复草稿' }).waitFor();
+  await page.evaluate(() => fixture.$refs.panel.closeForm());
+  viewer = 8;
+  await page.getByRole('button', { name: '添加成果', exact: true }).click();
+  await page.locator('#out-title:enabled').waitFor();
+  assert.equal(await page.locator('.file-drop__item').count(), 0);
+  await page.evaluate(() => fixture.$refs.panel.closeForm());
+  viewer = 7;
+  await page.getByRole('button', { name: '添加成果', exact: true }).click();
+  await page.getByRole('button', { name: '恢复草稿' }).click();
+  assert.equal(await page.locator('.file-drop__item').count(), 2);
+  assert.equal(await page.evaluate(async () => fixture.$refs.panel.$refs.editor.form.resourceFiles[0].text()), 'test');
   await page.getByRole('button', { name: '提交 2 项', exact: true }).click();
   assert.equal(await page.evaluate(() => window.submitted.resourceFiles.length), 2);
   await page.getByRole('button', { name: '添加成果', exact: true }).click();
@@ -93,6 +125,7 @@ try {
   await page.screenshot({ path: output + 'dark.png', fullPage: true });
   await page.getByRole('button', { name: '提交审核', exact: true }).click();
   assert.equal(await page.evaluate(() => window.submitted.type), 'text');
+  await page.locator('.out-form').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: '重新提交', exact: true }).click();
   assert.equal(await page.locator('#out-url').inputValue(), 'https://news.example.com/report');
   await page.locator('#out-url').fill('javascript:alert(1)');
@@ -102,10 +135,21 @@ try {
   await page.getByRole('button', { name: '重新提交', exact: true }).first().click();
   assert.equal(await page.evaluate(() => window.resubmitted.payload.url), 'https://news.example.com/fixed');
   await page.getByRole('button', { name: '预览', exact: true }).last().click();
+  await page.getByRole('button', { name: '版本与审核记录' }).click();
+  await page.getByText(/请补充出处/).waitFor();
+  await page.getByRole('button', { name: '与最新版对比' }).click();
+  await page.getByText('第一版正文').waitFor();
+  await page.getByText('新版正文').waitFor();
+  await page.getByRole('button', { name: '收起版本记录' }).click();
   assert.equal(await page.locator('.outcome-media iframe').count(), 0);
   await page.getByRole('button', { name: '加载网页预览', exact: true }).click();
   assert.equal(await page.locator('.outcome-media iframe').getAttribute('sandbox'), '');
   assert.equal(await page.locator('.outcome-media iframe').getAttribute('referrerpolicy'), 'no-referrer');
+  await page.getByRole('button', { name: '版本与审核记录' }).click();
+  await page.getByRole('button', { name: '恢复并送审' }).click();
+  await page.getByRole('button', { name: '确认', exact: true }).click();
+  await page.getByText('已恢复为 V3，等待管理员审核。').waitFor();
+  assert.equal(await page.evaluate(() => fixture.items.find(x => x.id === '11').status), 'pending');
   // A local two-page PDF exercises the real worker, canvas rendering, pagination and zoom.
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -132,5 +176,5 @@ try {
   assert((await page.locator('.outcome-pdf__toolbar').innerText()).includes('125%'));
   await page.screenshot({ path: output + 'pdf.png', fullPage: true });
   assert.deepEqual(errors, []);
-  console.log('Outcome UI checks passed: category creation, batch selection, rich text, XSS, resubmission, sandboxed link preview, responsive layouts, PDF worker, pagination and zoom.');
+  console.log('Outcome UI checks passed: draft attachments, version comparison, restore, category creation, batch selection, rich text, XSS, resubmission, sandboxed link preview, responsive layouts, PDF worker, pagination and zoom.');
 } finally { await browser.close(); }

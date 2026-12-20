@@ -1,6 +1,8 @@
 package com.sjtu.outcome.controller;
 
 import com.sjtu.outcome.service.OutcomeFileAccessService;
+import com.sjtu.outcome.service.OutcomeVersionService;
+import java.util.List;
 import com.sjtu.support.security.AuthenticatedUser;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.Resource;
@@ -21,8 +23,29 @@ public class OutcomeFileController {
 
     private final OutcomeFileAccessService files;
 
-    public OutcomeFileController(OutcomeFileAccessService files) {
+    private final OutcomeVersionService versions;
+
+    public OutcomeFileController(OutcomeFileAccessService files, OutcomeVersionService versions) {
+        this.versions = versions;
         this.files = files;
+    }
+
+    @GetMapping("/versions")
+    public List<OutcomeVersionService.Entry> history(@AuthenticationPrincipal AuthenticatedUser user,
+                                                      @PathVariable Long outcomeId) {
+        return versions.history(user, outcomeId);
+    }
+
+    @GetMapping("/versions/{revision}")
+    public OutcomeVersionService.Detail detail(@AuthenticationPrincipal AuthenticatedUser user,
+                                               @PathVariable Long outcomeId, @PathVariable int revision) {
+        return versions.detail(user, outcomeId, revision);
+    }
+
+    @GetMapping("/versions/{revision}/{part:resource|cover}")
+    public ResponseEntity<Resource> versionFile(@AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long outcomeId, @PathVariable int revision, @PathVariable String part) {
+        return response(versions.download(user, outcomeId, revision, "cover".equals(part)));
     }
 
     @GetMapping("/resource")

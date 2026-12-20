@@ -42,9 +42,10 @@ public class AdminOutcomeController {
     public AdminOutcomeReviewResponse decide(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @PathVariable Long id,
+        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer expected,
         @Valid @RequestBody ReviewDecisionRequest request,
         HttpServletRequest servletRequest
     ) {
-        return review.decide(currentUser, id, request, servletRequest.getRemoteAddr());
+        return review.decide(currentUser, id, expected, request, servletRequest.getRemoteAddr());
     }
 }

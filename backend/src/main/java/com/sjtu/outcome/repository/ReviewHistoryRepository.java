@@ -21,11 +21,16 @@ public class ReviewHistoryRepository {
 
     public void append(String kind, Long targetId, String targetName, String decision,
                        Long reviewerId, String reviewerName, Instant reviewedAt, String note) {
+        append(kind, targetId, targetName, decision, reviewerId, reviewerName, reviewedAt, note, null);
+    }
+
+    public void append(String kind, Long targetId, String targetName, String decision,
+                       Long reviewerId, String reviewerName, Instant reviewedAt, String note, Integer revision) {
         jdbc.update("""
             insert into review_history
-                (kind, target_id, target_name, decision, reviewer_id, reviewer_name, reviewed_at, note)
-            values (?, ?, ?, ?, ?, ?, ?, ?)
-            """, kind, targetId, targetName, decision, reviewerId, reviewerName, Timestamp.from(reviewedAt), note);
+                (kind, target_id, target_name, decision, reviewer_id, reviewer_name, reviewed_at, note, outcome_revision)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, kind, targetId, targetName, decision, reviewerId, reviewerName, Timestamp.from(reviewedAt), note, revision);
     }
 
     public List<ReviewRecordResponse> findAll() {

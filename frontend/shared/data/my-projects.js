@@ -93,7 +93,7 @@ export async function submitOutcome(projectId, payload, onProgress) {
 export async function resubmitOutcome(projectId, outcomeId, payload, onProgress) {
   return uploadMultipart(
     apiPath(
-      `/workspace/projects/${encodeURIComponent(projectId)}/outcomes/${encodeURIComponent(outcomeId)}/resubmit`
+      `/workspace/projects/${encodeURIComponent(projectId)}/outcomes/${encodeURIComponent(outcomeId)}/resubmit?expected=${payload.revision}`
     ),
     { method: "POST", body: outcomeForm(payload), onProgress }
   );

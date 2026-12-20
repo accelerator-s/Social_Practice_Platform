@@ -59,7 +59,7 @@ export async function submitReviewDecision(payload = {}) {
  * @param {{ id: string, decision: 'approved'|'rejected', note?: string }} payload
  */
 export async function submitOutcomeDecision(payload = {}) {
-  const resp = await http(apiPath(`/admin/outcomes/reviews/${encodeURIComponent(payload.id)}/decision`), {
+  const resp = await http(apiPath(`/admin/outcomes/reviews/${encodeURIComponent(payload.id)}/decision?expected=${payload.revision}`), {
     method: "POST",
     body: JSON.stringify({ decision: payload.decision, note: payload.note }),
   });

@@ -61,17 +61,29 @@
             <h2>{{ selectedProject.name }}</h2>
             <span>
               {{ projectPlace(selectedProject) }}
-              <template v-if="!projectResultsLoading && !projectResultsError">
-                · {{ $t("portal.publicResults.projectResultsCount", { n: projectResults.length }) }}
+              <template v-if="!loading && !resultsError">
+                · {{ $t("portal.publicResults.projectResultsCount", { n: total }) }}
               </template>
             </span>
           </div>
-          <BaseButton variant="outline" size="sm" :disabled="projectResultsLoading" @click="clearProject">
+          <BaseButton variant="outline" size="sm" :disabled="loading" @click="clearProject">
             {{ $t("portal.publicResults.reselectProject") }}
           </BaseButton>
         </div>
       </section>
 
+      <div v-if="canShowResults" class="pub-results__tools">
+        <div class="pub-results__search">
+          <BaseIcon name="search" :size="18" />
+          <input v-model="query" class="pub-results__search-input" type="search" maxlength="120"
+            :aria-label="$t('outcome.catalogSearch')" :placeholder="$t('outcome.catalogSearch')"
+            @input="scheduleSearch" @keydown.enter.prevent="load(1)" />
+        </div>
+        <select v-model="sort" :aria-label="$t('outcome.order')" @change="load(1)">
+          <option value="newest">{{ $t('outcome.newest') }}</option>
+          <option value="oldest">{{ $t('outcome.oldest') }}</option>
+        </select>
+      </div>
       <div v-if="canShowResults" class="pub-results__filters" role="tablist">
         <button
           v-for="f in filters"
@@ -85,28 +97,28 @@
         </button>
       </div>
 
-      <BaseLoading v-if="currentLoading" :text="$t('portal.common.loading')" />
+      <BaseLoading v-if="canShowResults && loading" :text="$t('portal.common.loading')" />
 
-      <template v-else-if="currentError" />
+      <BaseButton v-else-if="canShowResults && resultsError" variant="outline" @click="load(page)">{{ $t('outcome.retry') }}</BaseButton>
 
       <BaseEmpty
-        v-else-if="canShowResults && !filtered.length"
-        :text="viewMode === 'project'
+        v-else-if="canShowResults && !results.length"
+        :text="query.trim() ? $t('outcome.noMatch') : viewMode === 'project'
           ? $t('portal.publicResults.projectEmpty')
           : $t('portal.publicResults.empty')"
         icon="image"
       />
 
       <template v-else-if="canShowResults">
-        <OutcomeGroups v-if="viewMode === 'project'" :items="filtered" />
+        <OutcomeGroups v-if="viewMode === 'project'" :items="results" />
         <BaseGrid v-else min="15rem" max-width="60rem">
-          <ResultGalleryCard v-for="r in pageItems" :key="r.id" :result="r" />
+          <ResultGalleryCard v-for="r in results" :key="r.id" :result="r" />
         </BaseGrid>
-        <BasePagination v-if="viewMode !== 'project'"
+        <BasePagination
           :page="page"
-          :total="filtered.length"
+          :total="total"
           :page-size="pageSize"
-          @change="page = $event"
+          @change="load"
         />
       </template>
     </main>
@@ -115,7 +127,7 @@
 
 <script>
 import OutcomeGroups from "../../components/results/OutcomeGroups.vue";
-import { fetchAllResults, fetchLocations, fetchResults } from "@shared/data/api.js";
+import { searchResults, fetchLocations } from "@shared/data/api.js";
 import { formatLocationSummary } from "@shared/data/schema.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
@@ -168,10 +180,10 @@ export default {
       projectsError: "",
       projectQuery: "",
       selectedProject: null,
-      projectResults: [],
-      projectResultsLoading: false,
-      projectResultsError: "",
-      projectRequestId: 0,
+      query: "",
+      sort: "newest",
+      total: 0,
+      requestId: 0,
     };
   },
   computed: {
@@ -187,24 +199,6 @@ export default {
     canShowResults() {
       return this.viewMode === "all" || !!this.selectedProject;
     },
-    currentResults() {
-      return this.viewMode === "project" ? this.projectResults : this.results;
-    },
-    currentLoading() {
-      return this.viewMode === "project" ? this.projectResultsLoading : this.loading;
-    },
-    currentError() {
-      return this.viewMode === "project" ? this.projectResultsError : this.resultsError;
-    },
-    filtered() {
-      return this.type === "all"
-        ? this.currentResults
-        : this.currentResults.filter((r) => r.type === this.type);
-    },
-    pageItems() {
-      const start = (this.page - 1) * this.pageSize;
-      return this.filtered.slice(start, start + this.pageSize);
-    },
     matchingProjects() {
       const query = this.projectQuery.toLocaleLowerCase();
       if (!query) return this.projects;
@@ -217,28 +211,46 @@ export default {
   created() {
     this.load();
   },
+  beforeDestroy() {
+    clearTimeout(this.searchTimer);
+    this.requestId++;
+  },
   methods: {
-    async load() {
+    scheduleSearch() {
+      clearTimeout(this.searchTimer);
+      this.requestId++;
+      this.searchTimer = setTimeout(() => this.load(1), 300);
+    },
+    async load(page = 1) {
+      clearTimeout(this.searchTimer);
+      const request = ++this.requestId;
       this.loading = true;
       this.resultsError = "";
       try {
-        this.results = await fetchAllResults();
+        const params = { page, size: this.pageSize, q: this.query.trim(), type: this.type, sort: this.sort };
+        if (this.selectedProject) params.projectId = this.selectedProject.id;
+        const result = await searchResults(params);
+        if (request !== this.requestId) return;
+        if (!result.items.length && page > 1) return this.load(Math.max(1, Math.ceil(result.total / this.pageSize)));
+        this.page = page;
+        this.results = result.items;
+        this.total = result.total;
       } catch (error) {
-        this.resultsError = this.$notify(error.message || this.$t("portal.publicResults.resultsLoadFailed"));
+        if (request === this.requestId) this.resultsError = this.$notify(error.message || this.$t("portal.publicResults.resultsLoadFailed"));
       } finally {
-        this.loading = false;
+        if (request === this.requestId) this.loading = false;
       }
     },
     setType(value) {
       this.type = value;
-      this.page = 1;
+      this.load(1);
     },
     setViewMode(value) {
       if (this.viewMode === value) return;
       this.viewMode = value;
-      this.type = "all";
-      this.page = 1;
+      this.clearProject();
       if (value === "project") this.loadProjects();
+      else this.load();
     },
     async loadProjects() {
       if (this.projectsLoaded || this.projectsLoading) return;
@@ -254,32 +266,19 @@ export default {
         this.projectsLoading = false;
       }
     },
-    async selectProject(project) {
-      const requestId = ++this.projectRequestId;
+    selectProject(project) {
       this.selectedProject = project;
-      this.projectResults = [];
-      this.projectResultsError = "";
-      this.projectResultsLoading = true;
-      this.type = "all";
-      this.page = 1;
-      try {
-        const results = await fetchResults(project.id);
-        if (requestId === this.projectRequestId) this.projectResults = results;
-      } catch (error) {
-        if (requestId === this.projectRequestId) {
-          this.projectResultsError = this.$notify(error.message
-            || this.$t("portal.publicResults.projectResultsLoadFailed"));
-        }
-      } finally {
-        if (requestId === this.projectRequestId) this.projectResultsLoading = false;
-      }
+      this.load(1);
     },
     clearProject() {
-      this.projectRequestId += 1;
+      clearTimeout(this.searchTimer);
+      this.requestId++;
       this.selectedProject = null;
-      this.projectResults = [];
-      this.projectResultsError = "";
-      this.projectResultsLoading = false;
+      this.query = "";
+      this.results = [];
+      this.total = 0;
+      this.loading = false;
+      this.resultsError = "";
       this.projectQuery = "";
       this.type = "all";
       this.page = 1;
@@ -355,6 +354,9 @@ export default {
   margin-top: 1.5rem;
   max-width: 60rem;
 }
+.pub-results__tools { display: flex; flex-wrap: wrap; max-width: 60rem; gap: .65rem; margin: 1rem 0; }
+.pub-results__tools .pub-results__search { flex: 1 1 16rem; min-width: 0; }
+.pub-results__tools select { font: inherit; padding: .6rem; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; }
 .pub-results__search {
   display: flex;
   align-items: center;

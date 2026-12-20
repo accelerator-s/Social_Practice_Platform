@@ -38,7 +38,7 @@ export default {
   computed: {
     url() { return safeOutcomeUrl(this.item.url || this.item.sourceUrl); },
     cover() { return safeOutcomeUrl(this.item.cover || this.item.thumbnail); },
-    isPdf() { return this.item.mediaType === 'application/pdf' && /^\/api\/outcomes\/\d+\/resource$/.test(this.url); },
+    isPdf() { return this.item.mediaType === 'application/pdf' && /^\/api\/outcomes\/\d+\/(?:versions\/\d+\/)?resource$/.test(this.url); },
     host() { try { return new URL(this.url).hostname; } catch { return ''; } },
   },
   watch: { 'item.id'() { this.embedded = false; } },

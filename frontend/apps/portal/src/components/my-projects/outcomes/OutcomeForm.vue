@@ -6,7 +6,14 @@
       <h4>{{ $t(editingId ? 'outcome.formEdit' : 'outcome.formNew') }}</h4>
       <p v-if="reviewNote" class="out-form__note">{{ $t('outcome.rejectedNote', { note: reviewNote }) }}</p>
     </div>
-    <fieldset :disabled="submitting" class="out-form__layout">
+    <div v-if="savedDraft" class="out-form__draft">
+      <span>{{ $t('outcome.foundDraft', { time: new Date(savedDraft.time).toLocaleString() }) }}</span>
+      <BaseButton size="sm" @click="restoreDraft">{{ $t('outcome.recover') }}</BaseButton>
+      <BaseButton variant="outline" size="sm" @click="$emit('close')">{{ $t('outcome.cancel') }}</BaseButton>
+      <BaseButton variant="outline" size="sm" @click="discardSaved">{{ $t('outcome.removeDraft') }}</BaseButton>
+    </div>
+    <div v-else-if="draftState" class="out-form__draft" role="status">{{ $t('outcome.' + draftState) }}</div>
+    <fieldset :disabled="submitting || checkingDraft || !!savedDraft" class="out-form__layout">
       <div class="out-form__fields">
         <section class="out-form__step">
           <span class="out-form__step-label"><b>1</b>{{ $t('outcome.type') }}</span>
@@ -88,6 +95,7 @@
 </template>
 
 <script>
+import outcomeDraft from "./outcome-draft.js";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import BaseFormItem from "@shared/components/ui/form/BaseFormItem.vue";
@@ -109,6 +117,7 @@ const blank = () => ({ title: "", type: "image", categoryId: "", content: "", ur
 
 export default {
   name: "OutcomeForm",
+  mixins: [outcomeDraft],
   components: { BaseButton, BaseIcon, BaseFormItem, BaseInput, BaseSelect, BaseTextarea, MarkdownEditor, OutcomeTypePicker, OutcomeFileDrop, OutcomeCardPreview },
   props: {
     // 传入时为重新提交被驳回的成果。
@@ -172,8 +181,11 @@ export default {
     this.revoke("imagePreview");
   },
   methods: {
+    async discardSaved() {
+      if (await this.$confirm(this.$t("outcome.removeConfirm"))) await this.clearDraft();
+    },
     onBeforeUnload(event) {
-      if (!this.dirty && !this.submitting) return;
+      if (!this.submitting && (!this.dirty || this.draftState === "draftSaved")) return;
       event.preventDefault();
       event.returnValue = "";
     },
@@ -208,7 +220,7 @@ export default {
       this.syncImagePreview();
     },
     selectFiles(files) {
-      if (this.submitting) return;
+      if (this.submitting || this.checkingDraft || this.savedDraft) return;
       const config = CONFIG[this.form.type];
       const next = this.editingId ? files.slice(0, 1) : [...this.form.resourceFiles, ...files];
       if (next.length > 20 || next.reduce((n, f) => n + f.size, 0) > 100 * 1024 * 1024) { this.formError = this.$t("outcome.batchLimit"); return; }
@@ -241,6 +253,7 @@ export default {
       this.formError = "";
     },
     validate() {
+      if (this.form.categoryId && !this.categories.some(c => c.id === this.form.categoryId)) return "outcome.missingDraftCategory";
       if (CONFIG[this.form.type] && !this.form.resourceFiles.length && !this.existingFile) return "outcome.fileRequired";
       if (this.form.type === "text" && (!this.form.content.trim() || this.form.content.length > 100000)) return "outcome.bodyRequired";
       if (this.form.type === "link" && !/^https?:\/\//i.test(safeOutcomeUrl(this.form.url))) return "outcome.urlRequired";
@@ -248,7 +261,7 @@ export default {
       return "";
     },
     onSubmit() {
-      if (this.submitting) return;
+      if (this.submitting || this.checkingDraft || this.savedDraft) return;
       const invalid = this.validate();
       if (invalid) { this.formError = this.$t(invalid); return; }
       this.formError = "";
@@ -256,15 +269,18 @@ export default {
       this.uploadProgress = 0;
       // 批量时后端按文件名逐个命名，这里的标题只用于通过必填校验。
       const title = this.isBatch ? this.form.resourceFiles[0].name.slice(0, 120) : this.form.title;
-      const payload = { ...this.form, title, coverFile: this.coverAllowed ? this.form.coverFile : null, resourceFile: this.form.resourceFiles[0] || null };
-      const done = (error) => {
-        this.submitting = false;
+      const payload = { ...this.form, title, revision: this.item?.revision, coverFile: this.coverAllowed ? this.form.coverFile : null, resourceFile: this.form.resourceFiles[0] || null };
+      const done = async (error) => {
         if (error) {
+          this.submitting = false;
           const fallback = { 413: "batchLimit", 429: "rateLimited" }[error.status];
           this.formError = error.body?.message || (fallback ? this.$t("outcome." + fallback) :
             !error.status ? this.$t("outcome.connectionFailed") : error.message || String(error));
           return;
         }
+        this.finishedDraft = true;
+        await this.clearDraft();
+        this.submitting = false;
         this.$emit("done", this.editingId ? 1 : Math.max(1, this.form.resourceFiles.length));
       };
       const progress = (n) => { this.uploadProgress = n; };
@@ -276,6 +292,7 @@ export default {
 </script>
 
 <style scoped>
+.out-form__draft { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .84rem; color: var(--ink-secondary); margin: .6rem 0; }
 .out-form {
   margin-bottom: 1rem;
   padding: 1rem;

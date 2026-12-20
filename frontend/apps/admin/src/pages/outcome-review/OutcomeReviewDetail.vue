@@ -13,7 +13,7 @@
       <template v-else>
         <HeadingSeparator :caption="$t('admin.outcomeReviewDetail.caption')" />
         <div class="ord__head">
-          <h1 class="ord__title">{{ outcome.title }}</h1>
+          <h1 class="ord__title">{{ outcome.title }} · V{{ outcome.revision }}</h1>
           <ReviewStatusTag :status="outcome.type" />
           <ReviewStatusTag :status="outcome.status" />
         </div>
@@ -25,6 +25,7 @@
           <p>{{ outcome.category.description }}</p>
         </section>
         <OutcomeMedia :item="outcome" />
+        <OutcomeHistory :key="outcome.id + '-' + outcome.status" :item="outcome" />
 
         <dl class="ord__meta">
           <div><dt>{{ $t("admin.outcomeReviewDetail.project") }}</dt><dd>{{ outcome.project }}</dd></div>
@@ -111,6 +112,7 @@
 
 <script>
 import ReviewLoadError from "../../components/review/ReviewLoadError.vue";
+import OutcomeHistory from "@shared/components/OutcomeHistory.vue";
 import OutcomeMedia from "@shared/components/OutcomeMedia.vue";
 import { fetchOutcomeReview, submitOutcomeDecision } from "@shared/data/review.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
@@ -128,6 +130,7 @@ export default {
   name: "OutcomeReviewDetail",
   components: {
     ReviewLoadError,
+    OutcomeHistory,
     OutcomeMedia,
     HeadingSeparator,
     BaseBackLink,
@@ -188,7 +191,7 @@ export default {
       this.submitting = true;
       try {
         if (decision === "rejected" && !await this.$confirm(this.$t("admin.common.rejectConfirm", { name: this.outcome.title }))) return;
-        this.outcome = await submitOutcomeDecision({ id: this.outcome.id, decision, note: this.note.trim() });
+        this.outcome = await submitOutcomeDecision({ id: this.outcome.id, revision: this.outcome.revision, decision, note: this.note.trim() });
         this.showApprovalConfirm = false;
         this.resultTitle =
           decision === "approved"

@@ -44,15 +44,9 @@ export async function fetchResults(projectId) {
   return raw.map(createResult);
 }
 
-/**
- * 全部公开成果（成果库列表页用），按日期倒序。
- * @returns {Promise<import('./schema.js').Result[]>}
- */
-export async function fetchAllResults() {
-  const raw = await http(apiPath("/results"));
-  return raw
-    .map(createResult)
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
+export async function searchResults(params) {
+  const page = await http(apiPath("/results/search?" + new URLSearchParams(params)));
+  return { ...page, items: page.items.map(createResult) };
 }
 
 /** @param {string} id @returns {Promise<import('./schema.js').Result|null>} */

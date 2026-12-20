@@ -3,6 +3,8 @@ package com.sjtu.outcome.controller;
 import com.sjtu.outcome.dto.OutcomeSubmitRequest;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.service.WorkspaceOutcomeService;
+import com.sjtu.outcome.service.OutcomeVersionService;
+import org.springframework.web.bind.annotation.RequestParam;
 import com.sjtu.superadmin.service.UploadAnomalyRecorder;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.RateLimitService;
@@ -25,14 +27,26 @@ public class WorkspaceOutcomeController {
     private final RateLimitService rateLimits;
     private final UploadAnomalyRecorder anomalies;
 
+    private final OutcomeVersionService versions;
+
     public WorkspaceOutcomeController(
+        OutcomeVersionService versions,
         WorkspaceOutcomeService workspace,
         RateLimitService rateLimits,
         UploadAnomalyRecorder anomalies
     ) {
+        this.versions = versions;
         this.workspace = workspace;
         this.rateLimits = rateLimits;
         this.anomalies = anomalies;
+    }
+
+    @PostMapping("/{outcomeId}/versions/{revision}/restore")
+    public WorkspaceOutcomeResponse restore(@AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long projectId, @PathVariable Long outcomeId, @PathVariable int revision,
+            @RequestParam int expected, HttpServletRequest request) {
+        rateLimits.checkOutcomeUploadAllowed(request.getRemoteAddr(), user.id());
+        return versions.restore(user, projectId, outcomeId, revision, expected);
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -71,6 +85,7 @@ public class WorkspaceOutcomeController {
         @AuthenticationPrincipal AuthenticatedUser currentUser,
         @PathVariable Long projectId,
         @PathVariable Long outcomeId,
+        @RequestParam(required = false) Integer expected,
         @Valid @RequestPart("outcome") OutcomeSubmitRequest request,
         @RequestPart(value = "resource", required = false) MultipartFile resource,
         @RequestPart(value = "cover", required = false) MultipartFile cover,
@@ -79,7 +94,7 @@ public class WorkspaceOutcomeController {
         String ip = servletRequest.getRemoteAddr();
         return anomalies.guard("outcome", currentUser.id(), currentUser.user().getName(), ip, () -> {
             rateLimits.checkOutcomeUploadAllowed(ip, currentUser.id());
-            return workspace.resubmit(currentUser, projectId, outcomeId, request, resource, cover);
+            return workspace.resubmit(currentUser, projectId, outcomeId, expected, request, resource, cover);
         });
     }
 }

@@ -13,7 +13,6 @@ import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
-import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,19 +29,22 @@ public class WorkspaceOutcomeService {
     private final ProjectAccessService access;
     private final OutcomeFileStorageService files;
     private final OutcomeCategoryService categories;
+    private final OutcomeVersionService versions;
 
     public WorkspaceOutcomeService(
         OutcomeRepository outcomes,
         PermissionService permissions,
         ProjectAccessService access,
         OutcomeFileStorageService files,
-        OutcomeCategoryService categories
+        OutcomeCategoryService categories,
+        OutcomeVersionService versions
     ) {
         this.outcomes = outcomes;
         this.permissions = permissions;
         this.access = access;
         this.files = files;
         this.categories = categories;
+        this.versions = versions;
     }
 
     @Transactional
@@ -63,7 +65,7 @@ public class WorkspaceOutcomeService {
         outcomes.saveAndFlush(outcome);
         replaceResource(outcome, type, resource, true);
         replaceCover(outcome, cover);
-        return WorkspaceOutcomeResponse.from(outcomes.save(outcome), currentUser.id());
+        return versions.save(outcome, currentUser.id(), null);
     }
 
     @Transactional
@@ -71,6 +73,7 @@ public class WorkspaceOutcomeService {
         AuthenticatedUser currentUser,
         Long projectId,
         Long outcomeId,
+        Integer expected,
         OutcomeSubmitRequest request,
         MultipartFile resource,
         MultipartFile cover
@@ -84,6 +87,9 @@ public class WorkspaceOutcomeService {
             )
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "OUTCOME_NOT_FOUND",
                 "成果不存在"));
+        if (expected != null && outcome.getRevision() != expected) {
+            throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_VERSION_CONFLICT", "成果已更新，请刷新后再修改");
+        }
         if (outcome.getReviewStatus() != OutcomeReviewStatus.REJECTED) {
             throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_NOT_RESUBMITTABLE",
                 "仅被驳回的成果可重新提交");
@@ -94,17 +100,11 @@ public class WorkspaceOutcomeService {
         replaceResource(outcome, type, resource, resourceRequired);
         if (type != previousType && (cover == null || cover.isEmpty())) {
             // 类型变化时，旧封面不能继续覆盖新成果的缩略图。
-            scheduleReplacement(outcome.getCoverStorageKey(), null);
             outcome.setCoverStorageKey(null);
             outcome.setCover(null);
         }
         replaceCover(outcome, cover);
-        outcome.setReviewStatus(OutcomeReviewStatus.PENDING);
-        outcome.setSubmittedAt(Instant.now());
-        outcome.setReviewedAt(null);
-        outcome.setReviewerId(null);
-        outcome.setReviewNote(null);
-        return WorkspaceOutcomeResponse.from(outcomes.save(outcome), currentUser.id());
+        return versions.resubmit(outcome, currentUser.id(), null);
     }
 
     @Transactional
@@ -190,7 +190,6 @@ public class WorkspaceOutcomeService {
     ) {
         if (type == OutcomeType.TEXT || type == OutcomeType.LINK) {
             if (resource != null && !resource.isEmpty()) throw invalid("文字和链接成果不接受附件，请选择文档类型");
-            scheduleReplacement(outcome.getResourceStorageKey(), null);
             outcome.setResourceStorageKey(null);
             outcome.setResourceOriginalName(null);
             outcome.setResourceMediaType(null);
@@ -208,7 +207,6 @@ public class WorkspaceOutcomeService {
             }
             return;
         }
-        String previous = outcome.getResourceStorageKey();
         StoredFile stored = files.storeResource(outcome.getId(), type, resource);
         outcome.setResourceStorageKey(stored.storageKey());
         outcome.setDocumentText(stored.documentText());
@@ -216,31 +214,23 @@ public class WorkspaceOutcomeService {
         outcome.setResourceMediaType(stored.mediaType());
         outcome.setResourceSize(stored.size());
         outcome.setUrl(null);
-        scheduleReplacement(previous, stored.storageKey());
+        cleanupOnRollback(stored.storageKey());
     }
 
     private void replaceCover(Outcome outcome, MultipartFile cover) {
         if (cover == null || cover.isEmpty()) return;
-        String previous = outcome.getCoverStorageKey();
         StoredFile stored = files.storeCover(outcome.getId(), cover);
         outcome.setCoverStorageKey(stored.storageKey());
         outcome.setCover(null);
-        scheduleReplacement(previous, stored.storageKey());
+        cleanupOnRollback(stored.storageKey());
     }
 
-    private void scheduleReplacement(String previous, String stored) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            files.delete(previous);
-            return;
-        }
+    // 旧附件仍由历史版本引用；仅回滚时移除本次新写入的文件。
+    private void cleanupOnRollback(String stored) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status == TransactionSynchronization.STATUS_COMMITTED) {
-                    files.delete(previous);
-                } else {
-                    files.delete(stored);
-                }
+                if (status == TransactionSynchronization.STATUS_ROLLED_BACK) files.delete(stored);
             }
         });
     }

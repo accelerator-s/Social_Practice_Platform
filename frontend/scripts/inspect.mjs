@@ -535,7 +535,7 @@ if (process.env.INSPECT_REVIEW_CHECKS === "1") {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
   const project = { id: "101", name: "审核回归项目", owner: "张同学", school: "测试学院", status: "pending", locations: [], outcomesPlan: [], schedule: [], content: "材料正文", intro: "项目简介" };
-  const outcome = { id: "102", title: "审核回归成果", type: "article", project: project.name, submittedBy: "李同学", status: "pending", content: "成果正文" };
+  const outcome = { id: "102", revision: 2, title: "审核回归成果", type: "article", project: project.name, submittedBy: "李同学", status: "pending", content: "成果正文" };
   let failProjects = true;
   let decisions = 0;
   let conflict = false;
@@ -548,6 +548,7 @@ if (process.env.INSPECT_REVIEW_CHECKS === "1") {
       decisions++;
       if (conflict) { project.status = "approved"; return reply({ message: "项目已由其他审核员处理" }, 409); }
       const body = route.request().postDataJSON();
+      assert.equal(new URL(route.request().url()).searchParams.get("expected"), "2");
       Object.assign(outcome, { status: body.decision, reviewNote: body.note });
       return reply(outcome);
     }

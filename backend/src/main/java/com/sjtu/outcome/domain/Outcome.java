@@ -20,6 +20,12 @@ public class Outcome {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
+    private int revision = 1;
+
+    public int getRevision() { return revision; }
+    public void nextRevision() { revision++; }
+
     @Column(name = "project_id", nullable = false)
     private Long projectId;
 

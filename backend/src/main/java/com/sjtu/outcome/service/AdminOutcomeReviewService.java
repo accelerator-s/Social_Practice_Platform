@@ -84,6 +84,7 @@ public class AdminOutcomeReviewService {
     public AdminOutcomeReviewResponse decide(
         AuthenticatedUser currentUser,
         Long id,
+        Integer expected,
         ReviewDecisionRequest request,
         String ip
     ) {
@@ -101,6 +102,9 @@ public class AdminOutcomeReviewService {
                 "驳回时必须填写审核意见");
         }
         Outcome outcome = loadForUpdate(id);
+        if (expected != null && outcome.getRevision() != expected) {
+            throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_VERSION_CONFLICT", "成果已更新，请核对最新版后再审核");
+        }
         if (outcome.getReviewStatus() != OutcomeReviewStatus.PENDING) {
             throw new BusinessException(HttpStatus.CONFLICT, "OUTCOME_NOT_PENDING",
                 "成果不在待审状态");
@@ -111,7 +115,7 @@ public class AdminOutcomeReviewService {
         outcome.setReviewNote(note);
         Outcome saved = outcomes.save(outcome);
         history.append("outcome", saved.getId(), saved.getTitle(), decision, currentUser.id(),
-            currentUser.user().getName(), saved.getReviewedAt(), note);
+            currentUser.user().getName(), saved.getReviewedAt(), note, saved.getRevision());
         Project project = projects.findById(saved.getProjectId()).orElse(null);
         String projectName = project == null ? "" : project.getName();
         if (approved && project != null) {

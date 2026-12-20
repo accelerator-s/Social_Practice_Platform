@@ -371,7 +371,7 @@ class OutcomeIntegrationTest extends OutcomeTestSupport {
     }
 
     @Test
-    void resubmittingVideoAsImageClearsCoverOnlyAfterSuccess() throws Exception {
+    void resubmittingVideoAsImageKeepsCoverPrivateToHistory() throws Exception {
         createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
         createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         createUser("reader@sjtu.edu.cn", "读者", Role.STUDENT);
@@ -397,13 +397,16 @@ class OutcomeIntegrationTest extends OutcomeTestSupport {
         assertThat(updated.get("cover").asText()).isEqualTo(updated.get("url").asText());
         assertThat(updated.get("submitterId")).isEqualTo(original.get("submitterId"));
         assertThat(updated.get("submittedAt").asText()).isNotBlank();
-        assertThat(Files.exists(cover)).isFalse();
+        assertThat(Files.exists(cover)).isTrue();
+        String archived = "/api/outcomes/" + id + "/versions/1/cover";
+        assertThat(get(archived, owner).statusCode()).isEqualTo(200);
+        assertThat(get(archived, reader).statusCode()).isEqualTo(404);
         assertThat(get(original.get("cover").asText(), owner).statusCode()).isEqualTo(404);
         assertThat(get(updated.get("url").asText(), reader).statusCode()).isEqualTo(404);
     }
 
     @Test
-    void replacingAndRollingBackUploadsCleansPrivateFiles() throws Exception {
+    void replacingRetainsVersionsAndRollingBackCleansNewFiles() throws Exception {
         createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
         createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
         String owner = loginCookie("owner@sjtu.edu.cn");
@@ -430,7 +433,7 @@ class OutcomeIntegrationTest extends OutcomeTestSupport {
         assertThat(replaced.statusCode()).isEqualTo(200);
         String currentKey = outcomes.findById(outcomeId).orElseThrow().getResourceStorageKey();
         assertThat(currentKey).isNotEqualTo(previousKey);
-        assertThat(Files.exists(privateUploadDir.resolve("outcomes").resolve(previousKey))).isFalse();
+        assertThat(Files.exists(privateUploadDir.resolve("outcomes").resolve(previousKey))).isTrue();
         assertThat(Files.isRegularFile(privateUploadDir.resolve("outcomes").resolve(currentKey))).isTrue();
 
         long before = fileCount();
