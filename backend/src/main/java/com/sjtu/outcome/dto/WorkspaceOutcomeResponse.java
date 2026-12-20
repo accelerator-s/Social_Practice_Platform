@@ -5,6 +5,8 @@ import com.sjtu.outcome.domain.Outcome;
 // 我的项目页的成果条目，对齐 frontend/shared/data/seed/my-projects.json 的 outcomes。
 public record WorkspaceOutcomeResponse(
     String id,
+    String submitterId,
+    String submittedAt,
     String title,
     String type,
     String url,
@@ -23,6 +25,8 @@ public record WorkspaceOutcomeResponse(
     public static WorkspaceOutcomeResponse from(Outcome o, Long currentUserId) {
         return new WorkspaceOutcomeResponse(
             String.valueOf(o.getId()),
+            String.valueOf(o.getSubmitterId()),
+            o.getSubmittedAt().toString(),
             o.getTitle(),
             o.getType().apiValue(),
             OutcomeMediaUrls.resource(o),

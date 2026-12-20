@@ -7,6 +7,7 @@
 
     <OutcomeForm
       v-if="showForm"
+      ref="editor"
       :key="`form-${formKey}`"
       :item="editingItem"
       :categories="categories"
@@ -14,13 +15,19 @@
       @submit="forward('submit', arguments)"
       @resubmit="forward('resubmit', arguments)"
       @done="onDone"
-      @close="closeForm"
+      @close="requestClose"
     />
     <p v-if="doneMessage && !showForm" class="outcomes__done" role="status">{{ doneMessage }}</p>
 
     <div v-if="outcomes.length" class="outcomes__summary">
       <span v-for="s in statusCounts" :key="s.status" :class="`is-${s.status}`">{{ $t(`outcome.count.${s.status}`, { n: s.n }) }}</span>
     </div>
+    <div v-if="outcomes.length" class="outcomes__filters">
+      <BaseInput v-model="query" type="search" :aria-label="$t('outcome.search')" :placeholder="$t('outcome.search')" />
+      <BaseSelect v-model="status" :options="statusOptions" />
+      <BaseButton v-if="query || status" variant="outline" size="sm" @click="resetFilters">{{ $t('outcome.reset') }}</BaseButton>
+    </div>
+    <BaseEmpty v-if="outcomes.length && !groups.length" :text="$t('outcome.noMatch')" icon="search" />
     <BaseEmpty v-if="!outcomes.length" :text="$t('outcome.empty')" icon="image" />
     <section v-for="group in groups" :key="group.id" class="outcomes__group">
       <div class="outcomes__group-head">
@@ -35,7 +42,9 @@
             <div class="outcomes__identity">
               <strong>{{ item.title }}</strong>
               <span class="outcomes__hint">{{ $t(`outcome.${item.type}`) }}<template v-if="item.originalFileName"> · {{ item.originalFileName }}</template><template v-if="item.fileSize"> · {{ formatSize(item.fileSize) }}</template></span>
-              <p v-if="item.reviewNote" class="outcomes__error">{{ $t('outcome.rejectedNote', { note: item.reviewNote }) }}</p>
+              <span v-if="item.submittedAt" class="outcomes__hint">{{ item.author }} · <time :datetime="item.submittedAt">{{ formatTime(item.submittedAt) }}</time></span>
+              <p v-if="item.reviewNote && item.status === 'rejected'" class="outcomes__error">{{ $t('outcome.rejectedNote', { note: item.reviewNote }) }}</p>
+              <p v-if="item.reviewNote && item.status === 'approved'" class="outcomes__approved">{{ $t('outcome.approvedNote', { note: item.reviewNote }) }}</p>
             </div>
             <StatusTag :status="item.status" />
             <div class="outcomes__item-actions">
@@ -69,6 +78,8 @@
   </div>
 </template>
 <script>
+import BaseInput from '@shared/components/ui/form/BaseInput.vue';
+import BaseSelect from '@shared/components/ui/form/BaseSelect.vue';
 import BaseButton from '@shared/components/ui/BaseButton.vue';
 import BaseEmpty from '@shared/components/ui/BaseEmpty.vue';
 import BaseIcon from '@shared/components/ui/BaseIcon.vue';
@@ -80,24 +91,65 @@ import OutcomeForm from '../outcomes/OutcomeForm.vue';
 import OutcomeCategoryManager from '../outcomes/OutcomeCategoryManager.vue';
 export default {
   name: 'OutcomesPanel',
-  components: { BaseButton, BaseEmpty, BaseIcon, OutcomeMedia, StatusTag, OutcomeForm, OutcomeCategoryManager },
-  props: { outcomes: { type: Array, default: () => [] }, projectId: { type: [String, Number], required: true }, canManage: Boolean, canManageCategories: Boolean },
-  data: () => ({ brokenThumbs: [], showForm: false, editingItem: null, formKey: 0, doneMessage: '', previewId: null, moveId: null, categories: [], categoriesError: false, categorySaving: false }),
+  components: { BaseInput, BaseSelect, BaseButton, BaseEmpty, BaseIcon, OutcomeMedia, StatusTag, OutcomeForm, OutcomeCategoryManager },
+  props: { members: { type: Array, default: () => [] }, outcomes: { type: Array, default: () => [] }, projectId: { type: [String, Number], required: true }, canManage: Boolean, canManageCategories: Boolean },
+  data: () => ({ query: '', status: '', brokenThumbs: [], showForm: false, editingItem: null, formKey: 0, doneMessage: '', previewId: null, moveId: null, categories: [], categoriesError: false, categorySaving: false }),
   computed: {
     categoryOptions() { return [{ value: '', label: this.$t('outcome.uncategorized') }, ...this.categories.map(c => ({ value: c.id, label: c.name }))]; },
-    groups() { return groupOutcomes(this.outcomes.map(item => ({ ...item, category: item.category && (this.categories.find(c => c.id === item.category.id) || item.category) }))); },
+    statusOptions() {
+      return [{ value: '', label: this.$t('outcome.allStatuses') },
+        ...['pending', 'approved', 'rejected'].map(value => ({ value, label: this.$t('portal.statusTag.' + value) }))];
+    },
+    groups() {
+      const names = new Map(this.members.map(member => [String(member.id), member.name]));
+      const categories = new Map(this.categories.map(category => [category.id, category]));
+      const query = this.query.trim().toLocaleLowerCase();
+      const items = this.outcomes.filter(item => !this.status || item.status === this.status)
+        .map(item => ({
+          ...item,
+          author: names.get(item.submitterId) || this.$t('outcome.unknownAuthor'),
+          category: item.category && (categories.get(item.category.id) || item.category),
+        }))
+        .filter(item => !query || [item.title, item.author, item.originalFileName]
+          .some(value => value && value.toLocaleLowerCase().includes(query)));
+      return groupOutcomes(items);
+    },
     statusCounts() { return ['pending', 'approved', 'rejected'].map(status => ({ status, n: this.outcomes.filter(o => o.status === status).length })).filter(s => s.n); },
   },
-  watch: { projectId() { this.closeForm(); this.doneMessage = ''; this.previewId = null; this.moveId = null; this.loadCategories(); } },
+  watch: { projectId() { this.resetFilters(); this.closeForm(); this.doneMessage = ''; this.previewId = null; this.moveId = null; this.loadCategories(); } },
   created() { this.loadCategories(); },
   methods: {
+    resetFilters() { this.query = ''; this.status = ''; },
+    formatTime(value) {
+      return new Date(value).toLocaleString(this.$i18n.locale === 'zh' ? 'zh-CN' : 'en-US', {
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+      });
+    },
+    async canDiscard() {
+      const editor = this.$refs.editor;
+      if (editor && editor.submitting) {
+        this.$notify(this.$t('outcome.waitForUpload'));
+        return false;
+      }
+      return !editor || !editor.dirty || await this.$confirm(this.$t('outcome.discard'));
+    },
+    async requestClose() {
+      if (await this.canDiscard()) this.closeForm();
+    },
     thumb(item) { return safeOutcomeUrl(item.cover); },
     typeIcon(item) { return OUTCOME_TYPE_ICONS[item.type] || 'article'; },
     forward(event, args) { this.$emit(event, ...args); },
     startCreate() { this.editingItem = null; this.formKey += 1; this.doneMessage = ''; this.showForm = true; },
-    startEdit(item) { this.editingItem = item; this.formKey += 1; this.doneMessage = ''; this.showForm = true; this.$nextTick(() => this.$el.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
+    async startEdit(item) {
+      if (this.editingItem?.id === item.id || !await this.canDiscard()) return;
+      this.editingItem = item;
+      this.formKey += 1;
+      this.doneMessage = '';
+      this.showForm = true;
+      this.$nextTick(() => this.$el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    },
     closeForm() { this.showForm = false; this.editingItem = null; },
-    onDone(n) { this.doneMessage = this.$t('outcome.submittedN', { n }); this.closeForm(); },
+    onDone(n) { this.resetFilters(); this.brokenThumbs = []; this.doneMessage = this.$t('outcome.submittedN', { n }); this.closeForm(); },
     // 移动目标排除成果当前所在的分组，空分组也能作为目标。
     moveTargets(item) { const current = item.category ? item.category.id : ''; return this.categoryOptions.filter(option => option.value !== current); },
     toggleMove(id) { if (this.categorySaving) return; this.moveId = this.moveId === id ? null : id; },
@@ -144,6 +196,12 @@ export default {
 };
 </script>
 <style scoped>
+.outcomes__filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) auto; gap: .6rem; margin: .8rem 0; align-items: center; }
+@media (max-width: 600px) {
+  .outcomes__filters { grid-template-columns: minmax(0, 1fr) auto; }
+  .outcomes__filters > :first-child { grid-column: 1 / -1; }
+}
+.outcomes__approved { font-size: .82rem; color: var(--pencil); }
 .outcomes__title { margin: 0 0 0.875rem; font-size: 1.05rem; line-height: 1.5; font-weight: 600; color: var(--ink); }
 .outcomes__hint { font-size: .82rem; color: var(--ink-secondary); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .outcomes__group { margin: 1.4rem 0; }

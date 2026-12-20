@@ -29,13 +29,23 @@ try {
     const { default: Panel } = await import('/src/components/my-projects/manage/OutcomesPanel.vue');
     window.fixture = new Vue({ i18n, data: () => ({ items: [
       { id: '10', title: '乡村调研报告', type: 'text', content: '## 调研发现\n\n**访谈记录**\n\n<script>window.xss = true</script>\n\n[恶意链接](javascript:alert(1))', status: 'pending', category: { id: '1', name: '调研报告', description: '记录调查过程与研究发现。' } },
+      { id: '13', title: '结项报告', type: 'text', status: 'approved', reviewNote: '内容完整', submittedAt: '2026-01-01T10:00:00Z', submitterId: '7' },
       { id: '11', title: '媒体报道', type: 'link', url: 'https://news.example.com/report', status: 'rejected', canResubmit: true, reviewNote: '请补充报道说明。' },
-    ] }), render(h) { return h(Panel, { ref: 'panel', props: { projectId: '1', outcomes: this.items, canManage: true, canManageCategories: true }, on: {
+    ] }), render(h) { return h(Panel, { ref: 'panel', props: { projectId: '1', members: [{ id: 7, name: '张同学' }], outcomes: this.items, canManage: true, canManageCategories: true }, on: {
       submit: (payload, done) => { window.submitted = payload; done(); },
       resubmit: (id, payload, done) => { window.resubmitted = { id, payload }; done(); },
     } }); } }).$mount('#fixture');
   });
   await page.getByRole('heading', { name: '成果', exact: true }).waitFor();
+  const search = page.getByRole('searchbox');
+  await search.fill('张同学');
+  assert.equal(await page.locator('.outcomes__item').count(), 1);
+  assert.equal(await page.locator('.outcomes__approved').innerText(), '通过意见：内容完整');
+  assert.equal(await page.locator('.outcomes__error').count(), 0);
+  await page.locator('.outcomes__filters .base-select__trigger').click();
+  await page.getByRole('option', { name: '已驳回' }).click();
+  assert.equal(await page.locator('.outcomes__item').count(), 0);
+  await page.getByRole('button', { name: '重置', exact: true }).click();
   await page.getByRole('button', { name: '预览', exact: true }).first().click();
   assert.equal(await page.locator('.markdown-view script').count(), 0);
   assert.equal(await page.locator('.markdown-view a[href^="javascript:"]').count(), 0);
@@ -52,6 +62,14 @@ try {
     { name: '照片二.png', mimeType: 'image/png', buffer: Buffer.from('test') },
   ]);
   assert.equal(await page.locator('.file-drop__item').count(), 2);
+  await page.locator('.file-drop__remove').first().click();
+  assert.equal(await page.locator('#out-title').inputValue(), '照片二');
+  await page.locator('#out-title').fill('自定义标题');
+  const addPhoto = () => page.locator('#out-files').setInputFiles({ name: '三.png', mimeType: 'image/png', buffer: Buffer.from('test') });
+  await addPhoto();
+  await page.locator('.file-drop__remove').last().click();
+  assert.equal(await page.locator('#out-title').inputValue(), '自定义标题');
+  await addPhoto();
   assert((await page.locator('.card-preview__note').innerText()).includes('2'));
   await page.getByRole('button', { name: '提交 2 项', exact: true }).click();
   assert.equal(await page.evaluate(() => window.submitted.resourceFiles.length), 2);
@@ -59,6 +77,12 @@ try {
   await page.getByRole('radio', { name: /文字成果/ }).click();
   await page.locator('#out-title').fill('实践手记');
   await page.locator('.md-editor__input').fill('## 实践手记\n\n记录**实地发现**。');
+  await page.locator('.outcomes__item-actions').getByText('重新提交').click();
+  await page.locator('.feedback-dialog__messages').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.feedback-dialog__messages').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#out-title').inputValue(), '实践手记');
+  assert.equal(await page.locator('.md-editor__input').inputValue(), '## 实践手记\n\n记录**实地发现**。');
   await mkdir(output, { recursive: true });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: output + 'desktop.png', fullPage: true });

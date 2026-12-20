@@ -92,6 +92,12 @@ public class WorkspaceOutcomeService {
         OutcomeType type = apply(outcome, request);
         boolean resourceRequired = outcome.getResourceStorageKey() == null || type != previousType;
         replaceResource(outcome, type, resource, resourceRequired);
+        if (type != previousType && (cover == null || cover.isEmpty())) {
+            // 类型变化时，旧封面不能继续覆盖新成果的缩略图。
+            scheduleReplacement(outcome.getCoverStorageKey(), null);
+            outcome.setCoverStorageKey(null);
+            outcome.setCover(null);
+        }
         replaceCover(outcome, cover);
         outcome.setReviewStatus(OutcomeReviewStatus.PENDING);
         outcome.setSubmittedAt(Instant.now());
@@ -117,8 +123,13 @@ public class WorkspaceOutcomeService {
             name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "").trim();
             if (name.isEmpty()) name = request.title();
             String title = resources.size() == 1 ? request.title() : name.substring(0, Math.min(120, name.length()));
-            result.add(submit(user, projectId, new OutcomeSubmitRequest(title, request.type(), request.description(),
-                request.categoryId(), null, null), file, null));
+            try {
+                result.add(submit(user, projectId, new OutcomeSubmitRequest(title, request.type(), request.description(),
+                    request.categoryId(), null, null), file, null));
+            } catch (BusinessException failure) {
+                throw new BusinessException(failure.status(), failure.error(),
+                    "第 " + (result.size() + 1) + " 个文件（" + title + "）：" + failure.getMessage() + "。本批未提交");
+            }
         }
         return result;
     }

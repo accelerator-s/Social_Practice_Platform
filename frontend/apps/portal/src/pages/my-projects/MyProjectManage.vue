@@ -92,6 +92,8 @@
             @remove="onRemove"
           />
           <OutcomesPanel
+            ref="outcomesPanel"
+            :members="project.members"
             v-show="tab === 'outcomes'"
             :outcomes="project.outcomes"
             :project-id="project.id"
@@ -199,10 +201,19 @@ export default {
       this.actionError = "";
     },
   },
+  async beforeRouteLeave(to, from, next) {
+    next(await this.canLeaveOutcomes());
+  },
+  async beforeRouteUpdate(to, from, next) {
+    next(to.params.projectId === from.params.projectId || await this.canLeaveOutcomes());
+  },
   created() {
     this.load();
   },
   methods: {
+    canLeaveOutcomes() {
+      return !this.$refs.outcomesPanel || this.$refs.outcomesPanel.canDiscard();
+    },
     async load() {
       const id = this.$route.params.projectId;
       if (this.project && String(this.project.id) !== String(id)) this.project = null;
@@ -358,10 +369,12 @@ export default {
       try {
         const updated = await resubmitOutcome(this.project.id, id, payload, onProgress);
         const outcome = this.project.outcomes.find((item) => item.id === id);
-        if (outcome) Object.assign(outcome, updated);
+        if (outcome) {
+          this.project.outcomes.splice(this.project.outcomes.indexOf(outcome), 1);
+          this.project.outcomes.unshift(updated);
+        }
         done();
       } catch (e) {
-        this.actionError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
         done(e);
       }
     },
@@ -377,7 +390,6 @@ export default {
         }
         done();
       } catch (e) {
-        this.actionError = this.$notify(e.message || this.$t("portal.myProjectManage.actionFailed"));
         done(e);
       }
     },

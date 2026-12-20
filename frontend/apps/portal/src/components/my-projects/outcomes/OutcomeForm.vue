@@ -39,7 +39,7 @@
           <span class="out-form__step-label"><b>3</b>{{ $t('outcome.details') }}</span>
           <div class="out-form__row">
             <BaseFormItem stacked :label="$t('outcome.title')" :required="!isBatch" for-id="out-title">
-              <BaseInput id="out-title" v-model="form.title" maxlength="120" :disabled="isBatch" :placeholder="isBatch ? $t('outcome.batchTitle') : ''" />
+              <BaseInput id="out-title" v-model="form.title" @input="automaticTitle = false" maxlength="120" :disabled="isBatch" :placeholder="isBatch ? $t('outcome.batchTitle') : ''" />
             </BaseFormItem>
             <BaseFormItem stacked :label="$t('outcome.category')" for-id="out-category">
               <BaseSelect id="out-category" v-model="form.categoryId" :options="categoryOptions" :disabled="categoriesError" />
@@ -75,7 +75,7 @@
 
       <div class="out-form__footer">
         <div v-if="submitting" class="out-form__progress" role="status">
-          <progress :value="uploadProgress" max="100"></progress> {{ $t('outcome.progress', { n: uploadProgress }) }}
+          <progress :value="uploadProgress" max="100"></progress> {{ uploadProgress === 100 ? $t('outcome.processing') : $t('outcome.progress', { n: uploadProgress }) }}
         </div>
         <p v-if="formError" class="out-form__error" role="alert">{{ formError }}</p>
         <div class="out-form__actions">
@@ -123,6 +123,8 @@ export default {
       : blank();
     return {
       form,
+      initialForm: { ...form },
+      automaticTitle: !item,
       editingId: item ? item.id : null,
       existingFile: item ? item.originalFileName || "" : "",
       existingCover: item ? safeOutcomeUrl(item.cover) : "",
@@ -135,6 +137,10 @@ export default {
     };
   },
   computed: {
+    dirty() {
+      return this.form.resourceFiles.length > 0 || !!this.coverFile ||
+        ["type", "title", "description", "categoryId", "content", "url"].some(key => this.form[key] !== this.initialForm[key]);
+    },
     accept() { return CONFIG[this.form.type] ? CONFIG[this.form.type].accept : ""; },
     isBatch() { return this.form.resourceFiles.length > 1; },
     coverFile() { return this.form.coverFile; },
@@ -151,19 +157,26 @@ export default {
       return "portal.outcomesPanel.fieldResource";
     },
     previewThumb() {
-      if (this.form.type === "image") return this.imagePreview || (this.form.resourceFiles.length ? "" : this.existingCover);
-      return this.coverAllowed ? this.coverPreview || this.existingCover : "";
+      if (this.form.type === "image") return this.imagePreview || (this.form.resourceFiles.length || this.form.type !== this.initialForm.type ? "" : this.existingCover);
+      return this.coverAllowed ? this.coverPreview || (this.form.type === this.initialForm.type ? this.existingCover : "") : "";
     },
     submitLabel() {
       if (this.editingId) return this.$t("outcome.resubmit");
       return this.isBatch ? this.$t("outcome.submitBatch", { n: this.form.resourceFiles.length }) : this.$t("outcome.submit");
     },
   },
+  mounted() { window.addEventListener("beforeunload", this.onBeforeUnload); },
   beforeDestroy() {
+    window.removeEventListener("beforeunload", this.onBeforeUnload);
     this.revoke("coverPreview");
     this.revoke("imagePreview");
   },
   methods: {
+    onBeforeUnload(event) {
+      if (!this.dirty && !this.submitting) return;
+      event.preventDefault();
+      event.returnValue = "";
+    },
     revoke(key) {
       if (this[key]) URL.revokeObjectURL(this[key]);
       this[key] = "";
@@ -172,7 +185,8 @@ export default {
       if (type === this.form.type) return;
       this.form.type = type;
       this.form.resourceFiles = [];
-      this.existingFile = "";
+      this.existingFile = this.item && type === this.item.type ? this.item.originalFileName || "" : "";
+      if (this.automaticTitle) this.form.title = "";
       this.formError = "";
       this.revoke("imagePreview");
       if (type === "image") { this.form.coverFile = null; this.revoke("coverPreview"); }
@@ -182,18 +196,36 @@ export default {
       const first = this.form.resourceFiles[0];
       if (this.form.type === "image" && first) this.imagePreview = URL.createObjectURL(first);
     },
+    syncTitle() {
+      if (!this.automaticTitle) return;
+      const files = this.form.resourceFiles;
+      this.form.title = files.length === 1 ? files[0].name.replace(/\.[^.]+$/, "").slice(0, 120) : "";
+    },
     removeFile(index) {
       this.form.resourceFiles.splice(index, 1);
+      this.formError = "";
+      this.syncTitle();
       this.syncImagePreview();
     },
     selectFiles(files) {
+      if (this.submitting) return;
       const config = CONFIG[this.form.type];
       const next = this.editingId ? files.slice(0, 1) : [...this.form.resourceFiles, ...files];
       if (next.length > 20 || next.reduce((n, f) => n + f.size, 0) > 100 * 1024 * 1024) { this.formError = this.$t("outcome.batchLimit"); return; }
-      const bad = files.find((f) => !f.size || !config.accept.split(",").some((ext) => f.name.toLowerCase().endsWith(ext)) || f.size > config.max * 1024 * 1024);
-      if (bad) { this.formError = this.$t("outcome.badFileNamed", { name: bad.name }); return; }
+      const seen = new Set();
+      for (const file of next) {
+        const key = JSON.stringify([file.name, file.size, file.lastModified]);
+        const reason = !file.size ? "emptyFile" :
+          !config.accept.split(",").some(ext => file.name.toLowerCase().endsWith(ext)) ? "wrongFormat" :
+          file.size > config.max * 1024 * 1024 ? "tooLarge" : seen.has(key) ? "duplicateFile" : "";
+        if (reason) {
+          this.formError = this.$t("outcome." + reason, { name: file.name, max: config.max, formats: config.accept });
+          return;
+        }
+        seen.add(key);
+      }
       this.form.resourceFiles = next;
-      if (!this.form.title && next.length === 1) this.form.title = next[0].name.replace(/\.[^.]+$/, "").slice(0, 120);
+      this.syncTitle();
       if (next.length > 1) { this.form.coverFile = null; this.revoke("coverPreview"); }
       this.syncImagePreview();
       this.formError = "";
@@ -227,7 +259,12 @@ export default {
       const payload = { ...this.form, title, coverFile: this.coverAllowed ? this.form.coverFile : null, resourceFile: this.form.resourceFiles[0] || null };
       const done = (error) => {
         this.submitting = false;
-        if (error) { this.formError = error.message || String(error); return; }
+        if (error) {
+          const fallback = { 413: "batchLimit", 429: "rateLimited" }[error.status];
+          this.formError = error.body?.message || (fallback ? this.$t("outcome." + fallback) :
+            !error.status ? this.$t("outcome.connectionFailed") : error.message || String(error));
+          return;
+        }
         this.$emit("done", this.editingId ? 1 : Math.max(1, this.form.resourceFiles.length));
       };
       const progress = (n) => { this.uploadProgress = n; };

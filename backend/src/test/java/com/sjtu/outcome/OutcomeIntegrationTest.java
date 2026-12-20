@@ -11,6 +11,7 @@ import com.sjtu.support.MultipartTestBody.FilePart;
 import com.sjtu.user.domain.Role;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -181,10 +182,20 @@ class OutcomeIntegrationTest extends OutcomeTestSupport {
 
         long projectId = createProject(owner, projectPayload());
         submitAndApprove(owner, admin, projectId);
-        long outcomeId = submitOutcome(owner, projectId, outcomePayload("下线测试"));
+        createUser("reader@sjtu.edu.cn", "读者", Role.STUDENT);
+        String reader = loginCookie("reader@sjtu.edu.cn");
+        JsonNode submitted = json(postOutcome("/api/workspace/projects/" + projectId + "/outcomes",
+            owner, outcomePayload("下线测试"), image("record.png"), image("cover.png")));
+        long outcomeId = submitted.get("id").asLong();
+        String resource = submitted.get("url").asText();
+        String cover = submitted.get("cover").asText();
+        assertThat(get(resource, reader).statusCode()).isEqualTo(404);
+        assertThat(get(cover, reader).statusCode()).isEqualTo(404);
         approveOutcome(admin, outcomeId);
 
         assertThat(json(get("/api/results", owner))).hasSize(1);
+        assertThat(get(resource, reader).statusCode()).isEqualTo(200);
+        assertThat(get(cover, reader).statusCode()).isEqualTo(200);
 
         assertThat(put(
             "/api/admin/projects/managed/" + projectId + "/status",
@@ -193,6 +204,10 @@ class OutcomeIntegrationTest extends OutcomeTestSupport {
         ).statusCode()).isEqualTo(200);
 
         assertThat(bodyList(get("/api/results", owner))).isEmpty();
+        assertThat(get(resource, reader).statusCode()).isEqualTo(404);
+        assertThat(get(cover, reader).statusCode()).isEqualTo(404);
+        assertThat(get(resource, owner).statusCode()).isEqualTo(200);
+        assertThat(get(cover, admin).statusCode()).isEqualTo(200);
         HttpResponse<String> hidden = get("/api/results/" + outcomeId, owner);
         assertThat(hidden.statusCode()).isEqualTo(404);
         assertThat(json(hidden).get("error").asText()).isEqualTo("RESULT_NOT_FOUND");
@@ -353,6 +368,38 @@ class OutcomeIntegrationTest extends OutcomeTestSupport {
             "Range",
             "bytes=0-7"
         ).statusCode()).isEqualTo(206);
+    }
+
+    @Test
+    void resubmittingVideoAsImageClearsCoverOnlyAfterSuccess() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        createUser("reader@sjtu.edu.cn", "读者", Role.STUDENT);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+        String reader = loginCookie("reader@sjtu.edu.cn");
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        String path = "/api/workspace/projects/" + projectId + "/outcomes";
+        Map<String, Object> video = outcomePayload("视频");
+        video.put("type", "video");
+        JsonNode original = json(postOutcome(path, owner, video, mp4("clip.mp4"), image("cover.png")));
+        long id = original.get("id").asLong();
+        Path cover = privateUploadDir.resolve("outcomes").resolve(outcomes.findById(id).orElseThrow().getCoverStorageKey());
+        assertThat(post("/api/admin/outcomes/reviews/" + id + "/decision", admin,
+            Map.of("decision", "rejected", "note", "改为图片")).statusCode()).isEqualTo(200);
+        String retry = path + "/" + id + "/resubmit";
+        assertThat(get(original.get("cover").asText(), reader).statusCode()).isEqualTo(404);
+        assertThat(postOutcome(retry, reader, outcomePayload("图片"), image("pic.png"), null).statusCode()).isEqualTo(404);
+        assertThat(postOutcome(retry, owner, outcomePayload("图片"), textAsImage("pic.png"), null).statusCode()).isEqualTo(400);
+        assertThat(Files.exists(cover)).isTrue();
+        JsonNode updated = json(postOutcome(retry, owner, outcomePayload("图片"), image("pic.png"), null));
+        assertThat(updated.get("cover").asText()).isEqualTo(updated.get("url").asText());
+        assertThat(updated.get("submitterId")).isEqualTo(original.get("submitterId"));
+        assertThat(updated.get("submittedAt").asText()).isNotBlank();
+        assertThat(Files.exists(cover)).isFalse();
+        assertThat(get(original.get("cover").asText(), owner).statusCode()).isEqualTo(404);
+        assertThat(get(updated.get("url").asText(), reader).statusCode()).isEqualTo(404);
     }
 
     @Test
@@ -542,6 +589,7 @@ class OutcomeIntegrationTest extends OutcomeTestSupport {
         long before = fileCount();
         var bad = postBatch(path, owner, outcomePayload("批量"), List.of(image("first.png"), textAsImage("bad.png")));
         assertThat(bad.statusCode()).isEqualTo(400);
+        assertThat(json(bad).get("message").asText()).contains("第 2 个文件", "bad.png", "本批未提交");
         assertThat(outcomes.count()).isZero();
         assertThat(fileCount()).isEqualTo(before);
         var good = postBatch(path, owner, outcomePayload("批量"), List.of(image("first.png"), image("second.png")));
