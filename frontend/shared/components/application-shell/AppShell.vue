@@ -213,8 +213,7 @@ export default {
       this.dockPanel = null;
       const gl = !!(route.meta && route.meta.gl);
       const faded = !!(route.meta && route.meta.fadedScene);
-      this.experience.setVisible(gl);
-      this.experience.setFaded(faded);
+      this.experience.setVisible(gl, faded);
       const isHome = route.name === ROUTE.portal.home;
       const mapOnlyHome = isHome && route.query && route.query.map === "1";
       this.mapContentVisible = !!mapOnlyHome;
