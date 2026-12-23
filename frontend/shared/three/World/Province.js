@@ -216,6 +216,7 @@ export default class Province {
 
   _resolveBaseFillColor(colors = {}) {
     const palette = mergeDefined(this._themeColors, colors);
+    if (this.location && palette.projectFill) return new THREE.Color(palette.projectFill);
     return new THREE.Color(palette.fillColor || "#2b2b2b");
   }
 

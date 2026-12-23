@@ -11,7 +11,7 @@ import ChinaMap from "./World/ChinaMap.js";
 
 import { fetchPublicMapActivities, fetchPublicMapLocations } from "../data/api.js";
 import { filterPointActivities, pointKeyOf } from "../data/map-points.js";
-import { initialMapView } from "./core/initialView.js";
+import { initialMapView, mapOverviewDistance, resizeMapView } from "./core/initialView.js";
 import { ensureMapLabelFont } from "./core/labelFont.js";
 import { worldToScreen, markerLabelScreenBox } from "./core/screenProjection.js";
 
@@ -419,8 +419,7 @@ class Experience {
 
   _resize() {
     if (!this.renderer) return;
-    this.camera.aspect = this.sizes.width / this.sizes.height;
-    this.camera.updateProjectionMatrix();
+    resizeMapView(this.camera, this.controls, this.sizes.width, this.sizes.height);
     this.renderer.setSize(this.sizes.width, this.sizes.height);
     this.renderer.setPixelRatio(this.sizes.pixelRatio);
     if (this.map) this.map.refreshViewportScale();
@@ -482,7 +481,7 @@ class Experience {
     const fillPromise = this.map.revealFill();
     const markerPromise = this.map.dropMarkers();
     const viewPromise = markerPromise.then(() =>
-      animateView ? this.animateToMaxZoom() : Promise.resolve()
+      animateView ? this.animateToOverview() : Promise.resolve()
     );
 
     this._mapContentPromise = Promise.all([fillPromise, viewPromise])
@@ -492,15 +491,14 @@ class Experience {
     return this._mapContentPromise;
   }
 
-  /** 点击首页进入地图时，推进到滚轮可达的最大放大视野。 */
-  animateToMaxZoom() {
+  /** 入场先看全图，仍可用滚轮或双指放大到局部。 */
+  animateToOverview() {
     if (!this.controls || !this.camera) return Promise.resolve();
     const target = this.controls.target.clone();
     const offset = this.camera.position.clone().sub(target);
     if (offset.lengthSq() < 0.0001) return Promise.resolve();
-    const cameraPosition = target
-      .clone()
-      .add(offset.normalize().multiplyScalar(this.controls.minDistance));
+    const distance = mapOverviewDistance(this.camera, this.controls);
+    const cameraPosition = target.clone().add(offset.normalize().multiplyScalar(distance));
 
     this.controls.enabled = false;
     return new Promise((resolve) => {

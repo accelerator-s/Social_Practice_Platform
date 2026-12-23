@@ -44,14 +44,15 @@
   --radius-sm: 8px; /* 输入框/按钮圆角 */
   --radius-md: 12px; /* 内容卡/对话框圆角 */
   /* AppShell 读取这些颜色并传给地图场景。 */
-  --map-fill: #e3e7e4; /* 无活动省份的中性淡底面 */
+  --map-fill: #e3e7e4;
+  --map-project-fill: #a5d9bd; /* 有项目的省份，活动热度单独叠加 */
   --map-border: #15803d; /* 省界线 */
   --map-particle: #4d9d6d; /* 半透明粒子 */
   --map-activity-low: #a7dcb4; /* 有活动省份：低热度填充 */
   --map-activity-mid: #34a45d; /* 有活动省份：中热度填充 */
   --map-activity-high: #14532d; /* 有活动省份：高热度填充 */
   --map-activity-alpha: 0.94; /* 有活动省份面填充强度 */
-  --map-inactive-alpha: 0.1; /* 无活动省份淡底面 */
+  --map-inactive-alpha: 0.72;
   --map-pulse: #4d9d6d; /* 针脚呼吸灯，随主题绿系 */
 }
 
@@ -71,13 +72,14 @@
   --danger: #f07567; /* 暗色下提亮的报错红 */
   --on-accent: #10241a;
   --map-fill: #262b30;
+  --map-project-fill: #275842;
   --map-border: #7fd3a0;
   --map-particle: #5abf82;
   --map-activity-low: #7fd3a0;
   --map-activity-mid: #34a45d;
   --map-activity-high: #1c5b38;
   --map-activity-alpha: 0.88;
-  --map-inactive-alpha: 0.12;
+  --map-inactive-alpha: 0.78;
   --map-pulse: #7fd3a0;
 }
 

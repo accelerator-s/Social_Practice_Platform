@@ -120,13 +120,25 @@ export default class Marker {
       depthWrite: false,
     });
     const sprite = new THREE.Sprite(mat);
-    this._labelBaseScale = new THREE.Vector3(1.38, 0.53, 1);
-    sprite.scale.copy(this._labelBaseScale);
+    this._labelBaseScale = new THREE.Vector3();
     sprite.position.y = PIN_HEIGHT + LABEL_GAP;
     sprite.renderOrder = 11;
     sprite.material.opacity = 0;
     this.label = sprite;
+    this.sizeLabel();
     this.container.add(sprite);
+  }
+
+  sizeLabel() {
+    const { width, height } = this.label.material.map.image;
+    const ratio = width / height;
+    const h = Math.min(window.innerWidth < 768 ? 0.55 : 0.44, 1.85 / ratio);
+    this._labelBaseScale.set(h * ratio, h, 1);
+    this.label.scale.copy(this._labelBaseScale);
+    if (this._hover) {
+      this.label.scale.x *= 1.12;
+      this.label.scale.y *= 1.12;
+    }
   }
 
   /** hover：提亮针 + 标签放大 + 针微升。 */
@@ -164,6 +176,7 @@ export default class Marker {
       paper: this.theme.paper,
     });
     this.label.material.needsUpdate = true;
+    this.sizeLabel();
     if (oldTex) oldTex.dispose();
   }
 

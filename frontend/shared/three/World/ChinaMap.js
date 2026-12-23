@@ -116,6 +116,7 @@ export default class ChinaMap {
 
     const provinceTheme = {
       fillColor: this.theme.fill,
+      projectFill: this.theme.projectFill,
       borderColor: this.theme.border,
       activityLow: this.theme.activityLow,
       activityMid: this.theme.activityMid,
@@ -376,6 +377,7 @@ export default class ChinaMap {
     for (const p of this.provinces) {
       p.setThemeColors({
         fillColor: colors.fill,
+        projectFill: colors.projectFill,
         borderColor: colors.border,
         activityLow: colors.activityLow,
         activityMid: colors.activityMid,
@@ -401,9 +403,10 @@ export default class ChinaMap {
     }
   }
 
-  /** 视口/像素比变化时刷新粒子点精灵缩放。 */
+  /** 视口变化时同步刷新粒子和针顶文字。 */
   refreshViewportScale() {
     if (this.particles) this.particles.refreshViewportScale();
+    for (const marker of this.markers) marker.sizeLabel();
   }
 
   /** 注入拖动冲量给粒子（来自 OrbitControls）。 */

@@ -9,15 +9,19 @@ export function makeLabelCanvasTexture(text, opts = {}) {
     "400 46px 'DunHuangFeiTianXingKai', 'Songti SC', 'SimSun', serif";
 
   const dpr = 2;
-  const w = 256;
   const h = 96;
   const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  ctx.font = font;
+  ctx.textAlign = "center";
+  // 行楷笔画可能越过字宽。按中心到两端较远的一侧留出描边空间。
+  const metrics = ctx.measureText(text);
+  const half = Math.max(metrics.width / 2, metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight);
+  const w = 2 * (Math.ceil(half) + 12);
   canvas.width = w * dpr;
   canvas.height = h * dpr;
-  const ctx = canvas.getContext("2d");
   ctx.scale(dpr, dpr);
 
-  ctx.clearRect(0, 0, w, h);
   ctx.font = font;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -25,6 +29,10 @@ export function makeLabelCanvasTexture(text, opts = {}) {
   const cx = w / 2;
   const cy = h / 2;
 
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = opts.paper || "#fff";
+  ctx.strokeText(text, cx, cy);
   ctx.fillStyle = ink;
   ctx.fillText(text, cx, cy);
 

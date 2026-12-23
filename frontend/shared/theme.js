@@ -91,6 +91,7 @@ export function readMapColors() {
     paper: v("--paper", "#f1f5e8"),
     accent: v("--pencil", "#007b23"),
     fill: v("--map-fill", "#73b85c"),
+    projectFill: v("--map-project-fill", "#a5d9bd"),
     border: v("--map-border", "#007b23"),
     particle: v("--map-particle", "#b9dba6"),
     activityLow: v("--map-activity-low", "#addf95"),

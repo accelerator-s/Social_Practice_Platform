@@ -64,6 +64,9 @@ export default {
     }
     this.playIntro();
   },
+  beforeDestroy() {
+    this._intro?.kill();
+  },
   watch: {
     $route(to) {
       this.mapOnly = wantsMapOnly(to);
@@ -75,6 +78,7 @@ export default {
   },
   methods: {
     showMapOnly() {
+      this._intro?.kill();
       const home = this.$refs.home;
       const veil = this.$refs.veil;
       const hero = this.$refs.hero;
@@ -113,11 +117,12 @@ export default {
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          const tl = gsap.timeline({
+          if (this.leaving || this.mapOnly || !this.$refs.home) return;
+          this._intro = gsap.timeline({
             defaults: { ease: "power3.out" },
             onComplete: () => this.$emit("home-intro-ready"),
           });
-          tl.to(veil, {
+          this._intro.to(veil, {
             opacity: 1,
             duration: 1.35,
           })
@@ -145,6 +150,8 @@ export default {
     },
     enterMap() {
       if (this.navigating) return;
+      // 提前进入地图时，停止仍在淡入的标题和遮罩。
+      this._intro?.kill();
       this.navigating = true;
       this.leaving = true;
       const home = this.$refs.home;
@@ -359,13 +366,11 @@ export default {
 .home.unlocked {
   pointer-events: none;
 }
-.home.unlocked .home-veil {
+.home.unlocked .home-veil,
+.home.unlocked .hero,
+.home.unlocked .hint {
   pointer-events: none;
-  opacity: 0;
-}
-.home.map-only .hero,
-.home.map-only .hint {
-  pointer-events: none;
+  visibility: hidden;
   opacity: 0;
 }
 .home.leaving .enter-cta {

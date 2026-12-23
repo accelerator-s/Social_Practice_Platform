@@ -23,17 +23,7 @@ export function markerLabelScreenBox(camera, canvas, marker) {
   const distance = Math.max(0.001, camera.position.distanceTo(center));
   const fov = THREE.MathUtils.degToRad(camera.fov);
   const pixelsPerWorld = rect.height / (2 * Math.tan(fov / 2) * distance);
-  const nameLength = Array.from(String(marker.labelText || "")).length || 2;
-  const textRatio = THREE.MathUtils.clamp(
-    (nameLength * 48 + 22) / 256,
-    0.38,
-    0.9
-  );
-  const width = THREE.MathUtils.clamp(
-    marker.label.scale.x * textRatio * pixelsPerWorld,
-    72,
-    220
-  );
+  const width = Math.max(72, marker.label.scale.x * pixelsPerWorld);
   const height = THREE.MathUtils.clamp(
     marker.label.scale.y * 0.72 * pixelsPerWorld,
     42,
