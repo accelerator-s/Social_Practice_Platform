@@ -1,5 +1,5 @@
 // Experience 单例：统管 Renderer/Camera/Scene/Time/Sizes/Resources/World。
-// 沿用原「场景常驻、页面叠加」结构：mount(canvas) 一次，路由切换只调 setVisible/setFaded。
+// 场景常驻，路由切换时统一设置画布的显示和淡化状态。
 import * as THREE from "three";
 import gsap from "gsap";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -527,26 +527,18 @@ class Experience {
   }
 
   /** 路由有 gl meta → 显示场景；无 → 隐藏（停止渲染省开销）。 */
-  setVisible(visible) {
+  setVisible(visible, faded = false) {
     this._visible = visible;
-    if (this.canvas) this.canvas.style.opacity = visible ? "1" : "0";
-    if (!visible && this.canvas) this.canvas.style.filter = "";
-    if (!visible && this.map) this.map.clearPointer();
-    if (!visible) this._clearHoverPreview();
-  }
-
-  /** 内容页淡化场景作为背景。 */
-  setFaded(faded) {
-    this._faded = faded;
-    if (faded) this._clearHoverPreview();
-    if (faded && this.map) this.map.clearPointer();
+    this._faded = visible && faded;
+    if (!visible || faded) {
+      this._clearHoverPreview();
+      if (this.map) this.map.clearPointer();
+    }
     if (this.canvas) {
-      gsap.to(this.canvas.style, {
-        // 用 CSS 透明度近似原 fadedScene。
-        opacity: faded ? 0.25 : 1,
-        duration: 0.6,
-      });
-      this.canvas.style.filter = faded ? "blur(8px)" : "";
+      // 隐藏时立即遮掉停止渲染的最后一帧，淡入淡出交给画布的 CSS 过渡。
+      this.canvas.style.visibility = visible ? "visible" : "hidden";
+      this.canvas.style.opacity = visible ? (faded ? "0.25" : "1") : "0";
+      this.canvas.style.filter = this._faded ? "blur(8px)" : "";
     }
   }
 
