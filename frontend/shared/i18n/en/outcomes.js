@@ -84,8 +84,6 @@ export default {
     "download": "Download original",
     "preview": "Preview",
     "hide": "Collapse",
-    "embed": "Load website preview",
-    "embedHint": "The preview connects to an external website. Some sites block embedding or require scripts; use the original link if the preview does not work.",
     "wordHint": "Text preview only. Download the original for tables, images and formatting.",
     "pdfHint": "If your browser cannot display this PDF, download the original.",
     "remove": "Remove",

@@ -157,10 +157,9 @@ try {
   await page.getByText('第一版正文').waitFor();
   await page.getByText('新版正文').waitFor();
   await page.getByRole('button', { name: '收起版本记录' }).click();
-  assert.equal(await page.locator('.outcome-media iframe').count(), 0);
-  await page.getByRole('button', { name: '加载网页预览', exact: true }).click();
-  assert.equal(await page.locator('.outcome-media iframe').getAttribute('sandbox'), '');
-  assert.equal(await page.locator('.outcome-media iframe').getAttribute('referrerpolicy'), 'no-referrer');
+  const linkMedia = page.locator('.outcome-media').filter({ has: page.locator('.outcome-media__link') });
+  assert.equal(await linkMedia.getByRole('link', { name: /打开原网页/ }).getAttribute('href'), 'https://news.example.com/report');
+  assert.equal(await linkMedia.locator('p, button, iframe').count(), 0);
   await page.getByRole('button', { name: '版本与审核记录' }).click();
   await page.getByRole('button', { name: '恢复并送审' }).click();
   await page.getByRole('button', { name: '确认', exact: true }).click();
@@ -192,5 +191,5 @@ try {
   assert((await page.locator('.outcome-pdf__toolbar').innerText()).includes('125%'));
   await page.screenshot({ path: output + 'pdf.png', fullPage: true });
   assert.deepEqual(errors, []);
-  console.log('Outcome UI checks passed: draft attachments, version comparison, restore, category creation, batch selection, rich text, XSS, resubmission, sandboxed link preview, responsive layouts, PDF worker, pagination and zoom.');
+  console.log('Outcome UI checks passed: draft attachments, version comparison, restore, category creation, batch selection, rich text, XSS, resubmission, direct website link, responsive layouts, PDF worker, pagination and zoom.');
 } finally { await browser.close(); }
