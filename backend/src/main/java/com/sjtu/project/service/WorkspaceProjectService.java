@@ -10,6 +10,9 @@ import com.sjtu.outcome.domain.Outcome;
 import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.notification.domain.NotificationType;
+import com.sjtu.notification.service.NotificationTemplates;
+import com.sjtu.notification.service.ReviewerNotificationService;
 import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectImageAsset;
 import com.sjtu.project.domain.ProjectLocation;
@@ -61,6 +64,7 @@ public class WorkspaceProjectService {
     private final ProjectCoverStorageService coverStorage;
     private final ProjectContentImageStorageService contentImageStorage;
     private final ProjectImageAssetRepository imageAssets;
+    private final ReviewerNotificationService reviewerNotifications;
 
     public WorkspaceProjectService(
         ProjectRepository projects,
@@ -75,7 +79,8 @@ public class WorkspaceProjectService {
         ProjectMemberViewService memberViews,
         ProjectCoverStorageService coverStorage,
         ProjectContentImageStorageService contentImageStorage,
-        ProjectImageAssetRepository imageAssets
+        ProjectImageAssetRepository imageAssets,
+        ReviewerNotificationService reviewerNotifications
     ) {
         this.projects = projects;
         this.locations = locations;
@@ -90,6 +95,7 @@ public class WorkspaceProjectService {
         this.coverStorage = coverStorage;
         this.contentImageStorage = contentImageStorage;
         this.imageAssets = imageAssets;
+        this.reviewerNotifications = reviewerNotifications;
     }
 
     @Transactional(readOnly = true)
@@ -239,7 +245,18 @@ public class WorkspaceProjectService {
         project.setReviewedAt(null);
         project.setReviewerId(null);
         project.setReviewNote(null);
-        return toResponse(currentUser, projects.save(project));
+        Project saved = projects.save(project);
+        // 首次送审与驳回后重报都会走到这里；每次提交时间不同，按提交时间区分待审核提醒。
+        reviewerNotifications.notifyReviewers(
+            PermissionKeys.PROJECT_REVIEW,
+            NotificationType.PROJECT,
+            NotificationTemplates.PROJECT_REVIEW_PENDING,
+            Map.of("projectName", saved.getName()),
+            "project",
+            saved.getId(),
+            "project-review-pending:" + saved.getId() + ":" + saved.getSubmittedAt().toEpochMilli()
+        );
+        return toResponse(currentUser, saved);
     }
 
     private static String imageLabel(MultipartFile image) {

@@ -61,8 +61,10 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         assertThat(loc.get("locations").get(0).get("centroid").get(1).asDouble()).isEqualTo(36.59);
         assertThat(loc.get("content").asText()).contains("## 宝塔山", "![宝塔山合影](/img/tower.svg)");
 
-        // 审核通过只进入项目库，尚未上首页地图，需管理员在首页地图配置里策展上图。
-        assertThat(bodyList(get("/api/public/map/locations", null))).isEmpty();
+        // 审核通过即自动加入首页地图，无需管理员再手动保存地图配置。
+        JsonNode homepage = json(get("/api/public/map/locations", null));
+        assertThat(homepage).hasSize(1);
+        assertThat(homepage.get(0).get("id").asText()).isEqualTo(String.valueOf(id));
     }
 
     // 正文按 Markdown 原文存取，含 HTML 字面量也不改写；转义由前端渲染层负责。
@@ -298,7 +300,7 @@ class ProjectIntegrationTest extends ProjectTestSupport {
         assertThat(published).hasSize(1);
         JsonNode item = published.get(0);
         assertThat(item.get("id").asText()).isEqualTo(String.valueOf(id));
-        assertThat(item.get("onHomepage").asBoolean()).isFalse();
+        assertThat(item.get("onHomepage").asBoolean()).isTrue();
         assertThat(item.get("images")).hasSize(1);
         assertThat(item.get("images").get(0).get("id").asText()).isEqualTo("img-1");
 

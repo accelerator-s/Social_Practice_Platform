@@ -39,18 +39,45 @@ export default {
     },
   },
   mounted() {
-    this.refresh();
-    window.addEventListener("focus", this.refresh);
-    window.addEventListener("social-practice-notifications-updated", this.refresh);
+    this.refresh({ announce: false });
+    this.connectStream();
+    // SSE 断线或代理不支持时，轮询兜底仍能更新未读角标和通知列表。
+    this._pollTimer = window.setInterval(() => {
+      if (!document.hidden) this.refresh();
+    }, 30000);
+    window.addEventListener("focus", this.onFocus);
+    window.addEventListener("social-practice-notifications-updated", this.onUnreadUpdated);
   },
   beforeDestroy() {
-    window.removeEventListener("focus", this.refresh);
-    window.removeEventListener("social-practice-notifications-updated", this.refresh);
+    window.removeEventListener("focus", this.onFocus);
+    window.removeEventListener("social-practice-notifications-updated", this.onUnreadUpdated);
+    if (this._pollTimer) window.clearInterval(this._pollTimer);
+    if (this._stream) this._stream.close();
   },
   methods: {
-    async refresh() {
+    onFocus() {
+      this.refresh();
+    },
+    onUnreadUpdated() {
+      this.refresh();
+    },
+    connectStream() {
+      if (typeof EventSource === "undefined") return;
+      const stream = new EventSource("/api/account/notifications/stream");
+      stream.addEventListener("notification", () => {
+        this.refresh({ announce: false });
+        window.dispatchEvent(new CustomEvent("social-practice-notifications-new"));
+      });
+      this._stream = stream;
+    },
+    async refresh({ announce = true } = {}) {
       try {
-        this.unreadCount = await fetchUnreadCount();
+        const count = await fetchUnreadCount();
+        const increased = count > this.unreadCount;
+        this.unreadCount = count;
+        if (announce && increased) {
+          window.dispatchEvent(new CustomEvent("social-practice-notifications-new"));
+        }
       } catch (e) {
         this.unreadCount = 0;
       }

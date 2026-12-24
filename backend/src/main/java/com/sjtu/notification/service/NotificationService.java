@@ -22,6 +22,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class NotificationService {
@@ -30,14 +32,17 @@ public class NotificationService {
 
     private final NotificationRepository notifications;
     private final PermissionService permissions;
+    private final NotificationStreamService streams;
     private final ObjectMapper json = new ObjectMapper();
 
     public NotificationService(
         NotificationRepository notifications,
-        PermissionService permissions
+        PermissionService permissions,
+        NotificationStreamService streams
     ) {
         this.notifications = notifications;
         this.permissions = permissions;
+        this.streams = streams;
     }
 
     @Transactional
@@ -51,7 +56,7 @@ public class NotificationService {
         String dedupeKey
     ) {
         if (recipientUserId == null) return;
-        notifications.insertIfMissing(
+        int inserted = notifications.insertIfMissing(
             recipientUserId,
             type.name(),
             templateKey,
@@ -61,6 +66,21 @@ public class NotificationService {
             dedupeKey,
             Instant.now()
         );
+        // 事务提交后再推送，前端收到信号重新拉取时能读到刚写入的通知。
+        if (inserted > 0) notifyAfterCommit(recipientUserId);
+    }
+
+    private void notifyAfterCommit(Long recipientUserId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    streams.notifyUser(recipientUserId);
+                }
+            });
+        } else {
+            streams.notifyUser(recipientUserId);
+        }
     }
 
     @Transactional(readOnly = true)

@@ -118,6 +118,8 @@ public class AdminProjectReviewService {
         project.setReviewedAt(Instant.now());
         project.setReviewerId(currentUser.id());
         project.setReviewNote(note);
+        // 审核通过即自动上图；管理员后续仍可在地图配置中调整展示或移出地图。
+        if (approved) project.setOnHomepage(true);
         Project saved = projects.save(project);
         history.append("project", saved.getId(), saved.getName(), decision, currentUser.id(),
             currentUser.user().getName(), saved.getReviewedAt(), note);

@@ -278,6 +278,7 @@ export default {
       activityIncomplete: {"title": "选修尚未完成", "body": "“{activityTitle}”所属选修组已截止，你的有效报名数量不足，请联系负责人。"},
       activityIncompleteOwner: {"title": "成员选修未完成", "body": "“{activityTitle}”所属选修组有成员未完成规定数量，请在管理页核查。"},
 
+      projectReviewPending: { title: "项目待审核", body: "项目“{projectName}”已提交审核，请及时处理。" },
       projectReviewApproved: { title: "项目审核通过", body: "项目“{projectName}”已通过审核。" },
       projectReviewRejected: { title: "项目审核被驳回", body: "项目“{projectName}”未通过审核：{note}" },
       projectListingOnline: { title: "项目已上线", body: "项目“{projectName}”已上线，现可在项目库中访问。" },
@@ -292,8 +293,10 @@ export default {
       membershipLeaveApproved: { title: "退出申请通过", body: "你退出项目“{projectName}”的申请已通过。" },
       membershipLeaveRejected: { title: "退出申请未通过", body: "你退出项目“{projectName}”的申请未通过。" },
       membershipRemoved: { title: "已移出项目", body: "你已被移出项目“{projectName}”。" },
+      registrationReceived: { title: "新的活动报名", body: "{userName} 报名了项目“{projectName}”的活动“{activityTitle}”，请及时审核。" },
       registrationApproved: { title: "活动报名通过", body: "你在项目“{projectName}”中的活动“{activityTitle}”报名已通过。" },
       registrationRejected: { title: "活动报名未通过", body: "你在项目“{projectName}”中的活动“{activityTitle}”报名未通过。" },
+      outcomeReviewPending: { title: "成果待审核", body: "项目“{projectName}”提交了成果“{outcomeTitle}”，请及时审核。" },
       outcomeApproved: { title: "成果审核通过", body: "项目“{projectName}”的成果“{outcomeTitle}”已通过审核。" },
       outcomeRejected: { title: "成果审核被驳回", body: "成果“{outcomeTitle}”未通过审核：{note}" },
       accountDisabled: { title: "账号已被禁用", body: "账号禁用原因：{reason}" },

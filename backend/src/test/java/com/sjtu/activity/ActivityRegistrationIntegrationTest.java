@@ -569,4 +569,37 @@ class ActivityRegistrationIntegrationTest extends ActivityApiSupport {
         single.remove("endDate");
         assertThat(put(path + "/" + activityId, owner, single).statusCode()).isEqualTo(200);
     }
+
+    @Test
+    void pendingRegistrationNotifiesOwner() throws Exception {
+        createUser("owner@sjtu.edu.cn", "负责人", Role.STUDENT);
+        createUser("student@sjtu.edu.cn", "学生", Role.STUDENT);
+        createUser("admin@sjtu.edu.cn", "审核员", Role.ADMIN);
+        String owner = loginCookie("owner@sjtu.edu.cn");
+        String student = loginCookie("student@sjtu.edu.cn");
+        String admin = loginCookie("admin@sjtu.edu.cn");
+
+        long projectId = createProject(owner, projectPayload());
+        submitAndApprove(owner, admin, projectId);
+        inviteAndAccept(owner, student, projectId, "student@sjtu.edu.cn");
+        long activityId = createActivity(owner, projectId, activityPayload("需要审核的活动", 5));
+        assertThat(post("/api/activities/" + activityId + "/register", student, registrationPayload("学生"))
+            .statusCode()).isEqualTo(200);
+
+        JsonNode received = findNotification(owner, "registration.received");
+        assertThat(received).isNotNull();
+        assertThat(received.get("resourceType").asText()).isEqualTo("project");
+        assertThat(received.get("resourceId").asText()).isEqualTo(String.valueOf(projectId));
+        assertThat(received.get("params").get("projectName").asText()).isEqualTo("满满项目");
+        assertThat(received.get("params").get("activityTitle").asText()).isEqualTo("需要审核的活动");
+        assertThat(received.get("params").get("userName").asText()).isEqualTo("学生");
+        assertThat(findNotification(student, "registration.received")).isNull();
+    }
+
+    private JsonNode findNotification(String cookie, String templateKey) throws Exception {
+        for (JsonNode item : json(get("/api/account/notifications?limit=100", cookie)).get("items")) {
+            if (templateKey.equals(item.get("templateKey").asText())) return item;
+        }
+        return null;
+    }
 }

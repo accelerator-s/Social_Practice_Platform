@@ -65,6 +65,12 @@ export default {
   async mounted() {
     this.setVh();
     window.addEventListener("resize", this.setVh);
+    window.addEventListener("focus", this.refreshMapOnFocus);
+    document.addEventListener("visibilitychange", this.refreshMapOnVisibility);
+    // 审核通过会自动上图；定时检查公开地图数据，有变化就重建地图。
+    this._mapRefreshTimer = window.setInterval(() => {
+      if (!document.hidden) this.refreshPublicMap();
+    }, 15000);
 
     // 主题切换时，重新读 CSS 变量并扇出到 3D 地图。
     this._offTheme = onThemeChange((theme) => {
@@ -75,6 +81,9 @@ export default {
   },
   beforeDestroy() {
     window.removeEventListener("resize", this.setVh);
+    window.removeEventListener("focus", this.refreshMapOnFocus);
+    document.removeEventListener("visibilitychange", this.refreshMapOnVisibility);
+    if (this._mapRefreshTimer) window.clearInterval(this._mapRefreshTimer);
     if (this.experience) this.experience.setHoverHandler(null);
     if (this.experience) this.experience.setMapDataStateHandler(null);
     if (this._offTheme) this._offTheme();
@@ -86,6 +95,7 @@ export default {
     async $route() {
       await this.ensureScene();
       this.applyRouteScene(this.$route);
+      if (this.$route.meta && this.$route.meta.gl) this.refreshPublicMap();
     },
   },
   computed: {
@@ -159,6 +169,20 @@ export default {
         "--vh",
         `${window.innerHeight * 0.01}px`
       );
+    },
+    refreshMapOnFocus() {
+      this.refreshPublicMap();
+    },
+    refreshMapOnVisibility() {
+      if (!document.hidden) this.refreshPublicMap();
+    },
+    async refreshPublicMap() {
+      if (!this.experience || !(this.$route.meta && this.$route.meta.gl)) return;
+      const changed = await this.experience.refreshPublicMapData();
+      if (changed) {
+        this.hoverPreview = null;
+        this.dockPanel = null;
+      }
     },
     async handleEnterMap() {
       await this.ensureScene();

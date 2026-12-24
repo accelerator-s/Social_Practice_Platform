@@ -216,6 +216,22 @@ export default class Marker {
     this.hitMesh.visible = false;
   }
 
+  /** 后台数据刷新重建地图时直接显示最终态，不重播入场动画。 */
+  showImmediate() {
+    this._killTweens();
+    this.container.visible = true;
+    this.container.position.y = 0;
+    this.hitMesh.visible = true;
+    this.pin.scale.y = 1;
+    this.pinMaterial.opacity = 1;
+    this.label.material.opacity = 1;
+    this.baseDot.scale.set(1, 1, 1);
+    this.shadowDot.scale.set(1, 1, 1);
+    this.baseMaterial.opacity = BASE_OPACITY;
+    this.shadowMaterial.opacity = SHADOW_OPACITY;
+    this._startPulse();
+  }
+
   /** 入场：整根文字针从上方落下，落地后再点亮基座与脉冲。 */
   dropIn(delay = 0) {
     this._killTweens();
