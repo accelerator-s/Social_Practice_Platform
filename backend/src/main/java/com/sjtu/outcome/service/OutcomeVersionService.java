@@ -1,10 +1,15 @@
 package com.sjtu.outcome.service;
 
+import com.sjtu.notification.domain.NotificationType;
+import com.sjtu.notification.service.NotificationTemplates;
+import com.sjtu.notification.service.ReviewerNotificationService;
 import com.sjtu.outcome.domain.Outcome;
 import com.sjtu.outcome.domain.OutcomeReviewStatus;
 import com.sjtu.outcome.domain.OutcomeType;
 import com.sjtu.outcome.dto.WorkspaceOutcomeResponse;
 import com.sjtu.outcome.repository.OutcomeRepository;
+import com.sjtu.project.domain.Project;
+import com.sjtu.project.repository.ProjectRepository;
 import com.sjtu.project.service.ProjectAccessService;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.support.security.AuthenticatedUser;
@@ -12,6 +17,7 @@ import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -25,14 +31,19 @@ public class OutcomeVersionService {
     private final ProjectAccessService access;
     private final PermissionService permissions;
     private final OutcomeFileStorageService files;
+    private final ProjectRepository projects;
+    private final ReviewerNotificationService reviewerNotifications;
 
     public OutcomeVersionService(JdbcTemplate jdbc, OutcomeRepository outcomes, ProjectAccessService access,
-                                 PermissionService permissions, OutcomeFileStorageService files) {
+                                 PermissionService permissions, OutcomeFileStorageService files,
+                                 ProjectRepository projects, ReviewerNotificationService reviewerNotifications) {
         this.jdbc = jdbc;
         this.outcomes = outcomes;
         this.access = access;
         this.permissions = permissions;
         this.files = files;
+        this.projects = projects;
+        this.reviewerNotifications = reviewerNotifications;
     }
 
     WorkspaceOutcomeResponse save(Outcome o, Long userId, Integer source) {
@@ -46,6 +57,19 @@ public class OutcomeVersionService {
                 o.resource_original_name, o.resource_media_type, o.resource_size
             from outcomes o left join outcome_categories c on o.category_id = c.id where o.id = ?
             """, source, o.getId());
+        // 首次提交、驳回后重提和恢复旧版本都会进入待审；按成果版本号区分待审核提醒。
+        if (o.getReviewStatus() == OutcomeReviewStatus.PENDING) {
+            String projectName = projects.findById(o.getProjectId()).map(Project::getName).orElse("");
+            reviewerNotifications.notifyReviewers(
+                PermissionKeys.OUTCOME_REVIEW,
+                NotificationType.OUTCOME,
+                NotificationTemplates.OUTCOME_REVIEW_PENDING,
+                Map.of("projectName", projectName, "outcomeTitle", o.getTitle()),
+                "outcome",
+                o.getId(),
+                "outcome-review-pending:" + o.getId() + ":" + o.getRevision()
+            );
+        }
         return WorkspaceOutcomeResponse.from(o, userId);
     }
 

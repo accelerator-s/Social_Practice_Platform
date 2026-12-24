@@ -10,6 +10,7 @@ import Resources from "./core/Resources.js";
 import ChinaMap from "./World/ChinaMap.js";
 
 import { fetchPublicMapActivities, fetchPublicMapLocations } from "../data/api.js";
+import { mapDataKey, refreshPublicMapData as refreshMapData } from "./core/mapDataRefresh.js";
 import { filterPointActivities, pointKeyOf } from "../data/map-points.js";
 import { initialMapView, mapOverviewDistance, resizeMapView } from "./core/initialView.js";
 import { ensureMapLabelFont } from "./core/labelFont.js";
@@ -34,6 +35,8 @@ class Experience {
     this._mapContentPromise = null;
     this._mapDataState = { loading: true, empty: false, error: null };
     this._onMapDataState = null;
+    this._mapDataSignature = null;
+    this._refreshingMapData = false;
   }
 
   /** 设置点击省份后的回调（由 App 注入 router.push）。 */
@@ -174,6 +177,7 @@ class Experience {
     }
     this.locations = locations;
     this.activities = activities;
+    this._mapDataSignature = mapDataKey(locations, activities);
 
     if (!this.resources.items.geo) {
       console.warn("[Experience] GeoJSON 未加载，地图无法渲染。");
@@ -202,6 +206,10 @@ class Experience {
     } else if (this._mapFillRequested) {
       this.revealMapFill();
     }
+  }
+
+  refreshPublicMapData() {
+    return refreshMapData(this);
   }
 
   _handleMapHover(payload) {

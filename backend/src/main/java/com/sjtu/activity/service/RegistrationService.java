@@ -8,6 +8,7 @@ import com.sjtu.activity.dto.RegistrationRequest;
 import com.sjtu.activity.repository.ActivityRepository;
 import com.sjtu.activity.repository.RegistrationRepository;
 import com.sjtu.auth.dto.OkResponse;
+import com.sjtu.project.domain.Project;
 import com.sjtu.project.domain.ProjectListingStatus;
 import com.sjtu.project.domain.ProjectReviewStatus;
 import com.sjtu.project.repository.ProjectRepository;
@@ -76,7 +77,7 @@ public class RegistrationService {
         Activity activity = activities.findByIdForUpdate(activityId)
             .orElseThrow(RegistrationService::activityNotFound);
         // 项目未发布时对外等同活动不存在，避免泄露未审核或下架项目。
-        projects.findByIdAndReviewStatusAndListingStatus(
+        Project project = projects.findByIdAndReviewStatusAndListingStatus(
                 activity.getProjectId(), ProjectReviewStatus.APPROVED, ProjectListingStatus.ONLINE)
             .orElseThrow(RegistrationService::activityNotFound);
         LocalDate registrationCutoff = activity.getEndDate() == null
@@ -128,6 +129,9 @@ public class RegistrationService {
             registrations.saveAndFlush(registration);
         } catch (DataIntegrityViolationException e) {
             throw alreadyRegistered();
+        }
+        if (registration.getStatus() == RegistrationStatus.PENDING) {
+            policies.notifyPendingRegistration(project, activity, currentUser.user());
         }
         return OkResponse.success();
     }

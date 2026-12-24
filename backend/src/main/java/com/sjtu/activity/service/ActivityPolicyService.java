@@ -10,6 +10,7 @@ import com.sjtu.user.repository.UserRepository;
 import com.sjtu.support.exception.BusinessException;
 import com.sjtu.notification.domain.NotificationType;
 import com.sjtu.notification.service.NotificationService;
+import com.sjtu.notification.service.NotificationTemplates;
 import java.time.*;
 import java.util.*;
 import org.springframework.http.HttpStatus;
@@ -127,13 +128,28 @@ public class ActivityPolicyService {
         if(rule==null || ids==null || !rule.acceptsCount(ids.size()) || new HashSet<>(ids).size()!=ids.size() || !options.stream().map(Activity::getId).toList().containsAll(ids)) throw fail("INVALID_SELECTION","请按该组的参加要求提交活动");
         List<Long> allIds=options.stream().map(Activity::getId).toList();
         List<Registration> current=registrations.findByUserIdAndActivityIdInAndStatusIn(user.getId(),allIds,ActivityCatalogService.OCCUPYING);
+        Set<Long> occupiedBefore=new HashSet<>();
+        for(Registration r:current) occupiedBefore.add(r.getActivityId());
         for(Activity a:options) checkWindow(a,false);
         for(Registration r:current) if(!ids.contains(r.getActivityId())) {
             Activity a=options.stream().filter(item->item.getId().equals(r.getActivityId())).findFirst().orElseThrow();
             checkWindow(a,true);r.setStatus(RegistrationStatus.CANCELLED);r.setDecidedAt(Instant.now());r.setDecidedBy(user.getId());
         }
         registrations.flush();
-        for(Activity a:options) if(ids.contains(a.getId())) enroll(a,user,false);
+        for(Activity a:options) if(ids.contains(a.getId())) {
+            Registration saved=enroll(a,user,false);
+            // 只有本次新进入待审的报名提醒负责人，重复提交同一已报名项保持静默。
+            if(saved.getStatus()==RegistrationStatus.PENDING && !occupiedBefore.contains(a.getId()))
+                notifyPendingRegistration(project,a,user);
+        }
+    }
+    // 需要负责人审核的新报名统一发一条待办，负责人点通知可回到项目管理页。
+    public void notifyPendingRegistration(Project project, Activity activity, User user) {
+        notifications.create(project.getOwnerId(),NotificationType.REGISTRATION,
+            NotificationTemplates.REGISTRATION_RECEIVED,
+            Map.of("projectName",project.getName(),"activityTitle",activity.getTitle(),"userName",user.getName()),
+            "project",project.getId(),
+            "registration-received:"+UUID.randomUUID()+":"+project.getOwnerId());
     }
     private void notify(Long id, Activity a, String template, String key) {
         notifications.create(id,NotificationType.REGISTRATION,template,Map.of("activityTitle",a.getTitle()),"project",a.getProjectId(),key);

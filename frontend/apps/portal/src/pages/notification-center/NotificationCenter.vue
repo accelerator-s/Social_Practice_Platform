@@ -62,6 +62,7 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 } from "@shared/data/account.js";
+import { adminProjectReviewUrl, adminOutcomeReviewUrl } from "@shared/navigation/app-links.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
@@ -85,6 +86,7 @@ const TEMPLATE_KEYS = {
   "activity.start": "activityStart",
   "activity.incomplete": "activityIncomplete",
   "activity.incompleteOwner": "activityIncompleteOwner",
+  "project.review.pending": "projectReviewPending",
   "project.review.approved": "projectReviewApproved",
   "project.review.rejected": "projectReviewRejected",
   "project.listing.online": "projectListingOnline",
@@ -99,8 +101,10 @@ const TEMPLATE_KEYS = {
   "membership.leave.approved": "membershipLeaveApproved",
   "membership.leave.rejected": "membershipLeaveRejected",
   "membership.removed": "membershipRemoved",
+  "registration.received": "registrationReceived",
   "registration.approved": "registrationApproved",
   "registration.rejected": "registrationRejected",
+  "outcome.review.pending": "outcomeReviewPending",
   "outcome.approved": "outcomeApproved",
   "outcome.rejected": "outcomeRejected",
   "account.disabled": "accountDisabled",
@@ -131,6 +135,7 @@ export default {
       nextCursor: null,
       hasMore: false,
       loadingMore: false,
+      refreshing: false,
     };
   },
   computed: {
@@ -141,7 +146,32 @@ export default {
   created() {
     this.load();
   },
+  mounted() {
+    window.addEventListener("social-practice-notifications-new", this.onNewNotification);
+  },
+  beforeDestroy() {
+    window.removeEventListener("social-practice-notifications-new", this.onNewNotification);
+  },
   methods: {
+    onNewNotification() {
+      if (!document.hidden) this.refreshLatest();
+    },
+    // 实时推送只刷新最新一页并合并到列表顶部，不打断用户已加载的后续分页。
+    async refreshLatest() {
+      if (this.loading || this.refreshing) return;
+      this.refreshing = true;
+      try {
+        const [result, unread] = await Promise.all([fetchNotifications(), fetchUnreadCount()]);
+        this.totalUnread = unread;
+        const known = new Set(this.list.map((item) => item.id));
+        const incoming = result.items.filter((item) => !known.has(item.id));
+        if (incoming.length) this.list = [...incoming, ...this.list];
+      } catch (e) {
+        // 实时刷新失败保留已展示列表，下一次推送或重新进入页面再重试。
+      } finally {
+        this.refreshing = false;
+      }
+    },
     async load() {
       this.loading = true;
       this.loadError = "";
@@ -212,7 +242,15 @@ export default {
       }
     },
     async openNotification(n) {
-      this.markRead(n);
+      await this.markRead(n);
+      if (n.templateKey === "project.review.pending" && n.resourceId) {
+        window.location.assign(adminProjectReviewUrl(n.resourceId, { locale: this.$route.params.locale }));
+        return;
+      }
+      if (n.templateKey === "outcome.review.pending" && n.resourceId) {
+        window.location.assign(adminOutcomeReviewUrl(n.resourceId, { locale: this.$route.params.locale }));
+        return;
+      }
       const location = this.notificationLocation(n);
       if (location) this.$router.push(this.$loc(location)).catch(() => {});
     },

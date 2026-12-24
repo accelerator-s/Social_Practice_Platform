@@ -290,6 +290,23 @@ export default class ChinaMap {
     this._setAmbientProgress(0, false);
   }
 
+  /** 后台数据刷新重建地图时直接显示当前状态，跳过入场动画。 */
+  showImmediate({ markers = true } = {}) {
+    const apply = () => {
+      if (this._destroyed) return;
+      for (const p of this.provinces) p.setReveal(1);
+      this._fillRevealed = true;
+      this._setAmbientProgress(1, true);
+      if (!markers) return;
+      for (const m of this.markers) m.showImmediate();
+      this._markersDropped = true;
+      this._markersInteractive = true;
+    };
+    if (!this._built) return this.ready.then(apply);
+    apply();
+    return Promise.resolve();
+  }
+
   revealFill() {
     // 几何仍在分帧构建：等构建完成后再执行揭示，避免对半成品动画。
     if (!this._built) {

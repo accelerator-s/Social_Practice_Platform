@@ -67,6 +67,21 @@ export function goToAppRoute(key, options = {}) {
   window.location.assign(crossAppUrl(key, options));
 }
 
+// 管理员在门户通知中心点击待审核通知时，直接跳到审核控制台对应详情。
+export function adminProjectReviewUrl(projectId, { locale } = {}) {
+  return appUrl(
+    "admin",
+    `/${resolveLocale(locale)}/reviews/projects/${encodeURIComponent(projectId)}`
+  );
+}
+
+export function adminOutcomeReviewUrl(outcomeId, { locale } = {}) {
+  return appUrl(
+    "admin",
+    `/${resolveLocale(locale)}/reviews/outcomes/${encodeURIComponent(outcomeId)}`
+  );
+}
+
 export function resumeAppRoute(returnTo, locale) {
   const path = safeReturnPath(returnTo);
   window.location.assign(path ? new URL(path, new URL(crossAppUrl("portalHome", { locale }), window.location.href)).href : crossAppUrl("portalHome", { locale }));

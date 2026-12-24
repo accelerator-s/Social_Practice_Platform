@@ -278,6 +278,7 @@ export default {
       activityIncomplete: {"title": "Choice requirement incomplete", "body": "Your choice group for “{activityTitle}” has closed with too few registrations. Contact the owner."},
       activityIncompleteOwner: {"title": "Incomplete member choices", "body": "A member has not completed the choices for the group containing “{activityTitle}”. Check the management page."},
 
+      projectReviewPending: { title: "Project awaiting review", body: "Project “{projectName}” was submitted for review. Please handle it promptly." },
       projectReviewApproved: { title: "Project approved", body: "Project “{projectName}” has been approved." },
       projectReviewRejected: { title: "Project rejected", body: "Project “{projectName}” was rejected: {note}" },
       projectListingOnline: { title: "Project is online", body: "Project “{projectName}” is now available in the project library." },
@@ -292,8 +293,10 @@ export default {
       membershipLeaveApproved: { title: "Leave approved", body: "Your request to leave “{projectName}” was approved." },
       membershipLeaveRejected: { title: "Leave rejected", body: "Your request to leave “{projectName}” was rejected." },
       membershipRemoved: { title: "Removed from project", body: "You were removed from “{projectName}”." },
+      registrationReceived: { title: "New activity sign-up", body: "{userName} signed up for “{activityTitle}” in “{projectName}”. Please review it." },
       registrationApproved: { title: "Registration approved", body: "Your registration for “{activityTitle}” in “{projectName}” was approved." },
       registrationRejected: { title: "Registration rejected", body: "Your registration for “{activityTitle}” in “{projectName}” was rejected." },
+      outcomeReviewPending: { title: "Outcome awaiting review", body: "Project “{projectName}” submitted outcome “{outcomeTitle}”. Please review it." },
       outcomeApproved: { title: "Outcome approved", body: "Outcome “{outcomeTitle}” in “{projectName}” was approved." },
       outcomeRejected: { title: "Outcome rejected", body: "Outcome “{outcomeTitle}” was rejected: {note}" },
       accountDisabled: { title: "Account disabled", body: "Reason: {reason}" },
