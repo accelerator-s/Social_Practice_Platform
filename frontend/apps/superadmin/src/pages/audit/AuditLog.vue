@@ -2,7 +2,6 @@
   <div class="aud__main">
     <HeadingSeparator :caption="$t('superadmin.audit.caption')" />
     <h1 class="aud__title">{{ $t("superadmin.audit.title") }}</h1>
-    <p class="aud__note">{{ $t("superadmin.audit.note") }}</p>
 
     <form class="aud__filters" @submit.prevent="search">
       <input v-model.trim="query" type="search" maxlength="160" :aria-label="$t('superadmin.audit.placeholder')" :placeholder="$t('superadmin.audit.placeholder')" />
@@ -152,14 +151,7 @@ export default {
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
-.aud__note {
-  margin-top: 0.6rem;
-  margin-bottom: 1.6rem;
-  font-size: 0.85rem;
-  opacity: 0.6;
-  line-height: 1.6;
-}
-.aud__filters { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.aud__filters { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
 .aud__filters input, .aud__filters select {
   padding: 0.55rem 0.7rem;
   background: var(--surface);

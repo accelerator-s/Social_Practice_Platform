@@ -3,13 +3,11 @@
   <div class="rst__main">
     <HeadingSeparator :caption="$t('superadmin.stats.caption')" />
     <h1 class="rst__title">{{ $t("superadmin.stats.title") }}</h1>
-    <p class="rst__note">{{ $t("superadmin.stats.note") }}</p>
 
-    <OpsRefresh :updated-at="updatedAt" :busy="loading" @refresh="load" />
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <OpsLoadError v-else-if="loadFailed" @retry="load" />
+    <OpsLoadError v-else-if="loadFailed || stale" :stale="stale" @retry="load()" />
 
-    <template v-else>
+    <template v-if="!loading && !loadFailed">
       <BaseGrid class="rst__totals" min="10rem" gap="1rem">
         <BaseCard v-for="t in totalCards" :key="t.label" pad="md" radius="4px">
           <p class="rst__num">{{ t.value }}</p>
@@ -28,7 +26,7 @@
 <script>
 import { fetchRunStats } from "@shared/data/superadmin.js";
 import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
-import OpsRefresh from "../../components/feedback/OpsRefresh.vue";
+import autoRefresh from "../../mixins/auto-refresh.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -37,9 +35,10 @@ import SuperadminTable from "../../components/data-table/SuperadminTable.vue";
 
 export default {
   name: "RunStats",
-  components: { OpsLoadError, OpsRefresh, HeadingSeparator, BaseCard, BaseGrid, BaseLoading, SuperadminTable },
+  mixins: [autoRefresh],
+  components: { OpsLoadError, HeadingSeparator, BaseCard, BaseGrid, BaseLoading, SuperadminTable },
   data() {
-    return { stats: null, updatedAt: 0, loading: true, loadFailed: false };
+    return { stats: null };
   },
   computed: {
     totalCards() {
@@ -65,21 +64,10 @@ export default {
       ];
     },
   },
-  created() {
-    this.load();
-  },
   methods: {
-    async load() {
-      this.loading = true;
-      this.loadFailed = false;
-      try {
-        this.stats = await fetchRunStats();
-        this.updatedAt = Date.now();
-      } catch (e) {
-        this.loadFailed = true;
-      } finally {
-        this.loading = false;
-      }
+    fetchSnapshot: fetchRunStats,
+    applySnapshot(stats) {
+      this.stats = stats;
     },
   },
 };
@@ -96,15 +84,7 @@ export default {
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
-.rst__note {
-  margin-top: 0.6rem;
-  font-size: 0.85rem;
-  opacity: 0.6;
-  line-height: 1.6;
-}
-.rst__totals {
-  margin-top: 1.8rem;
-}
+.rst__totals { margin-top: 1.2rem; }
 .rst__num {
   font-size: 2rem;
   font-weight: bold;

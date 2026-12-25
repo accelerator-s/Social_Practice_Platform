@@ -1,5 +1,6 @@
 <template>
-  <div class="ops-error" role="alert">
+  <p v-if="stale" class="ops-error" role="status">{{ $t("superadmin.common.stale") }}</p>
+  <div v-else class="ops-error" role="alert">
     <span>{{ $t("superadmin.common.loadFailed") }}</span>
     <BaseButton variant="outline" size="sm" @click="$emit('retry')">{{ $t("superadmin.common.retry") }}</BaseButton>
   </div>
@@ -8,7 +9,11 @@
 <script>
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 
-export default { name: "OpsLoadError", components: { BaseButton } };
+export default {
+  name: "OpsLoadError",
+  components: { BaseButton },
+  props: { stale: Boolean },
+};
 </script>
 
 <style scoped>

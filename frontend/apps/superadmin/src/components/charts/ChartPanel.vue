@@ -14,8 +14,8 @@ export default {
   },
   watch: {
     option(value) {
-      // notMerge：主题/语言切换整体重建，避免旧系列残留。
-      if (this._chart) this._chart.setOption(value, true);
+      // 只替换数据系列，轮询时保留用户在图例中隐藏的项目。
+      if (this._chart) this._chart.setOption(value, { replaceMerge: ["series"] });
     },
   },
   mounted() {

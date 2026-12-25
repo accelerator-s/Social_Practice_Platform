@@ -3,13 +3,11 @@
   <div class="ovw__main">
     <HeadingSeparator :caption="$t('superadmin.dashboard.caption')" />
     <h1 class="ovw__title">{{ $t("superadmin.dashboard.title") }}</h1>
-    <p class="ovw__note">{{ $t("superadmin.dashboard.note") }}</p>
 
-    <OpsRefresh :updated-at="updatedAt" :busy="loading" @refresh="load" />
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <OpsLoadError v-else-if="loadFailed" @retry="load" />
+    <OpsLoadError v-else-if="loadFailed || stale" :stale="stale" @retry="load()" />
 
-    <template v-else>
+    <template v-if="!loading && !loadFailed">
       <BaseGrid class="ovw__stats" min="14rem" gap="1rem">
         <BaseCard v-for="m in metrics" :key="m.label" pad="md" radius="8px">
           <p class="ovw__num">{{ m.value }}</p>
@@ -63,7 +61,7 @@
 import { fetchOverview, fetchOverviewTrends } from "@shared/data/superadmin.js";
 import { onThemeChange } from "@shared/theme.js";
 import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
-import OpsRefresh from "../../components/feedback/OpsRefresh.vue";
+import autoRefresh from "../../mixins/auto-refresh.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
@@ -81,19 +79,20 @@ import {
 
 export default {
   name: "SuperadminDashboard",
-  components: { OpsLoadError, OpsRefresh, HeadingSeparator, BaseIcon, BaseCard, BaseGrid, BaseLoading, BaseTabs, ChartPanel },
+  mixins: [autoRefresh],
+  components: { OpsLoadError, HeadingSeparator, BaseIcon, BaseCard, BaseGrid, BaseLoading, BaseTabs, ChartPanel },
   data() {
     return {
       overview: null,
       trends: null,
       ranges: { hours: 24, days: 30, months: 6 },
-      updatedAt: 0, loading: true,
-      loadFailed: false,
+      changingRange: false,
       // 主题切换时自增，驱动图表 option 重取 CSS 变量配色。
       themeVersion: 0,
     };
   },
   computed: {
+    refreshPaused() { return this.changingRange; },
     metrics() {
       if (!this.overview) return [];
       const o = this.overview;
@@ -163,30 +162,23 @@ export default {
     },
   },
   created() {
+    this._trendsSeq = 0;
     this._offTheme = onThemeChange(() => {
       this.themeVersion += 1;
     });
-    this.load();
   },
   beforeDestroy() {
+    this._trendsSeq++;
     if (this._offTheme) this._offTheme();
   },
   methods: {
-    async load() {
-      this._trendsSeq = (this._trendsSeq || 0) + 1;
-      this.loading = true;
-      this.loadFailed = false;
-      try {
-        const [overview, trends] = await Promise.all([fetchOverview(), fetchOverviewTrends(this.ranges)]);
-        this.overview = overview;
-        this.trends = trends;
-        this._appliedRanges = { ...this.ranges };
-        this.updatedAt = Date.now();
-      } catch (e) {
-        this.loadFailed = true;
-      } finally {
-        this.loading = false;
-      }
+    fetchSnapshot() {
+      return Promise.all([fetchOverview(), fetchOverviewTrends(this.ranges)]);
+    },
+    applySnapshot([overview, trends]) {
+      this.overview = overview;
+      this.trends = trends;
+      this._appliedRanges = { ...this.ranges };
     },
     setRange(key, value) {
       if (this.ranges[key] === value) return;
@@ -194,8 +186,10 @@ export default {
       this.reloadTrends();
     },
     async reloadTrends() {
+      this.cancelRefresh();
+      this.changingRange = true;
       // 序号守卫：快速切换档位时丢弃过期响应，保证图与选中档一致。
-      const seq = (this._trendsSeq = (this._trendsSeq || 0) + 1);
+      const seq = ++this._trendsSeq;
       try {
         const trends = await fetchOverviewTrends(this.ranges);
         if (seq !== this._trendsSeq) return;
@@ -206,6 +200,8 @@ export default {
         this.$notify(this.$t("superadmin.common.loadFailed"));
         // 失败时回滚到最近一次成功档位，避免高亮档与图上数据不一致。
         if (this._appliedRanges) this.ranges = { ...this._appliedRanges };
+      } finally {
+        if (seq === this._trendsSeq) this.changingRange = false;
       }
     },
     reviewChart(counts) {
@@ -234,15 +230,7 @@ export default {
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   margin-top: 0.6rem;
 }
-.ovw__note {
-  margin-top: 0.6rem;
-  font-size: 0.85rem;
-  opacity: 0.6;
-  line-height: 1.6;
-}
-.ovw__stats {
-  margin-top: 1.8rem;
-}
+.ovw__stats { margin-top: 1.2rem; }
 .ovw__num {
   font-size: 2rem;
   font-weight: bold;
@@ -277,7 +265,7 @@ export default {
 }
 @media (max-width: 40rem) {
   .ovw__main { padding: var(--page-heading-gap) 1rem 3rem; }
-  .ovw__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin-top: 1.2rem; }
+  .ovw__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
   .ovw__num { font-size: 1.6rem; overflow-wrap: anywhere; }
 }
 </style>

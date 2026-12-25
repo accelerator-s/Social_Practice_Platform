@@ -3,30 +3,28 @@
   <div class="alt__main">
     <HeadingSeparator :caption="$t('superadmin.alerts.caption')" />
     <h1 class="alt__title">{{ $t("superadmin.alerts.title") }}</h1>
-    <p class="alt__note">{{ $t("superadmin.alerts.note") }}</p>
 
-    <OpsRefresh :updated-at="updatedAt" :busy="loading || saving || refreshing" @refresh="load()" />
     <BaseTabs :value="filter" :items="filters" class="alt__tabs" @input="changeFilter" />
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <OpsLoadError v-else-if="loadFailed" @retry="load()" />
-    <template v-else>
-      <p v-if="stale" class="alt__error" role="status">{{ $t("superadmin.common.stale") }}</p>
+    <OpsLoadError v-else-if="loadFailed || stale" :stale="stale" @retry="load()" />
+
+    <template v-if="!loading && !loadFailed">
       <BaseEmpty v-if="!alerts.length" :text="$t('superadmin.alerts.empty')" icon="bell" />
       <p v-else class="alt__count" role="status">{{ $t("superadmin.common.count", { count: total }) }}</p>
       <ul v-if="alerts.length" class="alt__list">
         <li v-for="a in alerts" :key="a.id">
           <BaseCard pad="md" radius="4px">
             <div class="alt__row">
-              <BaseTag :variant="a.level === 'critical' ? 'solid' : 'surface'">
+              <OpsTag :status="a.level">
                 {{ levelLabel(a.level) }}
-              </BaseTag>
+              </OpsTag>
               <div class="alt__body">
                 <span class="alt__name">{{ a.title }}</span>
                 <span class="alt__meta">
                   {{ $t("superadmin.alerts.source") }}: {{ a.source }} · {{ a.at }}
                 </span>
               </div>
-              <BaseTag variant="chip">{{ statusLabel(a.status) }}</BaseTag>
+              <OpsTag :status="a.status">{{ statusLabel(a.status) }}</OpsTag>
               <BaseButton
                 v-if="a.unlockAvailable"
                 variant="solid"
@@ -57,10 +55,10 @@
 import { fetchAlerts, unlockLoginFromAlert, updateAlertStatus } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
-import BaseTag from "@shared/components/ui/BaseTag.vue";
+import OpsTag from "../../components/feedback/OpsTag.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
-import OpsRefresh from "../../components/feedback/OpsRefresh.vue";
+import autoRefresh from "../../mixins/auto-refresh.js";
 import BasePagination from "@shared/components/ui/BasePagination.vue";
 import BaseTabs from "@shared/components/ui/BaseTabs.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -75,18 +73,18 @@ const STATUS_KEYS = {
 
 export default {
   name: "AlertCenter",
-  components: { HeadingSeparator, BaseCard, BaseTag, BaseButton, BaseTabs, BaseEmpty, BaseLoading, OpsLoadError, OpsRefresh, BasePagination },
+  mixins: [autoRefresh],
+  components: { HeadingSeparator, BaseCard, OpsTag, BaseButton, BaseTabs, BaseEmpty, BaseLoading, OpsLoadError, BasePagination },
   data() {
     return {
       alerts: [],
-      loading: true,
-      loadFailed: false,
       saving: false,
-      refreshing: false, stale: false, sequence: 0, page: 1, total: 0, updatedAt: 0,
-      refreshTimer: null,
+      page: 1,
+      total: 0,
     };
   },
   computed: {
+    refreshPaused() { return this.saving; },
     filter() {
       const { status } = this.$route.query;
       return Object.keys(STATUS_KEYS).includes(status) ? status : "all";
@@ -106,16 +104,6 @@ export default {
       this.load();
     },
   },
-  created() {
-    this.load();
-    this.refreshTimer = window.setInterval(() => {
-      if (!document.hidden && !this.loading && !this.refreshing && !this.saving) this.load(true);
-    }, 15000);
-  },
-  beforeDestroy() {
-    window.clearInterval(this.refreshTimer);
-    this.sequence++;
-  },
   methods: {
     changeFilter(filter) {
       if (this.saving || filter === this.filter) return;
@@ -127,33 +115,17 @@ export default {
       this.page = page;
       this.load();
     },
-    async load(background = false) {
-      const seq = ++this.sequence;
-      if (!background) this.loading = true;
-      this.refreshing = true;
-      try {
-        const result = await fetchAlerts({ status: this.filter, page: this.page - 1, size: 20 });
-        if (seq !== this.sequence) return;
-        const lastPage = Math.max(1, Math.ceil(result.totalElements / 20));
-        if (this.page > lastPage) {
-          this.page = lastPage;
-          return this.load();
-        }
-        this.alerts = result.items;
-        this.total = result.totalElements;
-        this.updatedAt = Date.now();
-        this.loadFailed = false;
-        this.stale = false;
-      } catch (error) {
-        if (seq !== this.sequence) return;
-        if (background) this.stale = true;
-        else this.loadFailed = true;
-      } finally {
-        if (seq === this.sequence) {
-          this.loading = false;
-          this.refreshing = false;
-        }
+    fetchSnapshot() {
+      return fetchAlerts({ status: this.filter, page: this.page - 1, size: 20 });
+    },
+    applySnapshot({ items, totalElements }) {
+      const lastPage = Math.max(1, Math.ceil(totalElements / 20));
+      if (this.page > lastPage) {
+        this.page = lastPage;
+        return this.load();
       }
+      this.alerts = items;
+      this.total = totalElements;
     },
     levelLabel(level) {
       const key = LEVEL_KEYS[level];
@@ -172,8 +144,7 @@ export default {
     async perform(action) {
       if (this.saving) return;
       this.saving = true;
-      // 丢弃操作前发出的轮询，防止旧响应覆盖刚处理的状态。
-      this.sequence++;
+      this.cancelRefresh();
       try {
         await action();
       } catch (error) {
@@ -198,23 +169,8 @@ export default {
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
-.alt__note {
-  margin-top: 0.6rem;
-  font-size: 0.85rem;
-  opacity: 0.6;
-  line-height: 1.6;
-}
-.alt__tabs {
-  margin-top: 1.4rem;
-  margin-bottom: 1.2rem;
-}
+.alt__tabs { margin: 1.2rem 0; }
 .alt__count { font-size: 0.82rem; margin-bottom: 0.8rem; color: var(--ink-secondary); }
-.alt__error {
-  margin-bottom: 1rem;
-  font-size: 0.85rem;
-  color: var(--pencil);
-  opacity: 0.8;
-}
 .alt__list {
   display: flex;
   flex-direction: column;
@@ -239,7 +195,7 @@ export default {
 }
 .alt__meta {
   font-size: 0.8rem;
-  opacity: 0.6;
+  color: var(--ink-secondary);
   margin-top: 0.2rem;
 }
 .alt__actions {
@@ -248,6 +204,7 @@ export default {
 }
 @media (max-width: 40rem) {
   .alt__main { padding: var(--page-heading-gap) 1rem 3rem; }
+  .alt__body { order: -1; width: 100%; }
   .alt__actions { flex-wrap: wrap; }
 }
 </style>

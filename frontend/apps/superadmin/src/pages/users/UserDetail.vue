@@ -10,9 +10,9 @@
       <HeadingSeparator :caption="$t('superadmin.users.detailTitle')" />
       <div class="ud__head">
         <h1 class="ud__title">{{ user.name || "#" + user.id }}</h1>
-        <BaseTag :variant="user.status === 'active' ? 'surface' : 'solid'">
+        <OpsTag :status="user.status">
           {{ user.status === "active" ? $t("superadmin.users.statusActive") : $t("superadmin.users.statusDisabled") }}
-        </BaseTag>
+        </OpsTag>
       </div>
       <dl class="ud__meta">
         <div><dt>{{ $t("superadmin.users.identifier") }}</dt><dd>#{{ user.id }}</dd></div>
@@ -45,7 +45,7 @@
 import { fetchUser } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
-import BaseTag from "@shared/components/ui/BaseTag.vue";
+import OpsTag from "../../components/feedback/OpsTag.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import AccountStatusDialog from "../../components/users/AccountStatusDialog.vue";
 import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
@@ -56,7 +56,7 @@ const ROLE_KEYS = { superadmin: "roleSuperadmin", admin: "roleAdmin", student: "
 
 export default {
   name: "UserDetail",
-  components: { HeadingSeparator, BaseBackLink, BaseTag, BaseButton, AccountStatusDialog, OpsLoadError, BaseEmpty, BaseLoading },
+  components: { HeadingSeparator, BaseBackLink, OpsTag, BaseButton, AccountStatusDialog, OpsLoadError, BaseEmpty, BaseLoading },
   data() { return { user: null, loading: true, loadFailed: false, pendingUser: null, loadSequence: 0 }; },
   watch: {
     "$route.params.userId": { immediate: true, handler() { this.load(); } },

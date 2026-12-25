@@ -3,13 +3,11 @@
   <div class="gov__main">
     <HeadingSeparator :caption="$t('superadmin.governance.caption')" />
     <h1 class="gov__title">{{ $t("superadmin.governance.title") }}</h1>
-    <p class="gov__note">{{ $t("superadmin.governance.note") }}</p>
 
-    <OpsRefresh :updated-at="updatedAt" :busy="loading || saving" @refresh="load" />
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <OpsLoadError v-else-if="loadFailed" @retry="load" />
+    <OpsLoadError v-else-if="loadFailed || stale" :stale="stale" @retry="load()" />
 
-    <template v-else>
+    <template v-if="!loading && !loadFailed">
       <section class="gov__section">
         <h2 class="gov__sec-title">{{ $t("superadmin.governance.flaggedUsers") }}</h2>
         <BaseEmpty v-if="!users.length" :text="$t('superadmin.governance.emptyUsers')" icon="check" />
@@ -17,19 +15,21 @@
           <li v-for="u in users" :key="u.id">
             <BaseCard pad="md" radius="4px">
               <div class="gov__row">
-                <div class="gov__id">
-                  <span class="gov__name">{{ u.name }}</span>
-                  <span class="gov__account">
-                    {{ u.email || "-" }} · ID {{ u.userId }}
-                  </span>
-                  <span class="gov__reason">{{ u.reason }}</span>
+                <div class="gov__user">
+                  <div class="gov__id">
+                    <span class="gov__name">{{ u.name }}</span>
+                    <span class="gov__account">{{ u.email || "-" }} · ID {{ u.userId }}</span>
+                    <span class="gov__reason">{{ u.reason }}</span>
+                  </div>
+                  <div class="gov__tags">
+                    <OpsTag :status="u.status === 'active' ? 'pending' : u.status">
+                      {{ governanceStatus(u.status) }}
+                    </OpsTag>
+                    <OpsTag v-if="u.accountStatus" :status="u.accountStatus">
+                      {{ u.accountStatus === "disabled" ? $t("superadmin.governance.accountDisabled") : $t("superadmin.governance.accountActive") }}
+                    </OpsTag>
+                  </div>
                 </div>
-                <BaseTag :variant="u.status === 'active' ? 'surface' : 'solid'">
-                  {{ governanceStatus(u.status) }}
-                </BaseTag>
-                <BaseTag :variant="u.accountStatus === 'disabled' ? 'solid' : 'chip'">
-                  {{ u.accountStatus === "disabled" ? $t("superadmin.governance.accountDisabled") : $t("superadmin.governance.accountActive") }}
-                </BaseTag>
                 <BaseButton variant="outline" size="sm" @click="viewUser(u)">
                   {{ $t("superadmin.governance.viewUser") }}
                 </BaseButton>
@@ -95,9 +95,9 @@
                   <span class="gov__name">{{ c.title }}</span>
                   <span class="gov__reason">{{ c.reason }} · {{ c.project }}</span>
                 </div>
-                <BaseTag :variant="c.status === 'active' ? 'surface' : 'solid'">
+                <OpsTag :status="c.status === 'active' ? 'pending' : c.status">
                   {{ c.status === "active" ? $t("superadmin.governance.statusActive") : $t("superadmin.governance.statusHandled") }}
-                </BaseTag>
+                </OpsTag>
                 <BaseButton
                   v-if="c.status === 'active'"
                   variant="outline"
@@ -146,10 +146,10 @@ import {
   disableGovernanceUser,
 } from "@shared/data/superadmin.js";
 import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
-import OpsRefresh from "../../components/feedback/OpsRefresh.vue";
+import autoRefresh from "../../mixins/auto-refresh.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
-import BaseTag from "@shared/components/ui/BaseTag.vue";
+import OpsTag from "../../components/feedback/OpsTag.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseDialog from "@shared/components/ui/BaseDialog.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
@@ -157,40 +157,36 @@ import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 
 export default {
   name: "SuperadminGovernance",
-  components: { OpsLoadError, OpsRefresh, HeadingSeparator, BaseCard, BaseTag, BaseButton, BaseDialog, BaseEmpty, BaseLoading },
+  mixins: [autoRefresh],
+  components: { OpsLoadError, HeadingSeparator, BaseCard, OpsTag, BaseButton, BaseDialog, BaseEmpty, BaseLoading },
   data() {
     return {
       users: [],
       content: [],
-      updatedAt: 0, loading: true,
-      loadFailed: false,
       saving: false,
       showResult: false,
       resultBody: "",
       pendingDisable: null,
     };
   },
-  created() {
-    this.load();
+  computed: {
+    refreshPaused() {
+      return this.saving || this.showResult || Boolean(this.pendingDisable);
+    },
   },
   methods: {
-    async load() {
-      this.loading = true;
-      this.loadFailed = false;
-      try {
-        const g = await fetchGovernance();
-        this.users = g.flaggedUsers;
-        this.content = g.flaggedContent;
-        this.updatedAt = Date.now();
-      } catch (e) {
-        this.loadFailed = true;
-      } finally {
-        this.loading = false;
-      }
+    fetchSnapshot: fetchGovernance,
+    applySnapshot({ flaggedUsers, flaggedContent }) {
+      this.users = flaggedUsers;
+      this.content = flaggedContent;
+    },
+    startSaving() {
+      this.cancelRefresh();
+      this.saving = true;
     },
     async dispose(item, kind) {
       if (this.saving) return;
-      this.saving = true;
+      this.startSaving();
       try {
         const updated = await disposeGovernanceFlag(item.id);
         item.status = updated.status;
@@ -204,7 +200,7 @@ export default {
     },
     async unlock(item) {
       if (this.saving) return;
-      this.saving = true;
+      this.startSaving();
       try {
         const updated = await unlockLoginFromGovernance(item.id);
         item.status = updated.status;
@@ -227,7 +223,7 @@ export default {
     },
     async setAllowlist(item, enabled) {
       if (this.saving) return;
-      this.saving = true;
+      this.startSaving();
       try {
         const updated = enabled
           ? await allowlistGovernanceUser(item.id)
@@ -246,7 +242,7 @@ export default {
     async disablePendingUser() {
       if (!this.pendingDisable || this.saving) return;
       const item = this.pendingDisable;
-      this.saving = true;
+      this.startSaving();
       try {
         const updated = await disableGovernanceUser(item.id);
         item.status = updated.status;
@@ -280,15 +276,8 @@ export default {
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
-.gov__note {
-  margin-top: 0.6rem;
-  font-size: 0.85rem;
-  opacity: 0.6;
-  line-height: 1.6;
-}
-.gov__section {
-  margin-top: 2rem;
-}
+.gov__section { margin-top: 1.2rem; }
+.gov__section + .gov__section { margin-top: 2rem; }
 .gov__sec-title {
   font-size: 1.2rem;
   margin-bottom: 1rem;
@@ -299,12 +288,14 @@ export default {
   gap: 0.8rem;
   list-style: none;
 }
-.gov__row {
+.gov__row, .gov__user, .gov__tags {
   display: flex;
   align-items: center;
   gap: 0.8rem;
   flex-wrap: wrap;
 }
+.gov__user { width: 100%; min-width: 0; }
+.gov__tags { gap: 0.5rem; }
 .gov__id {
   display: flex;
   flex-direction: column;
@@ -315,14 +306,9 @@ export default {
 .gov__name {
   font-size: 1rem;
 }
-.gov__reason {
+.gov__account, .gov__reason {
   font-size: 0.8rem;
-  opacity: 0.6;
-  margin-top: 0.2rem;
-}
-.gov__account {
-  font-size: 0.78rem;
-  opacity: 0.72;
+  color: var(--ink-secondary);
   margin-top: 0.2rem;
 }
 @media (max-width: 40rem) { .gov__main { padding: var(--page-heading-gap) 1rem 3rem; } }

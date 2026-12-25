@@ -12,7 +12,12 @@
       </thead>
       <tbody>
         <tr v-for="(row, i) in rows" :key="row.id || i">
-          <td v-for="c in columns" :key="c.key" :data-label="c.label" :class="`is-${c.align || 'left'}`">
+          <td
+            v-for="c in columns"
+            :key="c.key"
+            :data-label="c.label"
+            :class="[`is-${c.align || 'left'}`, { 'can-wrap': c.wrap }]"
+          >
             <slot :name="c.key" :row="row">{{ row[c.key] }}</slot>
           </td>
         </tr>
@@ -61,6 +66,16 @@ export default {
 .sa-table th.is-right {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.sa-table td.can-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 40.01rem) {
+  .sa-table .is-center {
+    padding-inline: 0.6rem;
+    text-align: center;
+  }
 }
 .sa-table thead th {
   background: var(--paper);

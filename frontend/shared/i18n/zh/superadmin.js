@@ -9,11 +9,9 @@ export default {
     },
     common: {
       retry: "重试",
-      refresh: "刷新",
       reset: "重置",
       count: "共 {count} 条记录",
-      updated: "更新于 {time}",
-      stale: "刷新失败，当前显示上次加载的告警。",
+      stale: "刷新失败，当前显示上次加载的数据。",
       loading: "加载中…",
       gotIt: "知道了",
       loadFailed: "加载失败，请稍后重试。",
@@ -38,7 +36,6 @@ export default {
     dashboard: {
       caption: "OPS · 运维总览",
       title: "运维总览",
-      note: "在线用户按近 15 分钟活跃账号去重，错误率按同期 5xx 请求计算。访问量按 API 请求次数统计，每分钟汇总。",
       metrics: {
         onlineUsers: "在线用户",
         requestsPerMin: "每分钟请求",
@@ -87,7 +84,6 @@ export default {
       enableHint: "确认启用 {name} 的账号？启用后需要重新登录。",
       caption: "OPS · 用户管理",
       title: "用户管理",
-      note: "查询平台账号并管理登录状态。禁用操作会立即终止该用户的现有会话。",
       empty: "暂无用户",
       colName: "用户",
       colRole: "角色",
@@ -136,7 +132,6 @@ export default {
       confirmRevoke: "确认撤销 {name}（{email}）的管理员权限？该账号将恢复为学生角色。",
       caption: "OPS · 管理员管理",
       title: "管理员管理",
-      note: "超级管理员可以任命已启用且完成邮箱验证的用户，并可撤销普通管理员角色。",
       appointTitle: "任命管理员",
       currentTitle: "现有管理员",
       searchPlaceholder: "输入姓名、邮箱或学号",
@@ -148,7 +143,6 @@ export default {
     governance: {
       caption: "OPS · 行为异常检测",
       title: "行为异常检测",
-      note: "系统依据登录锁定、提交频率、审核驳回等规则自动标记异常账号与内容，处置结果会记入操作日志。",
       flaggedUsers: "异常用户",
       emptyUsers: "暂无异常用户",
       disposeUser: "标记已复核",
@@ -181,7 +175,6 @@ export default {
       empty: "近 15 分钟暂无已汇总的接口请求。",
       caption: "OPS · 流量监控",
       title: "流量监控",
-      note: "按小时汇总最近 24 小时的 API 请求。下表列出近 15 分钟请求最多的 10 个接口，错误按 5xx 计，P95 取各分钟的最大值。",
       trafficTitle: "请求量趋势",
       endpointsTitle: "接口指标",
       colPath: "接口",
@@ -192,7 +185,6 @@ export default {
     alerts: {
       caption: "OPS · 告警中心",
       title: "告警中心",
-      note: "告警由运行指标自动触发；确认与静默会立即保存并记入操作日志。",
       empty: "暂无告警",
       filters: {
         all: "全部",
@@ -217,7 +209,6 @@ export default {
       forUser: "用户 #{id} 的账号操作记录",
       caption: "OPS · 操作日志",
       title: "操作日志",
-      note: "按时间倒序查看账号变更、审核、告警与系统事件。",
       empty: "暂无操作日志",
       colActor: "操作人",
       colAction: "操作",
@@ -253,7 +244,6 @@ export default {
       colNewResults: "新增成果",
       caption: "OPS · 运行统计",
       title: "运行统计",
-      note: "按北京时间统计最近 6 个自然月。访问量按 API 请求次数计算，项目和成果按首次创建时间计入，重提不重复计算。",
       totals: {
         users: "累计用户",
         projects: "累计项目",

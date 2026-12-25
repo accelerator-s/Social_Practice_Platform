@@ -2,7 +2,6 @@
   <div class="usr__main">
     <HeadingSeparator :caption="$t('superadmin.users.caption')" />
     <h1 class="usr__title">{{ $t("superadmin.users.title") }}</h1>
-    <p class="usr__note">{{ $t("superadmin.users.note") }}</p>
 
     <form class="usr__filters" @submit.prevent="applyFilters">
       <input v-model.trim="filters.query" type="search" maxlength="160" :aria-label="$t('superadmin.users.searchPlaceholder')" :placeholder="$t('superadmin.users.searchPlaceholder')" />
@@ -33,9 +32,9 @@
         </template>
         <template #role="{ row }">{{ roleLabel(row.role) }}</template>
         <template #status="{ row }">
-          <BaseTag :variant="row.status === 'active' ? 'surface' : 'solid'">
+          <OpsTag :status="row.status">
             {{ row.status === "active" ? $t("superadmin.users.statusActive") : $t("superadmin.users.statusDisabled") }}
-          </BaseTag>
+          </OpsTag>
         </template>
         <template #action="{ row }">
           <BaseButton
@@ -60,7 +59,7 @@
 import BasePagination from "@shared/components/ui/BasePagination.vue";
 import { fetchUsers } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
-import BaseTag from "@shared/components/ui/BaseTag.vue";
+import OpsTag from "../../components/feedback/OpsTag.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import AccountStatusDialog from "../../components/users/AccountStatusDialog.vue";
 import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
@@ -72,7 +71,7 @@ const ROLE_KEYS = { superadmin: "roleSuperadmin", admin: "roleAdmin", student: "
 
 export default {
   name: "UserList",
-  components: { HeadingSeparator, BaseTag, BaseButton, AccountStatusDialog, OpsLoadError, BaseEmpty, BaseLoading, BasePagination, SuperadminTable },
+  components: { HeadingSeparator, OpsTag, BaseButton, AccountStatusDialog, OpsLoadError, BaseEmpty, BaseLoading, BasePagination, SuperadminTable },
   data() {
     return {
       users: [], filters: { query: "", role: "", status: "" },
@@ -83,12 +82,12 @@ export default {
   computed: {
     columns() {
       return [
-        { key: "name", label: this.$t("superadmin.users.colName") },
-        { key: "email", label: this.$t("superadmin.users.colEmail") },
+        { key: "name", label: this.$t("superadmin.users.colName"), wrap: true },
+        { key: "email", label: this.$t("superadmin.users.colEmail"), wrap: true },
         { key: "role", label: this.$t("superadmin.users.colRole") },
-        { key: "status", label: this.$t("superadmin.users.colStatus") },
-        { key: "joinedAt", label: this.$t("superadmin.users.colJoinedAt") },
-        { key: "action", label: this.$t("superadmin.users.colAction"), align: "right" },
+        { key: "status", label: this.$t("superadmin.users.colStatus"), align: "center" },
+        { key: "joinedAt", label: this.$t("superadmin.users.colJoinedAt"), wrap: true },
+        { key: "action", label: this.$t("superadmin.users.colAction"), align: "center" },
       ];
     },
   },
@@ -139,11 +138,10 @@ export default {
 <style scoped>
 .usr__main { max-width: 64rem; margin: 0 auto; padding: var(--page-heading-gap) 2rem 4rem; }
 .usr__title { font-weight: 700; font-size: 2.2rem; margin-top: 0.6rem; }
-.usr__note { margin: 0.6rem 0 1.4rem; font-size: 0.85rem; opacity: 0.65; line-height: 1.6; }
-.usr__filters { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 9rem auto auto; gap: 0.6rem; margin-bottom: 1.2rem; }
+.usr__filters { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 9rem auto auto; gap: 0.6rem; margin: 1.2rem 0; }
 .usr__filters input, .usr__filters select { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; transition: border-color 0.18s, box-shadow 0.18s; }
 .usr__filters input:focus, .usr__filters select:focus { outline: none; border-color: var(--pencil); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent); }
-.usr__link { font: inherit; padding: 0; border: none; background: transparent; color: var(--ink); cursor: pointer; transition: color 0.18s ease, transform 0.16s ease; }
+.usr__link { max-width: 100%; overflow-wrap: anywhere; font: inherit; padding: 0; border: none; background: transparent; color: var(--ink); cursor: pointer; transition: color 0.18s ease, transform 0.16s ease; }
 .usr__link:hover { color: var(--pencil); transform: translateX(2px); }
 .usr__link:active { transform: translateX(0); }
 .usr__count { font-size: 0.82rem; color: var(--ink-secondary); margin-bottom: 0.7rem; }

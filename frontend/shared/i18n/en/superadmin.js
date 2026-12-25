@@ -9,11 +9,9 @@ export default {
     },
     common: {
       retry: "Retry",
-      refresh: "Refresh",
       reset: "Reset",
       count: "{count} records",
-      updated: "Updated at {time}",
-      stale: "Refresh failed. Showing the last available alerts.",
+      stale: "Refresh failed. Showing the last available data.",
       loading: "Loading…",
       gotIt: "Got it",
       loadFailed: "Failed to load. Please try again later.",
@@ -38,7 +36,6 @@ export default {
     dashboard: {
       caption: "OPS · Overview",
       title: "Ops Overview",
-      note: "Online users are distinct accounts active in the last 15 minutes. Error rate covers 5xx responses in that period. Visits count API requests, aggregated every minute.",
       metrics: {
         onlineUsers: "Online Users",
         requestsPerMin: "Requests / min",
@@ -87,7 +84,6 @@ export default {
       enableHint: "Enable the account for {name}? They will need to sign in again.",
       caption: "OPS · User Management",
       title: "User Management",
-      note: "Search platform accounts and manage sign-in status. Disabling an account terminates its active sessions.",
       empty: "No users yet",
       colName: "User",
       colRole: "Role",
@@ -136,7 +132,6 @@ export default {
       confirmRevoke: "Revoke admin access for {name} ({email}) and restore the student role?",
       caption: "OPS · Admin Management",
       title: "Admin Management",
-      note: "Super admins can appoint active, email-verified users and revoke regular admin roles.",
       appointTitle: "Appoint an admin",
       currentTitle: "Current admins",
       searchPlaceholder: "Enter a name, email, or student ID",
@@ -148,7 +143,6 @@ export default {
     governance: {
       caption: "OPS · Anomaly Detection",
       title: "Anomaly Detection",
-      note: "Accounts and content are flagged automatically by rules such as login lockouts, submission frequency and review rejections; dispositions are recorded in the audit log.",
       flaggedUsers: "Flagged Users",
       emptyUsers: "No flagged users yet",
       disposeUser: "Mark reviewed",
@@ -181,7 +175,6 @@ export default {
       empty: "No aggregated requests in the last 15 minutes.",
       caption: "OPS · Traffic Monitoring",
       title: "Traffic Monitoring",
-      note: "Hourly API requests for the last 24 hours. The table shows the 10 busiest endpoints in the last 15 minutes. Errors count 5xx responses. P95 is the highest per-minute P95.",
       trafficTitle: "Request Trend",
       endpointsTitle: "Endpoint Metrics",
       colPath: "Endpoint",
@@ -192,7 +185,6 @@ export default {
     alerts: {
       caption: "OPS · Alerts",
       title: "Alerts",
-      note: "Alerts fire automatically from runtime metrics; acknowledge and silence are saved immediately and recorded in the audit log.",
       empty: "No alerts",
       filters: {
         all: "All",
@@ -217,7 +209,6 @@ export default {
       forUser: "Account history for user #{id}",
       caption: "OPS · Audit Log",
       title: "Audit Log",
-      note: "Review account changes, decisions, alerts and system events, newest first.",
       empty: "No audit logs yet",
       colActor: "Actor",
       colAction: "Action",
@@ -253,7 +244,6 @@ export default {
       colNewResults: "New outcomes",
       caption: "OPS · Run Stats",
       title: "Run Stats",
-      note: "Six calendar months in China Standard Time. Visits count API requests. Projects and outcomes are counted once at creation, including those later resubmitted.",
       totals: {
         users: "Total Users",
         projects: "Total Projects",

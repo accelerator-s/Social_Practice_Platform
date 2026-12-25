@@ -3,13 +3,11 @@
   <div class="mon__main">
     <HeadingSeparator :caption="$t('superadmin.monitoring.caption')" />
     <h1 class="mon__title">{{ $t("superadmin.monitoring.title") }}</h1>
-    <p class="mon__note">{{ $t("superadmin.monitoring.note") }}</p>
 
-    <OpsRefresh :updated-at="updatedAt" :busy="loading" @refresh="load" />
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <OpsLoadError v-else-if="loadFailed" @retry="load" />
+    <OpsLoadError v-else-if="loadFailed || stale" :stale="stale" @retry="load()" />
 
-    <template v-else>
+    <template v-if="!loading && !loadFailed">
       <section class="mon__section">
         <h2 class="mon__sec-title">{{ $t("superadmin.monitoring.trafficTitle") }}</h2>
         <BaseCard pad="md" radius="8px">
@@ -32,7 +30,7 @@
 <script>
 import { fetchMonitoring } from "@shared/data/superadmin.js";
 import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
-import OpsRefresh from "../../components/feedback/OpsRefresh.vue";
+import autoRefresh from "../../mixins/auto-refresh.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
@@ -44,9 +42,10 @@ import SuperadminTable from "../../components/data-table/SuperadminTable.vue";
 
 export default {
   name: "TrafficMonitoring",
-  components: { OpsLoadError, OpsRefresh, HeadingSeparator, BaseLoading, BaseCard, BaseEmpty, ChartPanel, SuperadminTable },
+  mixins: [autoRefresh],
+  components: { OpsLoadError, HeadingSeparator, BaseLoading, BaseCard, BaseEmpty, ChartPanel, SuperadminTable },
   data() {
-    return { themeVersion: 0, traffic: [], endpoints: [], updatedAt: 0, loading: true, loadFailed: false };
+    return { themeVersion: 0, traffic: [], endpoints: [] };
   },
   computed: {
     columns() {
@@ -78,23 +77,13 @@ export default {
   },
   created() {
     this._offTheme = onThemeChange(() => { this.themeVersion++; });
-    this.load();
   },
   beforeDestroy() { this._offTheme(); },
   methods: {
-    async load() {
-      this.loading = true;
-      this.loadFailed = false;
-      try {
-        const m = await fetchMonitoring();
-        this.traffic = m.traffic;
-        this.endpoints = m.endpoints;
-        this.updatedAt = Date.now();
-      } catch (e) {
-        this.loadFailed = true;
-      } finally {
-        this.loading = false;
-      }
+    fetchSnapshot: fetchMonitoring,
+    applySnapshot({ traffic, endpoints }) {
+      this.traffic = traffic;
+      this.endpoints = endpoints;
     },
   },
 };
@@ -111,15 +100,8 @@ export default {
   font-size: clamp(1.6rem, 3.5vw, 2.4rem);
   margin-top: 0.6rem;
 }
-.mon__note {
-  margin-top: 0.6rem;
-  font-size: 0.85rem;
-  opacity: 0.6;
-  line-height: 1.6;
-}
-.mon__section {
-  margin-top: 2rem;
-}
+.mon__section { margin-top: 1.2rem; }
+.mon__section + .mon__section { margin-top: 2rem; }
 .mon__sec-title {
   font-size: 1.2rem;
   margin-bottom: 1rem;
