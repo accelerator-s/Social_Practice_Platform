@@ -5,10 +5,7 @@
 
     <form class="aud__filters" @submit.prevent="search">
       <input v-model.trim="query" type="search" maxlength="160" :aria-label="$t('superadmin.audit.placeholder')" :placeholder="$t('superadmin.audit.placeholder')" />
-      <select v-model="action" :aria-label="$t('superadmin.audit.colAction')">
-        <option value="">{{ $t("superadmin.audit.allActions") }}</option>
-        <option v-for="code in actions" :key="code" :value="code">{{ actionLabel(code) }}</option>
-      </select>
+      <BaseSelect v-model="action" class="aud__action" :options="actionOptions" :aria-label="$t('superadmin.audit.colAction')" />
       <BaseButton type="submit" size="sm">{{ $t("superadmin.users.search") }}</BaseButton>
       <BaseButton variant="outline" size="sm" @click="reset">{{ $t("superadmin.common.reset") }}</BaseButton>
     </form>
@@ -47,6 +44,7 @@
 import { fetchAuditLogs } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
+import BaseSelect from "@shared/components/ui/form/BaseSelect.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BasePagination from "@shared/components/ui/BasePagination.vue";
@@ -79,7 +77,7 @@ const ACTION_KEYS = {
 
 export default {
   name: "AuditLog",
-  components: { HeadingSeparator, BaseButton, BaseEmpty, BaseLoading, BasePagination, OpsLoadError, SuperadminTable },
+  components: { HeadingSeparator, BaseButton, BaseSelect, BaseEmpty, BaseLoading, BasePagination, OpsLoadError, SuperadminTable },
   data() {
     return {
       logs: [], page: 1, total: 0, loading: true, loadFailed: false, sequence: 0,
@@ -88,6 +86,12 @@ export default {
   },
   computed: {
     targetUserId() { return this.$route.query.targetUserId; },
+    actionOptions() {
+      return [
+        { value: "", label: this.$t("superadmin.audit.allActions") },
+        ...this.actions.map((code) => ({ value: code, label: this.actionLabel(code) })),
+      ];
+    },
     columns() {
       return [
         { key: "actor", label: this.$t("superadmin.audit.colActor") },
@@ -152,7 +156,7 @@ export default {
   margin-top: 0.6rem;
 }
 .aud__filters { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
-.aud__filters input, .aud__filters select {
+.aud__filters input {
   padding: 0.55rem 0.7rem;
   background: var(--surface);
   color: var(--ink);
@@ -162,7 +166,8 @@ export default {
   min-width: 0;
 }
 .aud__filters input { flex: 1 1 16rem; }
-.aud__filters select { flex: 0 1 13rem; }
+.aud__action { flex: 0 1 13rem; min-width: 0; }
+.aud__action >>> .base-select__trigger { padding: 0.55rem 0.7rem; }
 .aud__filters :focus-visible { outline: 2px solid var(--pencil); outline-offset: 2px; }
 .aud__scope, .aud__count { margin: 0.8rem 0; font-size: 0.84rem; color: var(--ink-secondary); }
 .aud__main a { color: var(--pencil); }
@@ -173,6 +178,6 @@ export default {
   .aud__main { padding: var(--page-heading-gap) 1rem 3rem; }
   .aud__target { min-width: 0; }
   .aud__filters input { flex-basis: 100%; }
-  .aud__filters select { flex: 1 1 7rem; }
+  .aud__action { flex: 1 1 7rem; }
 }
 </style>

@@ -48,9 +48,13 @@
           <section class="trend">
             <header>
               <h5>{{ $t('outcome.board.trend') }} · {{ $t('outcome.board.times', { n: submissions }) }}</h5>
-              <select v-model.number="days" :aria-label="$t('outcome.board.trend')" @change="hover = null">
-                <option v-for="n in [7,14,30]" :key="n" :value="n">{{ $t('outcome.board.days', { n }) }}</option>
-              </select>
+              <BaseSelect
+                class="trend__days"
+                :value="days"
+                :options="dayOptions"
+                :aria-label="$t('outcome.board.trend')"
+                @input="changeDays"
+              />
             </header>
             <div class="bars" @mouseleave="hover = null">
               <button v-for="([date, count], i) in series" :key="date" type="button"
@@ -73,9 +77,11 @@
 </template>
 <script>
 import { http, apiPath } from '@shared/data/http-client.js';
+import BaseSelect from '@shared/components/ui/form/BaseSelect.vue';
 
 export default {
   name: 'OutcomeDashboard',
+  components: { BaseSelect },
   props: { projectId: [String, Number], status: String, refreshKey: String },
   data: () => ({
     expanded: true, data: null, failed: false, days: 14, hover: null, request: 0,
@@ -105,10 +111,17 @@ export default {
     series() { return Object.entries(this.data.trend).sort(([a], [b]) => a.localeCompare(b)).slice(-this.days); },
     submissions() { return this.series.reduce((sum, [, n]) => sum + n, 0); },
     peak() { return Math.max(1, ...this.series.map(([, n]) => n)); },
+    dayOptions() {
+      return [7, 14, 30].map((n) => ({ value: n, label: this.$t('outcome.board.days', { n }) }));
+    },
   },
   watch: { refreshKey: 'load' },
   created() { this.load(); },
   methods: {
+    changeDays(days) {
+      this.days = days;
+      this.hover = null;
+    },
     async load() {
       const request = ++this.request;
       this.failed = false;
@@ -125,8 +138,8 @@ export default {
 header, footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; }
 h4, h5 { margin: 0; font-weight: 600; font-size: .95rem; }
 h5 { font-size: .88rem; }
-button, select { font: inherit; cursor: pointer; color: inherit; border: 0; background: transparent; }
-.toggle, select { font-size: .82rem; color: var(--pencil); padding: .3rem; background: var(--surface); }
+button { font: inherit; cursor: pointer; color: inherit; border: 0; background: transparent; }
+.toggle { font-size: .82rem; color: var(--pencil); padding: .3rem; background: var(--surface); }
 .figures, .charts { display: grid; gap: .7rem; margin-top: .7rem; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .figures > *, .charts > section { min-width: 0; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); text-align: left; }
 .figures button:hover, .figures button[aria-pressed=true] { border-color: var(--pencil); background: var(--accent-soft); }
@@ -147,6 +160,7 @@ button, select { font: inherit; cursor: pointer; color: inherit; border: 0; back
 .author div { flex: 1; background: var(--border); border-radius: 5px; }
 .author i { display: block; background: #31816c; height: .5rem; border-radius: 5px; }
 .trend { grid-column: 1 / -1; }
+.trend__days { flex: none; width: 9.5rem; }
 .bars { height: 7rem; display: flex; border-bottom: 1px solid var(--border); }
 .bars button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 1; min-width: 0; padding: 0; font-size: .72rem; }
 .bars i { background: #31816c; width: min(63%, 2rem); border-radius: 4px 4px 0 0; margin-top: .2rem; }

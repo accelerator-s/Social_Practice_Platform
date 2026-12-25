@@ -61,7 +61,8 @@ try {
   await page.getByRole('heading', { name: '成果', exact: true }).waitFor();
   const board = page.locator('.stats');
   await board.getByText('50%', { exact: true }).waitFor();
-  await board.locator('select').selectOption('7');
+  await board.locator('.base-select__trigger').click();
+  await page.getByRole('option', { name: '近 7 天' }).click();
   assert.equal(await board.locator('.bars button').count(), 7);
   const rejected = board.locator('.figures button').last();
   await rejected.click();

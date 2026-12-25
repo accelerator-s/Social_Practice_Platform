@@ -79,10 +79,13 @@
             :aria-label="$t('outcome.catalogSearch')" :placeholder="$t('outcome.catalogSearch')"
             @input="scheduleSearch" @keydown.enter.prevent="load(1)" />
         </div>
-        <select v-model="sort" :aria-label="$t('outcome.order')" @change="load(1)">
-          <option value="newest">{{ $t('outcome.newest') }}</option>
-          <option value="oldest">{{ $t('outcome.oldest') }}</option>
-        </select>
+        <BaseSelect
+          class="pub-results__sort"
+          :value="sort"
+          :options="sortOptions"
+          :aria-label="$t('outcome.order')"
+          @input="changeSort"
+        />
       </div>
       <div v-if="canShowResults" class="pub-results__filters" role="tablist">
         <button
@@ -134,6 +137,7 @@ import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseIcon from "@shared/components/ui/BaseIcon.vue";
+import BaseSelect from "@shared/components/ui/form/BaseSelect.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BasePagination from "@shared/components/ui/BasePagination.vue";
 import ResultGalleryCard from "../../components/results/ResultGalleryCard.vue";
@@ -161,6 +165,7 @@ export default {
     BaseGrid,
     BaseEmpty,
     BaseIcon,
+    BaseSelect,
     BaseLoading,
     BasePagination,
     ResultGalleryCard,
@@ -195,6 +200,12 @@ export default {
     },
     filters() {
       return FILTERS.map((f) => ({ value: f.value, label: this.$t(f.labelKey) }));
+    },
+    sortOptions() {
+      return [
+        { value: "newest", label: this.$t("outcome.newest") },
+        { value: "oldest", label: this.$t("outcome.oldest") },
+      ];
     },
     canShowResults() {
       return this.viewMode === "all" || !!this.selectedProject;
@@ -243,6 +254,11 @@ export default {
     },
     setType(value) {
       this.type = value;
+      this.load(1);
+    },
+    changeSort(value) {
+      if (value === this.sort) return;
+      this.sort = value;
       this.load(1);
     },
     setViewMode(value) {
@@ -356,7 +372,7 @@ export default {
 }
 .pub-results__tools { display: flex; flex-wrap: wrap; max-width: 60rem; gap: .65rem; margin: 1rem 0; }
 .pub-results__tools .pub-results__search { flex: 1 1 16rem; min-width: 0; }
-.pub-results__tools select { font: inherit; padding: .6rem; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; }
+.pub-results__sort { flex: 0 0 10rem; }
 .pub-results__search {
   display: flex;
   align-items: center;

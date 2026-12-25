@@ -1,5 +1,5 @@
 <!-- 下拉：自定义列表：触发器同输入框盒型，展开面板支持浅绿选中行 + 绿勾（原生 option 无法定制）。
-     对外 API 与旧版一致：v-model / options / placeholder / id / disabled / required / invalid，事件 input、blur。
+     对外 API 与旧版一致：v-model / options / placeholder / id / disabled / required / invalid / ariaLabel，事件 input、blur。
      选项行用 mousedown.prevent 保持焦点在触发器上，真正失焦时才发 blur，保证 BaseForm 校验时序不变。 -->
 <template>
   <div class="base-select" :class="{ 'is-invalid': invalid, 'is-disabled': disabled, 'is-open': open }">
@@ -11,6 +11,7 @@
       :disabled="disabled"
       aria-haspopup="listbox"
       :aria-expanded="open ? 'true' : 'false'"
+      :aria-label="ariaLabel || null"
       :aria-required="required ? 'true' : null"
       :aria-invalid="invalid ? 'true' : null"
       :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : null"
@@ -66,6 +67,7 @@ export default {
     disabled: { type: Boolean, default: false },
     required: { type: Boolean, default: false },
     invalid: { type: Boolean, default: false },
+    ariaLabel: { type: String, default: "" },
   },
   data() {
     return { open: false, activeIndex: -1 };

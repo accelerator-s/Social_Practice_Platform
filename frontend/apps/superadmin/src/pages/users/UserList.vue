@@ -5,17 +5,8 @@
 
     <form class="usr__filters" @submit.prevent="applyFilters">
       <input v-model.trim="filters.query" type="search" maxlength="160" :aria-label="$t('superadmin.users.searchPlaceholder')" :placeholder="$t('superadmin.users.searchPlaceholder')" />
-      <select v-model="filters.role" :aria-label="$t('superadmin.users.filterRole')">
-        <option value="">{{ $t("superadmin.users.allRoles") }}</option>
-        <option value="student">{{ roleLabel("student") }}</option>
-        <option value="admin">{{ roleLabel("admin") }}</option>
-        <option value="superadmin">{{ roleLabel("superadmin") }}</option>
-      </select>
-      <select v-model="filters.status" :aria-label="$t('superadmin.users.filterStatus')">
-        <option value="">{{ $t("superadmin.users.allStatuses") }}</option>
-        <option value="active">{{ $t("superadmin.users.statusActive") }}</option>
-        <option value="disabled">{{ $t("superadmin.users.statusDisabled") }}</option>
-      </select>
+      <BaseSelect v-model="filters.role" class="usr__filter" :options="roleOptions" :aria-label="$t('superadmin.users.filterRole')" />
+      <BaseSelect v-model="filters.status" class="usr__filter" :options="statusOptions" :aria-label="$t('superadmin.users.filterStatus')" />
       <BaseButton type="submit" size="sm">{{ $t("superadmin.users.search") }}</BaseButton>
       <BaseButton variant="outline" size="sm" @click="reset">{{ $t("superadmin.common.reset") }}</BaseButton>
     </form>
@@ -57,6 +48,7 @@
 
 <script>
 import BasePagination from "@shared/components/ui/BasePagination.vue";
+import BaseSelect from "@shared/components/ui/form/BaseSelect.vue";
 import { fetchUsers } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import OpsTag from "../../components/feedback/OpsTag.vue";
@@ -71,7 +63,7 @@ const ROLE_KEYS = { superadmin: "roleSuperadmin", admin: "roleAdmin", student: "
 
 export default {
   name: "UserList",
-  components: { HeadingSeparator, OpsTag, BaseButton, AccountStatusDialog, OpsLoadError, BaseEmpty, BaseLoading, BasePagination, SuperadminTable },
+  components: { HeadingSeparator, OpsTag, BaseButton, BaseSelect, AccountStatusDialog, OpsLoadError, BaseEmpty, BaseLoading, BasePagination, SuperadminTable },
   data() {
     return {
       users: [], filters: { query: "", role: "", status: "" },
@@ -80,6 +72,19 @@ export default {
     };
   },
   computed: {
+    roleOptions() {
+      return [
+        { value: "", label: this.$t("superadmin.users.allRoles") },
+        ...["student", "admin", "superadmin"].map((role) => ({ value: role, label: this.roleLabel(role) })),
+      ];
+    },
+    statusOptions() {
+      return [
+        { value: "", label: this.$t("superadmin.users.allStatuses") },
+        { value: "active", label: this.$t("superadmin.users.statusActive") },
+        { value: "disabled", label: this.$t("superadmin.users.statusDisabled") },
+      ];
+    },
     columns() {
       return [
         { key: "name", label: this.$t("superadmin.users.colName"), wrap: true },
@@ -139,8 +144,10 @@ export default {
 .usr__main { max-width: 64rem; margin: 0 auto; padding: var(--page-heading-gap) 2rem 4rem; }
 .usr__title { font-weight: 700; font-size: 2.2rem; margin-top: 0.6rem; }
 .usr__filters { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 9rem auto auto; gap: 0.6rem; margin: 1.2rem 0; }
-.usr__filters input, .usr__filters select { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; transition: border-color 0.18s, box-shadow 0.18s; }
-.usr__filters input:focus, .usr__filters select:focus { outline: none; border-color: var(--pencil); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent); }
+.usr__filters input { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; transition: border-color 0.18s, box-shadow 0.18s; }
+.usr__filters input:focus { outline: none; border-color: var(--pencil); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent); }
+.usr__filter { min-width: 0; }
+.usr__filter >>> .base-select__trigger { padding: 0.55rem 0.7rem; }
 .usr__link { max-width: 100%; overflow-wrap: anywhere; font: inherit; padding: 0; border: none; background: transparent; color: var(--ink); cursor: pointer; transition: color 0.18s ease, transform 0.16s ease; }
 .usr__link:hover { color: var(--pencil); transform: translateX(2px); }
 .usr__link:active { transform: translateX(0); }
