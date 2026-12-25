@@ -19,7 +19,7 @@ export default {
   metaInfo() {
     return {
       title: this.$t("superadmin.app.title"),
-      htmlAttrs: { lang: "zh-CN" },
+      htmlAttrs: { lang: this.$i18n.locale === "en" ? "en" : "zh-CN" },
     };
   },
   data() {

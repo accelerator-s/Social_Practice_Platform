@@ -59,7 +59,7 @@ public class SuperadminUserService {
         int size
     ) {
         permissions.requirePermission(currentUser, PermissionKeys.ACCOUNT_READ_ANY);
-        if (page < 0 || size < 1 || size > 100) {
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
             throw badRequest("INVALID_PAGE", "分页参数不合法");
         }
         Page<User> result = users.search(
@@ -131,7 +131,8 @@ public class SuperadminUserService {
                 "user",
                 String.valueOf(target.getId()),
                 target.getName(),
-                ip
+                ip,
+                next == UserStatus.DISABLED ? reason : null
             );
         }
         return SuperadminUserDetailResponse.from(target);

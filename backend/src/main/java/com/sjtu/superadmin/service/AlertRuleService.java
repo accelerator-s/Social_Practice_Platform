@@ -109,7 +109,8 @@ public class AlertRuleService {
 
     private void fire(AlertLevel level, String title, String source, String dedupeKey) {
         Instant now = Instant.now();
-        OpsAlert alert = alerts.findByDedupeKey(dedupeKey).orElse(null);
+        // 与人工处置共用行锁，避免定时扫描覆盖刚刚确认或静默的状态。
+        OpsAlert alert = alerts.findByDedupeKeyForUpdate(dedupeKey).orElse(null);
         if (alert == null) {
             alert = new OpsAlert();
             alert.setLevel(level);
@@ -130,6 +131,10 @@ public class AlertRuleService {
             && alert.getStatusChangedAt() != null
             && alert.getStatusChangedAt().isBefore(now.minus(properties.refireWindow()))) {
             alert.setStatus(AlertStatus.FIRING);
+            alert.setStatusChangedAt(now);
+            alert.setStatusChangedBy(null);
+            audit.record(null, AuditLogService.SYSTEM_ACTOR, "alert.fire",
+                "alert", String.valueOf(alert.getId()), title, null);
         }
         alerts.save(alert);
     }

@@ -68,6 +68,33 @@ class AuthAccessControlIntegrationTest extends AuthIntegrationTestSupport {
     }
 
     @Test
+    void existingSessionsFollowRoleAndStatusChanges() throws Exception {
+        createUser("root@sjtu.edu.cn", null, Role.SUPERADMIN, UserStatus.ACTIVE, true);
+        User user = createUser("member@sjtu.edu.cn", null, Role.STUDENT, UserStatus.ACTIVE, true);
+        String root = loginCookie("root@sjtu.edu.cn");
+        String first = loginCookie(user.getEmail());
+        String second = loginCookie(user.getEmail());
+        String reviews = "/api/admin/projects/review-stats";
+        assertThat(get(reviews, first).statusCode()).isEqualTo(403);
+        assertThat(postJson("/api/superadmin/admins", root, Map.of("userId", user.getId())).statusCode()).isEqualTo(200);
+        assertThat(get(reviews, first).statusCode()).isEqualTo(200);
+        assertThat(get("/api/superadmin/users", first).statusCode()).isEqualTo(403);
+        assertThat(delete("/api/superadmin/admins/" + user.getId(), root).statusCode()).isEqualTo(200);
+        assertThat(get(reviews, second).statusCode()).isEqualTo(403);
+        String path = "/api/superadmin/users/" + user.getId() + "/status";
+        assertThat(putJson(path, root, Map.of("status", "disabled", "reason", "违反平台使用规定")).statusCode())
+            .isEqualTo(200);
+        assertThat(login(user.getEmail(), LOGIN_PASSWORD).statusCode()).isEqualTo(403);
+        for (String cookie : java.util.List.of(first, second)) {
+            assertThat(get("/api/account/me", cookie).statusCode()).isEqualTo(401);
+            assertThat(postJson("/api/workspace/projects/submit", cookie, Map.of()).statusCode()).isEqualTo(401);
+        }
+        assertThat(putJson(path, root, Map.of("status", "active")).statusCode()).isEqualTo(200);
+        assertThat(get("/api/account/me", first).statusCode()).isEqualTo(401);
+        assertThat(get("/api/account/me", second).statusCode()).isEqualTo(401);
+    }
+
+    @Test
     void superadminCanListAdmins() throws Exception {
         createUser("root@sjtu.edu.cn", null, Role.SUPERADMIN, UserStatus.ACTIVE, true);
         createUser("admin@sjtu.edu.cn", null, Role.ADMIN, UserStatus.ACTIVE, true);

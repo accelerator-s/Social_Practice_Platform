@@ -62,12 +62,23 @@ public class AuditLogService {
     }
 
     @Transactional(readOnly = true)
-    public AuditLogPageResponse page(AuthenticatedUser currentUser, int page, int size) {
+    public AuditLogPageResponse page(
+        AuthenticatedUser currentUser, String action, Long targetUserId, String query, int page, int size
+    ) {
         permissions.requirePermission(currentUser, PermissionKeys.OPS_AUDIT_READ);
-        if (page < 0 || size < 1 || size > 100) {
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "分页参数不合法");
         }
-        Page<AuditLog> result = logs.findAllByOrderByIdDesc(PageRequest.of(page, size));
+        if ((action != null && action.length() > 64) || (query != null && query.length() > 160)
+            || (targetUserId != null && targetUserId < 1)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_QUERY", "日志筛选条件不合法");
+        }
+        Page<AuditLog> result = logs.search(
+            action == null || action.isBlank() ? null : action.strip(),
+            targetUserId == null ? null : targetUserId.toString(),
+            query == null || query.isBlank() ? null : query.strip(),
+            PageRequest.of(page, size)
+        );
         return new AuditLogPageResponse(
             result.getContent().stream().map(AuditLogPageResponse.AuditLogItem::from).toList(),
             result.getTotalElements(),

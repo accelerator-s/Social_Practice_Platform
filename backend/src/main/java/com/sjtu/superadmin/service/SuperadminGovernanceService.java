@@ -15,6 +15,7 @@ import com.sjtu.user.domain.User;
 import com.sjtu.user.repository.UserRepository;
 import com.sjtu.superadmin.dto.UserStatusUpdateRequest;
 import java.time.Instant;
+import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,7 +69,7 @@ public class SuperadminGovernanceService {
         permissions.requirePermission(currentUser, PermissionKeys.OPS_GOVERN);
         GovernanceFlag flag = flags.findByIdForUpdate(flagId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "FLAG_NOT_FOUND", "治理标记不存在"));
-        if (flag.getStatus() == FlagStatus.HANDLED) {
+        if (flag.getStatus() != FlagStatus.ACTIVE) {
             throw new BusinessException(HttpStatus.CONFLICT, "FLAG_ALREADY_HANDLED", "该标记已处置");
         }
         flag.setStatus(FlagStatus.HANDLED);
@@ -98,10 +99,15 @@ public class SuperadminGovernanceService {
         }
         User user = users.findById(flag.getSubjectId())
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "用户不存在"));
-        rateLimits.deleteByRateKey(LOGIN_RATE_PREFIX + user.getEmail().toLowerCase());
-        flag.setStatus(FlagStatus.HANDLED);
-        flag.setHandledAt(Instant.now());
-        flag.setHandledBy(currentUser.id());
+        String rateKey = LOGIN_RATE_PREFIX + user.getEmail().toLowerCase(Locale.ROOT);
+        if (rateLimits.deleteActiveLock(rateKey, Instant.now()) == 0) {
+            throw new BusinessException(HttpStatus.CONFLICT, "LOGIN_NOT_LOCKED", "登录锁定已解除或过期");
+        }
+        if (flag.getStatus() != FlagStatus.ALLOWLISTED) {
+            flag.setStatus(FlagStatus.HANDLED);
+            flag.setHandledAt(Instant.now());
+            flag.setHandledBy(currentUser.id());
+        }
         audit.record(currentUser.id(), currentUser.user().getName(), "login-lock.unlock",
             "user", String.valueOf(user.getId()), "从治理台快捷解封 " + user.getEmail(), ip);
         return GovernanceDisposeResponse.from(flag);
@@ -138,11 +144,14 @@ public class SuperadminGovernanceService {
     public GovernanceDisposeResponse disableUser(AuthenticatedUser currentUser, Long flagId, String ip) {
         permissions.requirePermission(currentUser, PermissionKeys.OPS_GOVERN);
         GovernanceFlag flag = lockUserFlag(flagId);
+        String reason = "治理台禁用：" + flag.getReason();
         userService.updateStatus(currentUser, flag.getSubjectId(),
-            new UserStatusUpdateRequest("disabled", "登录失败异常，由治理台禁用"), ip);
-        flag.setStatus(FlagStatus.HANDLED);
-        flag.setHandledAt(Instant.now());
-        flag.setHandledBy(currentUser.id());
+            new UserStatusUpdateRequest("disabled", reason.substring(0, Math.min(200, reason.length()))), ip);
+        if (flag.getStatus() != FlagStatus.ALLOWLISTED) {
+            flag.setStatus(FlagStatus.HANDLED);
+            flag.setHandledAt(Instant.now());
+            flag.setHandledBy(currentUser.id());
+        }
         return GovernanceDisposeResponse.from(flag);
     }
 
@@ -158,7 +167,7 @@ public class SuperadminGovernanceService {
     private boolean unlockAvailable(GovernanceFlag flag) {
         if (!LOGIN_LOCK_RULE.equals(flag.getRuleKey())) return false;
         return users.findById(flag.getSubjectId())
-            .flatMap(user -> rateLimits.findByRateKey(LOGIN_RATE_PREFIX + user.getEmail().toLowerCase()))
+            .flatMap(user -> rateLimits.findByRateKey(LOGIN_RATE_PREFIX + user.getEmail().toLowerCase(Locale.ROOT)))
             .filter(limit -> limit.getLockedUntil() != null && limit.getLockedUntil().isAfter(Instant.now()))
             .isPresent();
     }

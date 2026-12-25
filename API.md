@@ -85,8 +85,8 @@ admin 全部业务路由标 `meta.requiresAuth` 且 `roles: ["admin", "superadmi
 | GET | `/superadmin/:locale/users/:userId` | `superadmin.users.detail` | 用户详情 |
 | GET | `/superadmin/:locale/governance` | `superadmin.governance` | 行为异常检测 |
 | GET | `/superadmin/:locale/monitoring` | `superadmin.monitoring` | 流量监控 |
-| GET | `/superadmin/:locale/alerts` | `superadmin.alerts` | 告警中心 |
-| GET | `/superadmin/:locale/audit` | `superadmin.audit` | 操作日志 |
+| GET | `/superadmin/:locale/alerts` | `superadmin.alerts` | 告警中心，`status` 可选 `firing`、`acknowledged`、`silenced`，省略时查看全部 |
+| GET | `/superadmin/:locale/audit` | `superadmin.audit` | 操作日志，支持 `?targetUserId=123` 查看针对该用户的操作 |
 | GET | `/superadmin/:locale/stats` | `superadmin.stats` | 运行统计 |
 | GET | `/superadmin/*` | - | 重定向到 `/superadmin/:locale`（偏好语言） |
 

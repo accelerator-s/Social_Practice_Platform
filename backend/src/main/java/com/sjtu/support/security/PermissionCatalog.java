@@ -27,13 +27,13 @@ public final class PermissionCatalog {
 
         if (role == Role.ADMIN || role == Role.SUPERADMIN) {
             permissions.add(PermissionKeys.ADMIN_ACCESS);
-            permissions.add(PermissionKeys.ACCOUNT_READ_ANY);
             permissions.add(PermissionKeys.PROJECT_REVIEW);
             permissions.add(PermissionKeys.PROJECT_MANAGE);
             permissions.add(PermissionKeys.OUTCOME_REVIEW);
         }
         if (role == Role.SUPERADMIN) {
             permissions.add(PermissionKeys.SUPERADMIN_ACCESS);
+            permissions.add(PermissionKeys.ACCOUNT_READ_ANY);
             permissions.add(PermissionKeys.ADMIN_MANAGE);
             permissions.add(PermissionKeys.ACCOUNT_MANAGE_ANY);
             permissions.add(PermissionKeys.OPS_MONITOR);

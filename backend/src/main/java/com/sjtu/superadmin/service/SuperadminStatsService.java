@@ -80,7 +80,9 @@ public class SuperadminStatsService {
             points.add(new RunStatsResponse.MonthlyPoint(
                 month.toString(),
                 visitsByMonth.getOrDefault(month, 0L),
-                users.countCreatedInRange(start, end)
+                users.countCreatedInRange(start, end),
+                projects.countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(start, end),
+                outcomes.countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(start, end)
             ));
         }
         return points;

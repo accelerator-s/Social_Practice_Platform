@@ -1,30 +1,45 @@
-<!-- 操作日志：只读的操作流水，分页读取。 -->
 <template>
   <div class="aud__main">
     <HeadingSeparator :caption="$t('superadmin.audit.caption')" />
     <h1 class="aud__title">{{ $t("superadmin.audit.title") }}</h1>
     <p class="aud__note">{{ $t("superadmin.audit.note") }}</p>
 
+    <form class="aud__filters" @submit.prevent="search">
+      <input v-model.trim="query" type="search" maxlength="160" :aria-label="$t('superadmin.audit.placeholder')" :placeholder="$t('superadmin.audit.placeholder')" />
+      <select v-model="action" :aria-label="$t('superadmin.audit.colAction')">
+        <option value="">{{ $t("superadmin.audit.allActions") }}</option>
+        <option v-for="code in actions" :key="code" :value="code">{{ actionLabel(code) }}</option>
+      </select>
+      <BaseButton type="submit" size="sm">{{ $t("superadmin.users.search") }}</BaseButton>
+      <BaseButton variant="outline" size="sm" @click="reset">{{ $t("superadmin.common.reset") }}</BaseButton>
+    </form>
+    <div v-if="targetUserId" class="aud__scope">
+      <router-link :to="$loc({ name: $routes.superadmin.users.detail, params: { userId: targetUserId } })">
+        {{ $t("superadmin.audit.forUser", { id: targetUserId }) }}
+      </router-link>
+    </div>
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <template v-else-if="loadFailed" />
-
+    <OpsLoadError v-else-if="loadFailed" @retry="load" />
+    <BaseEmpty v-else-if="!logs.length" :text="$t('superadmin.audit.empty')" icon="clipboard" />
     <template v-else>
-      <BaseEmpty v-if="!logs.length" :text="$t('superadmin.audit.empty')" icon="clipboard" />
-      <template v-else>
-        <SuperadminTable :columns="columns" :rows="logs">
-          <template #action="{ row }">{{ actionLabel(row.action) }}</template>
-        </SuperadminTable>
-
-        <div v-if="totalPages > 1" class="aud__pager">
-          <BaseButton variant="outline" size="sm" :disabled="page === 0" @click="changePage(page - 1)">
-            {{ $t("superadmin.users.previous") }}
-          </BaseButton>
-          <span>{{ $t("superadmin.users.page", { current: page + 1, total: totalPages }) }}</span>
-          <BaseButton variant="outline" size="sm" :disabled="page + 1 >= totalPages" @click="changePage(page + 1)">
-            {{ $t("superadmin.users.next") }}
-          </BaseButton>
-        </div>
-      </template>
+      <p class="aud__count" role="status">{{ $t("superadmin.common.count", { count: total }) }}</p>
+      <SuperadminTable :columns="columns" :rows="logs">
+        <template #actor="{ row }">
+          <span>{{ row.actor }}<small v-if="row.actorId"> #{{ row.actorId }}</small></span>
+        </template>
+        <template #action="{ row }">{{ actionLabel(row.action) }}</template>
+        <template #target="{ row }">
+          <div class="aud__target">
+            <router-link v-if="row.targetType === 'user' && isId(row.targetId)" :to="$loc({ name: $routes.superadmin.users.detail, params: { userId: row.targetId } })">
+              {{ row.target }} · #{{ row.targetId }}
+            </router-link>
+            <span v-else>{{ row.target }}<small v-if="row.targetId && row.target !== row.targetType + '#' + row.targetId"> · {{ row.targetId }}</small></span>
+            <small v-if="row.detail" class="aud__detail">{{ row.detail }}</small>
+          </div>
+        </template>
+        <template #ip="{ row }">{{ row.ip || "—" }}</template>
+      </SuperadminTable>
+      <BasePagination :page="page" :total="total" :page-size="20" @change="changePage" />
     </template>
   </div>
 </template>
@@ -35,9 +50,10 @@ import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator
 import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
+import BasePagination from "@shared/components/ui/BasePagination.vue";
+import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
 import SuperadminTable from "../../components/data-table/SuperadminTable.vue";
 
-// action 机器码 → i18n 键；后端新增动作码时缺失映射则回退展示原码。
 const ACTION_KEYS = {
   "user.disable": "userDisable",
   "user.enable": "userEnable",
@@ -49,6 +65,8 @@ const ACTION_KEYS = {
   "outcome.reject": "outcomeReject",
   "project.online": "projectOnline",
   "project.offline": "projectOffline",
+  "project.location-image": "projectLocationImage",
+  "upload.rejected": "uploadRejected",
   "project.map-config": "projectMapConfig",
   "governance.dispose-user": "governanceDisposeUser",
   "governance.dispose-content": "governanceDisposeContent",
@@ -62,11 +80,15 @@ const ACTION_KEYS = {
 
 export default {
   name: "AuditLog",
-  components: { HeadingSeparator, BaseButton, BaseEmpty, BaseLoading, SuperadminTable },
+  components: { HeadingSeparator, BaseButton, BaseEmpty, BaseLoading, BasePagination, OpsLoadError, SuperadminTable },
   data() {
-    return { logs: [], page: 0, totalPages: 0, loading: true, loadFailed: false };
+    return {
+      logs: [], page: 1, total: 0, loading: true, loadFailed: false, sequence: 0,
+      action: "", query: "", applied: {}, actions: Object.keys(ACTION_KEYS),
+    };
   },
   computed: {
+    targetUserId() { return this.$route.query.targetUserId; },
     columns() {
       return [
         { key: "actor", label: this.$t("superadmin.audit.colActor") },
@@ -77,22 +99,34 @@ export default {
       ];
     },
   },
-  created() {
-    this.load();
+  watch: {
+    targetUserId: { immediate: true, handler() { this.search(); } },
   },
   methods: {
+    isId(value) { return typeof value === "string" && /^[1-9]\d*$/.test(value); },
+    search() {
+      this.applied = { query: this.query, action: this.action, targetUserId: this.targetUserId };
+      this.changePage(1);
+    },
+    reset() {
+      this.action = "";
+      this.query = "";
+      if (this.targetUserId) this.$router.replace(this.$loc({ name: this.$routes.superadmin.audit }));
+      else this.search();
+    },
     async load() {
+      const seq = ++this.sequence;
       this.loading = true;
       this.loadFailed = false;
       try {
-        const result = await fetchAuditLogs({ page: this.page, size: 50 });
+        const result = await fetchAuditLogs({ ...this.applied, page: this.page - 1, size: 20 });
+        if (seq !== this.sequence) return;
         this.logs = result.items;
-        this.totalPages = result.totalPages;
-      } catch (e) {
-        this.loadFailed = true;
-        this.$notify(this.$t("superadmin.common.loadFailed"));
+        this.total = result.totalElements;
+      } catch (error) {
+        if (seq === this.sequence) this.loadFailed = true;
       } finally {
-        this.loading = false;
+        if (seq === this.sequence) this.loading = false;
       }
     },
     changePage(page) {
@@ -125,12 +159,28 @@ export default {
   opacity: 0.6;
   line-height: 1.6;
 }
-.aud__pager {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.8rem;
-  margin-top: 1.3rem;
-  font-size: 0.82rem;
+.aud__filters { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.aud__filters input, .aud__filters select {
+  padding: 0.55rem 0.7rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  min-width: 0;
+}
+.aud__filters input { flex: 1 1 16rem; }
+.aud__filters select { flex: 0 1 13rem; }
+.aud__filters :focus-visible { outline: 2px solid var(--pencil); outline-offset: 2px; }
+.aud__scope, .aud__count { margin: 0.8rem 0; font-size: 0.84rem; color: var(--ink-secondary); }
+.aud__main a { color: var(--pencil); }
+.aud__main small { color: var(--ink-secondary); font-size: 0.78rem; }
+.aud__target { min-width: 9rem; max-width: 21rem; white-space: normal; overflow-wrap: anywhere; }
+.aud__detail { display: block; margin-top: 0.25rem; }
+@media (max-width: 40rem) {
+  .aud__main { padding: var(--page-heading-gap) 1rem 3rem; }
+  .aud__target { min-width: 0; }
+  .aud__filters input { flex-basis: 100%; }
+  .aud__filters select { flex: 1 1 7rem; }
 }
 </style>

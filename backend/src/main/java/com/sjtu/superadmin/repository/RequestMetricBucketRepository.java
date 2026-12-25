@@ -35,7 +35,7 @@ public interface RequestMetricBucketRepository extends JpaRepository<RequestMetr
         from RequestMetricBucket m
         where m.bucketStart >= :cutoff
         group by m.path
-        order by sum(m.requestCount) desc
+        order by sum(m.requestCount) desc, m.path asc
         """)
     List<Object[]> aggregateByPathSince(@Param("cutoff") Instant cutoff);
 

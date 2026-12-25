@@ -88,6 +88,7 @@
               v-for="item in group.items"
               :key="item.name"
               class="console__navlink"
+              :class="{ 'console__navlink--current': isCurrent(item) }"
               :to="$loc({ name: item.name })"
             >
               <BaseIcon :name="item.icon" :size="18" />
@@ -134,6 +135,7 @@
               v-for="item in group.items"
               :key="item.name"
               class="console__navlink"
+              :class="{ 'console__navlink--current': isCurrent(item) }"
               :to="$loc({ name: item.name })"
               @click.native="drawerOpen = false"
             >
@@ -166,7 +168,7 @@ export default {
     brandKey: { type: String, required: true },
     // 品牌链接和「概览」都跳转到控制台首页。
     homeName: { type: String, required: true },
-    // 左侧分组导航：[{ caption, items: [{ name, key, icon }] }]。
+    // detailName 让详情页沿用列表的导航高亮。
     navGroups: { type: Array, required: true },
     // 可选：顶栏跨控制台切换入口 { key, target }（target 为 crossAppUrl 键）。
     consoleSwitch: { type: Object, default: null },
@@ -223,6 +225,10 @@ export default {
     if (this._offTheme) this._offTheme();
   },
   methods: {
+    isCurrent(item) {
+      const { name } = this.$route;
+      return name && (name === item.name || name === item.detailName);
+    },
     closeAccountMenu() {
       this.accountMenuOpen = false;
       this.$refs.accountTrigger?.focus();
@@ -256,10 +262,12 @@ export default {
   position: relative;
   z-index: 10;
   flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
 }
 .console__brand {
   /* 窄屏英文标题较长时截断，避免把右侧操作挤出屏幕被裁切。 */
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -338,7 +346,7 @@ export default {
   color: var(--pencil);
   background: var(--paper);
 }
-.console__navlink.router-link-exact-active {
+.console__navlink--current {
   color: var(--pencil);
   background: var(--accent-soft);
 }
@@ -388,9 +396,11 @@ export default {
   }
   /* 窄屏收紧顶栏内边距与操作间距，给标题与右侧按钮留出更多横向空间。 */
   .console__topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
   }
   .console__actions {
+    grid-column: 2;
     gap: 0.5rem;
   }
 }
@@ -399,15 +409,11 @@ export default {
   .console__language {
     display: none;
   }
-  .console__brand {
-    max-width: calc(100vw - 12rem);
-  }
 }
 .console__compact-actions { display: none; }
 .console__compact-actions button { border: 0; background: transparent; font: inherit; text-align: left; }
-@media (max-width: 20rem) {
+@media (max-width: 26rem) {
   .compact-hide { display: none; }
   .console__compact-actions { display: block; }
-  .console__brand { max-width: calc(100vw - 5rem); }
 }
 </style>

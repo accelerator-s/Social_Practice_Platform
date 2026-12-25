@@ -160,6 +160,7 @@ class SuperadminAlertIntegrationTest extends SuperadminOpsTestSupport {
         alertRules.evaluateOnce();
         assertThat(opsAlerts.findByDedupeKey("alert:login-locks").orElseThrow().getStatus())
             .isEqualTo(AlertStatus.FIRING);
+        assertThat(auditLogs.count()).isEqualTo(auditCount + 1);
     }
 
     @Test
@@ -188,7 +189,12 @@ class SuperadminAlertIntegrationTest extends SuperadminOpsTestSupport {
         assertThat(json(unlocked).get("unlockAvailable").asBoolean()).isFalse();
         assertThat(json(unlocked).get("status").asText()).isEqualTo("acknowledged");
         assertThat(rateLimits.findByRateKey("login:email:locked@sjtu.edu.cn")).isEmpty();
-        assertThat(auditLogs.findAll()).anyMatch(log -> "login-lock.unlock".equals(log.getAction()));
+        assertThat(auditLogs.findAll()).anyMatch(log -> "login-lock.unlock".equals(log.getAction())
+            && locked.getId().toString().equals(log.getTargetId()));
+        long count = auditLogs.count();
+        assertThat(put("/api/superadmin/alerts/" + alert.getId() + "/unlock-login", root, null).statusCode())
+            .isEqualTo(409);
+        assertThat(auditLogs.count()).isEqualTo(count);
     }
 
     @Test
@@ -236,6 +242,23 @@ class SuperadminAlertIntegrationTest extends SuperadminOpsTestSupport {
         log.setTargetId("avatar");
         log.setDetail(errorCode);
         auditLogs.save(log);
+    }
+
+    @Test
+    void statusFilterRunsBeforePaginationAndTiesHaveStableOrder() throws Exception {
+        createUser("root@sjtu.edu.cn", "超管", Role.SUPERADMIN);
+        String root = loginCookie("root@sjtu.edu.cn");
+        Instant now = Instant.now();
+        OpsAlert earlier = insertAlert(AlertStatus.FIRING, "older", now.minusSeconds(60));
+        OpsAlert later = insertAlert(AlertStatus.FIRING, "newer", now.minusSeconds(60));
+        insertAlert(AlertStatus.ACKNOWLEDGED, "closed", now);
+        String path = "/api/superadmin/alerts?size=1&status=firing";
+        HttpResponse<String> page = get(path, root);
+        assertThat(page.headers().firstValue("X-Total-Count")).contains("2");
+        assertThat(json(page).get(0).get("id").asLong()).isEqualTo(later.getId());
+        assertThat(json(get(path + "&page=1", root)).get(0).get("id").asLong()).isEqualTo(earlier.getId());
+        assertThat(get(path + "&page=-1", root).statusCode()).isEqualTo(400);
+        assertThat(get("/api/superadmin/alerts?status=unknown", root).statusCode()).isEqualTo(400);
     }
 
     private OpsAlert insertAlert(AlertStatus status, String dedupeKey, Instant firedAt) {

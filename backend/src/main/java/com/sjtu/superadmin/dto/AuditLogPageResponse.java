@@ -13,7 +13,10 @@ public record AuditLogPageResponse(
     int totalPages
 ) {
 
-    public record AuditLogItem(Long id, String actor, String action, String target, String at, String ip) {
+    public record AuditLogItem(
+        Long id, String actor, String action, String target, String at, String ip,
+        String actorId, String targetType, String targetId, String detail
+    ) {
 
         private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
         private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -25,7 +28,11 @@ public record AuditLogPageResponse(
                 log.getAction(),
                 targetText(log),
                 FORMAT.format(log.getCreatedAt().atZone(ZONE)),
-                log.getIp()
+                log.getIp(),
+                log.getActorId() == null ? null : log.getActorId().toString(),
+                log.getTargetType(),
+                log.getTargetId(),
+                log.getDetail()
             );
         }
 

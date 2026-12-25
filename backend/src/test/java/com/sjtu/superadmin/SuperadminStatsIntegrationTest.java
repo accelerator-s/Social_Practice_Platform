@@ -50,6 +50,10 @@ class SuperadminStatsIntegrationTest extends SuperadminOpsTestSupport {
         assertThat(monthly.get(5).get("month").asText()).isEqualTo(current.toString());
         assertThat(monthly.get(5).get("visits").asLong()).isEqualTo(30);
         assertThat(monthly.get(5).get("newUsers").asLong()).isEqualTo(3);
+        assertThat(monthly.get(5).get("newProjects").asLong()).isOne();
+        assertThat(monthly.get(5).get("newResults").asLong()).isOne();
+        assertThat(monthly.get(4).get("newProjects").asLong()).isZero();
+        assertThat(monthly.get(4).get("newResults").asLong()).isZero();
         assertThat(monthly.get(4).get("visits").asLong()).isEqualTo(20);
         assertThat(monthly.get(4).get("newUsers").asLong()).isZero();
         // 7 个月前的访问不落在窗口里。

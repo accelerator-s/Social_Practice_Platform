@@ -5,7 +5,7 @@
     <p class="usr__note">{{ $t("superadmin.users.note") }}</p>
 
     <form class="usr__filters" @submit.prevent="applyFilters">
-      <input v-model.trim="filters.query" type="search" :placeholder="$t('superadmin.users.searchPlaceholder')" />
+      <input v-model.trim="filters.query" type="search" maxlength="160" :aria-label="$t('superadmin.users.searchPlaceholder')" :placeholder="$t('superadmin.users.searchPlaceholder')" />
       <select v-model="filters.role" :aria-label="$t('superadmin.users.filterRole')">
         <option value="">{{ $t("superadmin.users.allRoles") }}</option>
         <option value="student">{{ roleLabel("student") }}</option>
@@ -18,15 +18,18 @@
         <option value="disabled">{{ $t("superadmin.users.statusDisabled") }}</option>
       </select>
       <BaseButton type="submit" size="sm">{{ $t("superadmin.users.search") }}</BaseButton>
+      <BaseButton variant="outline" size="sm" @click="reset">{{ $t("superadmin.common.reset") }}</BaseButton>
     </form>
 
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
 
+    <OpsLoadError v-else-if="loadFailed" @retry="load" />
     <template v-else>
+      <p class="usr__count" role="status">{{ $t("superadmin.common.count", { count: total }) }}</p>
       <BaseEmpty v-if="!users.length" :text="$t('superadmin.users.empty')" icon="users" />
       <SuperadminTable v-else :columns="columns" :rows="users">
         <template #name="{ row }">
-          <button class="usr__link" type="button" @click="open(row)">{{ row.name }}</button>
+          <button class="usr__link" type="button" @click="open(row)">{{ row.name || "#" + row.id }}</button>
         </template>
         <template #role="{ row }">{{ roleLabel(row.role) }}</template>
         <template #status="{ row }">
@@ -39,41 +42,28 @@
             v-if="row.role !== 'superadmin'"
             variant="outline"
             size="sm"
-            @click="toggle(row)"
+            @click="pendingUser = row"
           >
             {{ row.status === "active" ? $t("superadmin.users.disable") : $t("superadmin.users.enable") }}
           </BaseButton>
         </template>
       </SuperadminTable>
 
-      <div v-if="totalPages > 1" class="usr__pager">
-        <BaseButton variant="outline" size="sm" :disabled="page === 0" @click="changePage(page - 1)">
-          {{ $t("superadmin.users.previous") }}
-        </BaseButton>
-        <span>{{ $t("superadmin.users.page", { current: page + 1, total: totalPages }) }}</span>
-        <BaseButton variant="outline" size="sm" :disabled="page + 1 >= totalPages" @click="changePage(page + 1)">
-          {{ $t("superadmin.users.next") }}
-        </BaseButton>
-      </div>
+      <BasePagination :page="page + 1" :total="total" :page-size="20" @change="changePage" />
     </template>
 
-    <BaseDialog :open="!!pendingDisable" :title="$t('superadmin.users.disableTitle')" size="sm" @close="closeDisable">
-      <p>{{ $t("superadmin.users.disableHint", { name: pendingDisable && pendingDisable.name }) }}</p>
-      <textarea v-model.trim="disableReason" class="usr__reason" rows="4" maxlength="200"></textarea>
-      <template #footer>
-        <BaseButton variant="outline" @click="closeDisable">{{ $t("superadmin.users.cancel") }}</BaseButton>
-        <BaseButton :disabled="saving" @click="confirmDisable">{{ $t("superadmin.users.confirmDisable") }}</BaseButton>
-      </template>
-    </BaseDialog>
+    <AccountStatusDialog :user="pendingUser" @close="pendingUser = null" @saved="onSaved" />
   </div>
 </template>
 
 <script>
-import { fetchUsers, updateUserStatus } from "@shared/data/superadmin.js";
+import BasePagination from "@shared/components/ui/BasePagination.vue";
+import { fetchUsers } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
-import BaseDialog from "@shared/components/ui/BaseDialog.vue";
+import AccountStatusDialog from "../../components/users/AccountStatusDialog.vue";
+import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import SuperadminTable from "../../components/data-table/SuperadminTable.vue";
@@ -82,13 +72,12 @@ const ROLE_KEYS = { superadmin: "roleSuperadmin", admin: "roleAdmin", student: "
 
 export default {
   name: "UserList",
-  components: { HeadingSeparator, BaseTag, BaseButton, BaseDialog, BaseEmpty, BaseLoading, SuperadminTable },
+  components: { HeadingSeparator, BaseTag, BaseButton, AccountStatusDialog, OpsLoadError, BaseEmpty, BaseLoading, BasePagination, SuperadminTable },
   data() {
     return {
       users: [], filters: { query: "", role: "", status: "" },
-      page: 0, totalPages: 0, loading: true, saving: false, error: "",
-      pendingDisable: null, disableReason: "", dialogError: "",
-      loadSequence: 0,
+      applied: {}, page: 0, total: 0, loading: true, loadFailed: false,
+      pendingUser: null, loadSequence: 0,
     };
   },
   computed: {
@@ -108,59 +97,37 @@ export default {
     async load() {
       const sequence = ++this.loadSequence;
       this.loading = true;
-      this.error = "";
+      this.loadFailed = false;
       try {
-        const result = await fetchUsers({ ...this.filters, page: this.page, size: 20 });
+        const result = await fetchUsers({ ...this.applied, page: this.page, size: 20 });
         if (sequence !== this.loadSequence) return;
+        this.total = result.totalElements;
+        if (this.page > 0 && this.page >= result.totalPages) {
+          this.page = Math.max(0, result.totalPages - 1);
+          return this.load();
+        }
         this.users = result.items;
-        this.totalPages = result.totalPages;
       } catch (error) {
         if (sequence !== this.loadSequence) return;
-        this.error = this.$notify(this.$t("superadmin.common.loadFailed"));
+        this.loadFailed = true;
       } finally {
         if (sequence === this.loadSequence) this.loading = false;
       }
     },
-    applyFilters() { this.page = 0; this.load(); },
-    changePage(page) { this.page = page; this.load(); },
+    applyFilters() { this.applied = { ...this.filters }; this.page = 0; this.load(); },
+    reset() {
+      this.filters = { query: "", role: "", status: "" };
+      this.applyFilters();
+    },
+    changePage(page) { this.page = page - 1; this.load(); },
     roleLabel(role) {
       const key = ROLE_KEYS[role];
       return key ? this.$t(`superadmin.users.${key}`) : role;
     },
-    async toggle(user) {
-      if (user.status === "active") {
-        this.pendingDisable = user;
-        this.disableReason = "";
-        this.dialogError = "";
-        return;
-      }
-      await this.setStatus(user, "active", "");
-    },
-    async setStatus(user, status, reason) {
-      this.saving = true;
-      this.error = "";
-      try {
-        const updated = await updateUserStatus(user.id, status, reason);
-        Object.assign(user, updated);
-        this.closeDisable();
-      } catch (error) {
-        if (this.pendingDisable) this.dialogError = this.$notify(this.$t("superadmin.common.actionFailed"));
-        else this.error = this.$notify(this.$t("superadmin.common.actionFailed"));
-      } finally {
-        this.saving = false;
-      }
-    },
-    confirmDisable() {
-      if (!this.disableReason || this.disableReason.length < 5) {
-        this.dialogError = this.$notify(this.$t("superadmin.users.reasonRequired"));
-        return;
-      }
-      this.setStatus(this.pendingDisable, "disabled", this.disableReason);
-    },
-    closeDisable() {
-      this.pendingDisable = null;
-      this.disableReason = "";
-      this.dialogError = "";
+    onSaved() {
+      this.pendingUser = null;
+      // 状态变更可能使该用户离开筛选结果，重新核对总数和末页。
+      this.load();
     },
     open(user) {
       this.$router.push(this.$loc({ name: this.$routes.superadmin.users.detail, params: { userId: user.id } }));
@@ -173,14 +140,16 @@ export default {
 .usr__main { max-width: 64rem; margin: 0 auto; padding: var(--page-heading-gap) 2rem 4rem; }
 .usr__title { font-weight: 700; font-size: 2.2rem; margin-top: 0.6rem; }
 .usr__note { margin: 0.6rem 0 1.4rem; font-size: 0.85rem; opacity: 0.65; line-height: 1.6; }
-.usr__filters { display: grid; grid-template-columns: minmax(12rem, 1fr) 10rem 10rem auto; gap: 0.6rem; margin-bottom: 1.2rem; }
-.usr__filters input, .usr__filters select, .usr__reason { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; transition: border-color 0.18s, box-shadow 0.18s; }
-.usr__filters input:focus, .usr__filters select:focus, .usr__reason:focus { outline: none; border-color: var(--pencil); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent); }
+.usr__filters { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 9rem auto auto; gap: 0.6rem; margin-bottom: 1.2rem; }
+.usr__filters input, .usr__filters select { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 0.55rem 0.7rem; font: inherit; transition: border-color 0.18s, box-shadow 0.18s; }
+.usr__filters input:focus, .usr__filters select:focus { outline: none; border-color: var(--pencil); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 15%, transparent); }
 .usr__link { font: inherit; padding: 0; border: none; background: transparent; color: var(--ink); cursor: pointer; transition: color 0.18s ease, transform 0.16s ease; }
 .usr__link:hover { color: var(--pencil); transform: translateX(2px); }
 .usr__link:active { transform: translateX(0); }
-.usr__pager { display: flex; justify-content: center; align-items: center; gap: 0.8rem; margin-top: 1.3rem; font-size: 0.82rem; }
-.usr__reason { margin-top: 0.8rem; resize: vertical; }
-.usr__error { color: var(--danger); font-size: 0.84rem; margin: 0.6rem 0; }
-@media (max-width: 48rem) { .usr__main { padding: var(--page-heading-gap) 1rem 3rem; } .usr__filters { grid-template-columns: 1fr 1fr; } .usr__filters input { grid-column: 1 / -1; } }
+.usr__count { font-size: 0.82rem; color: var(--ink-secondary); margin-bottom: 0.7rem; }
+@media (max-width: 65rem) {
+  .usr__main { padding: var(--page-heading-gap) 1rem 3rem; }
+  .usr__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .usr__filters input { grid-column: 1 / -1; }
+}
 </style>

@@ -209,7 +209,8 @@ public class AuthService {
             throw e;
         }
 
-        User user = users.findByEmailIgnoreCase(account).orElse(null);
+        // 与禁用账号共用用户行锁，确保登录签发的会话也在撤销范围内。
+        User user = users.findLoginAccountForUpdate(account).orElse(null);
         if (user == null) {
             rateLimits.recordLoginFailure(ip, account);
             auditLogger.loginFailure(account, ip, "unknown_account");

@@ -22,9 +22,12 @@ public class SuperadminAuditLogController {
     @GetMapping
     public AuditLogPageResponse page(
         @AuthenticationPrincipal AuthenticatedUser currentUser,
+        @RequestParam(required = false) String action,
+        @RequestParam(required = false) Long targetUserId,
+        @RequestParam(required = false) String query,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "50") int size
     ) {
-        return auditLogs.page(currentUser, page, size);
+        return auditLogs.page(currentUser, action, targetUserId, query, page, size);
     }
 }

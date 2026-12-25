@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,7 +51,9 @@ public class SuperadminOverviewService {
         long onlineUsers = sessions.countOnlineUsers(now.minus(ONLINE_WINDOW), now);
         // 每分钟请求数取最近一个已落库的完整分钟桶，当前分钟还在内存里累积。
         Instant latestBucket = metrics.findLatestBucketStart();
-        long requestsPerMin = latestBucket == null ? 0 : metrics.sumRequestsAt(latestBucket);
+        Instant previousMinute = now.truncatedTo(ChronoUnit.MINUTES).minus(1, ChronoUnit.MINUTES);
+        long requestsPerMin = latestBucket == null || latestBucket.isBefore(previousMinute)
+            ? 0 : metrics.sumRequestsAt(latestBucket);
         long activeAlerts = alerts.countByStatus(AlertStatus.FIRING);
         Instant errorCutoff = now.minus(ERROR_RATE_WINDOW);
         long requests = metrics.sumRequestsSince(errorCutoff);

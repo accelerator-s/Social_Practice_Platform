@@ -18,9 +18,9 @@ export function registerGuards(
     if (!currentUserPromise) {
       currentUserPromise = Promise.resolve()
         .then(() => resolveCurrentUser())
-        .catch((error) => {
+        .finally(() => {
+          // 只合并并发请求。切换页面时重新核验账号状态及管理员权限。
           currentUserPromise = null;
-          throw error;
         });
     }
     return currentUserPromise;
@@ -55,7 +55,7 @@ export function registerGuards(
       }
     }
 
-    if (to.meta.requiresAuth && !isAuthenticated()) {
+    if (to.meta.requiresAuth && !(requiresUser ? currentUser : isAuthenticated())) {
       window.location.assign(crossAppUrl("login", { locale, returnTo: to.fullPath }));
       next(false);
       return;
@@ -70,7 +70,7 @@ export function registerGuards(
       return;
     }
 
-    if (to.meta.roles && !to.meta.roles.includes(getRole())) {
+    if (to.meta.roles && !to.meta.roles.includes(currentUser ? currentUser.role : getRole())) {
       if (onForbidden) {
         onForbidden({ locale });
         next(false);

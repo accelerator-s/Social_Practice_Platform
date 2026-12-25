@@ -12,6 +12,14 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> 
 
     Optional<AuthSession> findByTokenHash(String tokenHash);
 
+    // 只写活跃时间，避免并发请求把已经被禁用或退出的会话写回未撤销状态。
+    @Modifying
+    @Query("""
+        update AuthSession s set s.lastSeenAt = :now
+        where s.id = :id and s.revokedAt is null and s.expiresAt > :now
+        """)
+    int touchIfActive(@Param("id") Long id, @Param("now") Instant now);
+
     @Modifying
     @Query("""
         update AuthSession session

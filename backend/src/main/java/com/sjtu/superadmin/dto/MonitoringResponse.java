@@ -7,9 +7,9 @@ public record MonitoringResponse(
     List<EndpointMetric> endpoints
 ) {
 
-    public record TrafficPoint(String time, long requests) {
+    public record TrafficPoint(String time, long requests, long errors) {
     }
 
-    public record EndpointMetric(String path, double qps, int p95, double errRate) {
+    public record EndpointMetric(String path, double qps, int p95, double errRate, long requests, long errors) {
     }
 }

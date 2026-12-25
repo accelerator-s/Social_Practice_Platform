@@ -10,6 +10,6 @@ public record RunStatsResponse(
     public record Totals(long users, long projects, long results, long visitsToday) {
     }
 
-    public record MonthlyPoint(String month, long visits, long newUsers) {
+    public record MonthlyPoint(String month, long visits, long newUsers, long newProjects, long newResults) {
     }
 }

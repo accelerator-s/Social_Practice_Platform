@@ -61,7 +61,7 @@ cp .env.example .env         # 必填 DB_USERNAME / DB_PASSWORD、APP_BOOTSTRAP_
 
 ### 三、配置并启动前端
 
-前端是四个独立应用（portal / unauth / admin / superadmin），各自一个 dev server；portal（5173）作为唯一入口，把 `/unauth`、`/admin`、`/superadmin` 前缀代理到各自端口，`/api` 代理到后端 8080。跨应用跳转和登录态都依赖同源，所以本地要把四个一起起，并且**只从 `http://localhost:5173` 访问**。
+前端是四个独立应用（portal / unauth / admin / superadmin），各自一个 dev server。portal（5173）把 `/unauth`、`/admin`、`/superadmin` 前缀代理到各自端口，`/api` 代理到后端 8080。本地联调时请同时启动四个应用，建议从 `http://localhost:5173` 进入。
 
 ```bash
 cd frontend
@@ -71,11 +71,18 @@ npm run dev:all              # 一键启动 portal:5173 / unauth:5174 / admin:51
 
 `dev:all` 用 `concurrently` 同时拉起四个应用，Ctrl-C 一并停掉。各应用开了 `strictPort`：端口被占会直接报错而非静默改端口，避免 portal 挤到 5174 与 unauth 撞车。只想单独调试某个应用时仍可用 `npm run dev:portal` / `dev:unauth` / `dev:admin` / `dev:superadmin`。
 
-> 不要直接打开 `:5174` / `:5175` / `:5176`：登录 cookie 按来源存，从子应用端口登录会让 portal（5173）看不到会话，页面之间就衔接不上。
+> 同一主机名下的四个端口共享登录 Cookie。跨应用跳转时端口可能变化，请勿混用 `localhost` 和 `127.0.0.1`。
 
 ### 四、登录
 
-打开 `http://localhost:5173`，跳到登录页后，**账号填 `admin`（无需 `@sjtu.edu.cn` 后缀）**，密码为上面设置的 `APP_BOOTSTRAP_PASSWORD`。学生用交大邮箱注册，验证码发送到注册邮箱；登录时同样可只填邮箱前缀，后端会自动补全 `@sjtu.edu.cn`。
+打开 [登录页](http://localhost:5173/unauth/zh/login)，**账号填 `admin`（无需 `@sjtu.edu.cn` 后缀）**，初始密码为上面设置的 `APP_BOOTSTRAP_PASSWORD`。学生用交大邮箱注册，验证码发送到注册邮箱。登录时同样可只填邮箱前缀，后端会自动补全 `@sjtu.edu.cn`。
+
+### 运维控制台联调
+
+1. 用超级管理员打开 [运维总览](http://localhost:5173/superadmin/zh)。另开一个独立浏览器会话登录已验证的测试学生账号。
+2. 在「管理员管理」任命该学生，确认其可以访问审核台，访问运维台仍返回 403。撤销管理员后再访问审核台，确认权限已收回。
+3. 在「用户管理」填写原因并禁用该账号，确认原会话的下一次受保护请求返回 401。重新启用后，原会话仍无效，需要重新登录。
+4. 从用户详情查看该账号的操作记录，核对任免、启停的操作人、时间和禁用原因。对照 [运维统计口径](backend/README.md#运维统计口径) 检查总览和统计页。
 
 ## 部署方式
 
