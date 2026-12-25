@@ -10,8 +10,12 @@ import com.sjtu.support.security.AuthenticatedUser;
 import com.sjtu.support.security.PermissionKeys;
 import com.sjtu.support.security.PermissionService;
 import com.sjtu.support.security.SecurityRateLimitRepository;
+import com.sjtu.user.domain.User;
+import com.sjtu.user.repository.UserRepository;
 import java.time.Instant;
-import java.util.List;
+import java.util.Locale;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,25 +31,37 @@ public class SuperadminAlertService {
     private final PermissionService permissions;
     private final AuditLogService audit;
     private final SecurityRateLimitRepository rateLimits;
+    private final UserRepository users;
 
     public SuperadminAlertService(
         OpsAlertRepository alerts,
         PermissionService permissions,
         AuditLogService audit,
-        SecurityRateLimitRepository rateLimits
+        SecurityRateLimitRepository rateLimits,
+        UserRepository users
     ) {
         this.alerts = alerts;
         this.permissions = permissions;
         this.audit = audit;
         this.rateLimits = rateLimits;
+        this.users = users;
     }
 
     @Transactional(readOnly = true)
-    public List<OpsAlertResponse> list(AuthenticatedUser currentUser) {
+    public Page<OpsAlertResponse> list(AuthenticatedUser currentUser, String status, int page, int size) {
         permissions.requirePermission(currentUser, PermissionKeys.OPS_ALERT_MANAGE);
-        return alerts.findTop100ByOrderByLastFiredAtDesc().stream()
-            .map(this::response)
-            .toList();
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "分页参数不合法");
+        }
+        AlertStatus filter = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                filter = AlertStatus.valueOf(status.strip().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ALERT_STATUS", "无效的告警状态");
+            }
+        }
+        return alerts.search(filter, PageRequest.of(page, size)).map(this::response);
     }
 
     @Transactional
@@ -90,12 +106,16 @@ public class SuperadminAlertService {
         if (account == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "ALERT_NOT_UNLOCKABLE", "该告警不支持解封");
         }
-        rateLimits.deleteByRateKey(LOGIN_RATE_PREFIX + account);
+        if (rateLimits.deleteActiveLock(LOGIN_RATE_PREFIX + account, Instant.now()) == 0) {
+            throw new BusinessException(HttpStatus.CONFLICT, "LOGIN_NOT_LOCKED", "登录锁定已解除或过期");
+        }
         alert.setStatus(AlertStatus.ACKNOWLEDGED);
         alert.setStatusChangedAt(Instant.now());
         alert.setStatusChangedBy(currentUser.id());
+        User target = users.findByEmailIgnoreCase(account).orElse(null);
         audit.record(currentUser.id(), currentUser.user().getName(), "login-lock.unlock",
-            "user", account, "从告警中快捷解封登录锁定", ip);
+            target == null ? "login" : "user", target == null ? null : target.getId().toString(),
+            account, ip, "告警 #" + alert.getId());
         return response(alert);
     }
 
@@ -115,7 +135,7 @@ public class SuperadminAlertService {
     }
 
     private static AlertStatus parseStatus(String value) {
-        String normalized = value == null ? "" : value.trim().toLowerCase();
+        String normalized = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
         return switch (normalized) {
             case "acknowledged" -> AlertStatus.ACKNOWLEDGED;
             case "silenced" -> AlertStatus.SILENCED;

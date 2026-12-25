@@ -53,10 +53,8 @@ public class TokenService {
             .filter(session -> session.getRevokedAt() == null)
             .filter(session -> session.getExpiresAt().isAfter(now))
             .filter(session -> session.getUser().getStatus() == UserStatus.ACTIVE)
-            .map(session -> {
-                session.setLastSeenAt(now);
-                return AuthenticatedUser.from(session.getUser());
-            });
+            .filter(session -> sessions.touchIfActive(session.getId(), now) == 1)
+            .map(session -> AuthenticatedUser.from(session.getUser()));
     }
 
     @Transactional

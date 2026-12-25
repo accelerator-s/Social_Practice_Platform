@@ -85,8 +85,25 @@ class RequestMetricsIntegrationTest extends SuperadminOpsTestSupport {
         assertThat(demo).isNotNull();
         // 1 次请求 1 次错误 → 错误率 100%，p95 就是唯一样本。
         assertThat(demo.get("errRate").asDouble()).isEqualTo(100.0);
+        assertThat(demo.get("requests").asLong()).isOne();
+        assertThat(demo.get("errors").asLong()).isOne();
+        long errors = 0;
+        for (JsonNode point : traffic) errors += point.get("errors").asLong();
+        assertThat(errors).isOne();
         assertThat(demo.get("p95").asInt()).isEqualTo(900);
-        assertThat(demo.get("qps").asDouble()).isGreaterThanOrEqualTo(0.0);
+        assertThat(demo.get("qps").asDouble()).isEqualTo(0.001);
+    }
+
+    @Test
+    void idleMinuteDoesNotReuseAnOldPeak() throws Exception {
+        createUser("root@sjtu.edu.cn", "超管", Role.SUPERADMIN);
+        String root = loginCookie("root@sjtu.edu.cn");
+        RequestMetricBucket old = new RequestMetricBucket();
+        old.setBucketStart(java.time.Instant.now().minusSeconds(3600));
+        old.setPath("/api/demo");
+        old.setRequestCount(100);
+        metricBuckets.save(old);
+        assertThat(json(get("/api/superadmin/overview", root)).get("requestsPerMin").asLong()).isZero();
     }
 
     @Test

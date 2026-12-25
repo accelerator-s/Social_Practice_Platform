@@ -1,1 +1,1 @@
-org.springframework.boot.env.EnvironmentPostProcessor=com.sjtu.support.config.RequiredConfigEnvironmentPostProcessor
+org.springframework.boot.EnvironmentPostProcessor=com.sjtu.support.config.RequiredConfigEnvironmentPostProcessor

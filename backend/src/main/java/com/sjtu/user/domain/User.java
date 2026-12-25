@@ -12,8 +12,11 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
+// 并发保存个人资料时不能覆盖运维台刚修改的角色和启停状态。
+@DynamicUpdate
 @Table(name = "users")
 public class User {
 

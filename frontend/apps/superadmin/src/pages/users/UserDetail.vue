@@ -4,16 +4,18 @@
       {{ $t("superadmin.users.back") }}
     </BaseBackLink>
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
+    <OpsLoadError v-else-if="loadFailed" @retry="load" />
     <BaseEmpty v-else-if="!user" :text="$t('superadmin.users.notFound')" icon="users" />
     <template v-else>
       <HeadingSeparator :caption="$t('superadmin.users.detailTitle')" />
       <div class="ud__head">
-        <h1 class="ud__title">{{ user.name }}</h1>
+        <h1 class="ud__title">{{ user.name || "#" + user.id }}</h1>
         <BaseTag :variant="user.status === 'active' ? 'surface' : 'solid'">
           {{ user.status === "active" ? $t("superadmin.users.statusActive") : $t("superadmin.users.statusDisabled") }}
         </BaseTag>
       </div>
       <dl class="ud__meta">
+        <div><dt>{{ $t("superadmin.users.identifier") }}</dt><dd>#{{ user.id }}</dd></div>
         <div><dt>{{ $t("superadmin.users.colEmail") }}</dt><dd>{{ user.email }}</dd></div>
         <div><dt>{{ $t("superadmin.users.colStudentId") }}</dt><dd>{{ user.studentId || "-" }}</dd></div>
         <div><dt>{{ $t("superadmin.users.colRole") }}</dt><dd>{{ roleLabel(user.role) }}</dd></div>
@@ -27,30 +29,26 @@
         <strong>{{ $t("superadmin.users.statusReason") }}</strong>
         <p>{{ user.statusReason }}</p>
       </section>
-      <div v-if="user.role !== 'superadmin'" class="ud__actions">
-        <BaseButton variant="outline" @click="toggle">
+      <div class="ud__actions">
+        <BaseButton variant="outline" @click="viewHistory">{{ $t("superadmin.users.history") }}</BaseButton>
+        <BaseButton v-if="user.role !== 'superadmin'" variant="outline" @click="pendingUser = user">
           {{ user.status === "active" ? $t("superadmin.users.disable") : $t("superadmin.users.enable") }}
         </BaseButton>
       </div>
     </template>
 
-    <BaseDialog :open="showDisable" :title="$t('superadmin.users.disableTitle')" size="sm" @close="showDisable = false">
-      <textarea v-model.trim="reason" class="ud__reason" rows="4" maxlength="200"></textarea>
-      <template #footer>
-        <BaseButton variant="outline" @click="showDisable = false">{{ $t("superadmin.users.cancel") }}</BaseButton>
-        <BaseButton :disabled="saving" @click="confirmDisable">{{ $t("superadmin.users.confirmDisable") }}</BaseButton>
-      </template>
-    </BaseDialog>
+    <AccountStatusDialog :user="pendingUser" @close="pendingUser = null" @saved="onSaved" />
   </div>
 </template>
 
 <script>
-import { fetchUser, updateUserStatus } from "@shared/data/superadmin.js";
+import { fetchUser } from "@shared/data/superadmin.js";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseBackLink from "@shared/components/ui/BaseBackLink.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
 import BaseButton from "@shared/components/ui/BaseButton.vue";
-import BaseDialog from "@shared/components/ui/BaseDialog.vue";
+import AccountStatusDialog from "../../components/users/AccountStatusDialog.vue";
+import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 
@@ -58,43 +56,38 @@ const ROLE_KEYS = { superadmin: "roleSuperadmin", admin: "roleAdmin", student: "
 
 export default {
   name: "UserDetail",
-  components: { HeadingSeparator, BaseBackLink, BaseTag, BaseButton, BaseDialog, BaseEmpty, BaseLoading },
-  data() { return { user: null, loading: true, saving: false, showDisable: false, reason: "", error: "", dialogError: "" }; },
-  created() { this.load(); },
+  components: { HeadingSeparator, BaseBackLink, BaseTag, BaseButton, AccountStatusDialog, OpsLoadError, BaseEmpty, BaseLoading },
+  data() { return { user: null, loading: true, loadFailed: false, pendingUser: null, loadSequence: 0 }; },
+  watch: {
+    "$route.params.userId": { immediate: true, handler() { this.load(); } },
+  },
   methods: {
     async load() {
+      const sequence = ++this.loadSequence;
+      this.pendingUser = null;
       this.loading = true;
-      try { this.user = await fetchUser(this.$route.params.userId); }
-      catch (error) { this.error = this.$notify(this.$t("superadmin.common.loadFailed")); }
-      finally { this.loading = false; }
+      this.loadFailed = false;
+      try {
+        const user = await fetchUser(this.$route.params.userId);
+        if (sequence === this.loadSequence) this.user = user;
+      } catch (error) {
+        if (sequence === this.loadSequence) this.loadFailed = true;
+      } finally {
+        if (sequence === this.loadSequence) this.loading = false;
+      }
     },
     roleLabel(role) {
       const key = ROLE_KEYS[role];
       return key ? this.$t(`superadmin.users.${key}`) : role;
     },
-    async toggle() {
-      if (this.user.status === "active") { this.showDisable = true; return; }
-      await this.setStatus("active", "");
+    viewHistory() {
+      this.$router.push(this.$loc({
+        name: this.$routes.superadmin.audit, query: { targetUserId: String(this.user.id) },
+      }));
     },
-    confirmDisable() {
-      if (!this.reason || this.reason.length < 5) {
-        this.dialogError = this.$notify(this.$t("superadmin.users.reasonRequired"));
-        return;
-      }
-      this.setStatus("disabled", this.reason);
-    },
-    async setStatus(status, reason) {
-      this.saving = true;
-      this.error = "";
-      this.dialogError = "";
-      try {
-        this.user = await updateUserStatus(this.user.id, status, reason);
-        this.showDisable = false;
-        this.reason = "";
-      } catch (error) {
-        if (this.showDisable) this.dialogError = this.$notify(this.$t("superadmin.common.actionFailed"));
-        else this.error = this.$notify(this.$t("superadmin.common.actionFailed"));
-      } finally { this.saving = false; }
+    onSaved(user) {
+      this.pendingUser = null;
+      this.user = user;
     },
   },
 };
@@ -110,7 +103,7 @@ export default {
 .ud__meta dd { font-size: 0.92rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
 .ud__status-note { margin-top: 1.5rem; padding: 0.9rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .ud__status-note p { margin-top: 0.35rem; font-size: 0.9rem; }
-.ud__actions { margin-top: 2rem; }
-.ud__reason { width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); resize: vertical; }
-.ud__error { color: var(--danger); font-size: 0.84rem; margin-top: 0.6rem; }
+.ud__actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 2rem; }
+.ud__title, .ud__status-note p { overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .ud__main { padding: var(--page-heading-gap) 1rem 3rem; } }
 </style>

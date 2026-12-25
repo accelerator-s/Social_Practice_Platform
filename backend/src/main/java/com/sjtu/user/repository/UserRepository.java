@@ -17,6 +17,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmailIgnoreCase(String email);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.email = :email")
+    Optional<User> findLoginAccountForUpdate(@Param("email") String email);
+
     Optional<User> findByStudentId(String studentId);
 
     List<User> findByRoleOrderByIdAsc(Role role);
@@ -28,9 +32,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("""
         select u from User u
         where (:query is null
-            or lower(u.name) like lower(concat('%', :query, '%'))
-            or lower(u.email) like lower(concat('%', :query, '%'))
-            or lower(coalesce(u.studentId, '')) like lower(concat('%', :query, '%')))
+            or locate(lower(:query), lower(u.name)) > 0
+            or locate(lower(:query), lower(u.email)) > 0
+            or locate(lower(:query), lower(u.studentId)) > 0)
           and (:role is null or u.role = :role)
           and (:status is null or u.status = :status)
         """)

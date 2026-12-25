@@ -18,7 +18,7 @@ const publicDir = path.resolve(frontendRoot, "public");
 
 /**
  * @param {Object} opts
- * @param {string} opts.appName    源码应用名（portal/unauth/admin）
+ * @param {string} opts.appName    源码应用名（portal/unauth/admin/superadmin）
  * @param {string} [opts.outDirName=opts.appName] 产物目录名
  * @param {string} [opts.base="/"] 部署路径前缀
  * @param {number} opts.port       dev 端口
@@ -89,7 +89,11 @@ export function createConfig({
       },
     },
     // strictPort：端口被占直接报错，避免 portal 被挤到 5174 与 unauth 撞车、代理映射错位。
-    server: { port, host: true, strictPort: true, proxy },
+    server: {
+      port, host: true, strictPort: true, proxy,
+      // 四个应用构建时会同时复制字体等资源，Windows 监听这些产物会触发 EBUSY。
+      watch: { ignored: ["**/dist/**"] },
+    },
     preview: { port: previewPort, host: true },
   };
 }

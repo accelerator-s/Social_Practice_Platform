@@ -5,8 +5,9 @@
     <h1 class="rst__title">{{ $t("superadmin.stats.title") }}</h1>
     <p class="rst__note">{{ $t("superadmin.stats.note") }}</p>
 
+    <OpsRefresh :updated-at="updatedAt" :busy="loading" @refresh="load" />
     <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
-    <template v-else-if="loadFailed" />
+    <OpsLoadError v-else-if="loadFailed" @retry="load" />
 
     <template v-else>
       <BaseGrid class="rst__totals" min="10rem" gap="1rem">
@@ -26,6 +27,8 @@
 
 <script>
 import { fetchRunStats } from "@shared/data/superadmin.js";
+import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
+import OpsRefresh from "../../components/feedback/OpsRefresh.vue";
 import HeadingSeparator from "@shared/components/content-blocks/HeadingSeparator.vue";
 import BaseCard from "@shared/components/ui/BaseCard.vue";
 import BaseGrid from "@shared/components/ui/BaseGrid.vue";
@@ -34,9 +37,9 @@ import SuperadminTable from "../../components/data-table/SuperadminTable.vue";
 
 export default {
   name: "RunStats",
-  components: { HeadingSeparator, BaseCard, BaseGrid, BaseLoading, SuperadminTable },
+  components: { OpsLoadError, OpsRefresh, HeadingSeparator, BaseCard, BaseGrid, BaseLoading, SuperadminTable },
   data() {
-    return { stats: null, loading: true, loadFailed: false };
+    return { stats: null, updatedAt: 0, loading: true, loadFailed: false };
   },
   computed: {
     totalCards() {
@@ -57,6 +60,8 @@ export default {
         { key: "month", label: this.$t("superadmin.stats.colMonth") },
         { key: "visits", label: this.$t("superadmin.stats.colVisits"), align: "right" },
         { key: "newUsers", label: this.$t("superadmin.stats.colNewUsers"), align: "right" },
+        { key: "newProjects", label: this.$t("superadmin.stats.colNewProjects"), align: "right" },
+        { key: "newResults", label: this.$t("superadmin.stats.colNewResults"), align: "right" },
       ];
     },
   },
@@ -69,9 +74,9 @@ export default {
       this.loadFailed = false;
       try {
         this.stats = await fetchRunStats();
+        this.updatedAt = Date.now();
       } catch (e) {
         this.loadFailed = true;
-        this.$notify(this.$t("superadmin.common.loadFailed"));
       } finally {
         this.loading = false;
       }
@@ -101,7 +106,6 @@ export default {
   margin-top: 1.8rem;
 }
 .rst__num {
-  font-weight: 600;
   font-size: 2rem;
   font-weight: bold;
   font-variant-numeric: lining-nums tabular-nums;
@@ -121,4 +125,5 @@ export default {
   font-size: 1.2rem;
   margin-bottom: 1rem;
 }
+@media (max-width: 40rem) { .rst__main { padding: var(--page-heading-gap) 1rem 3rem; } }
 </style>

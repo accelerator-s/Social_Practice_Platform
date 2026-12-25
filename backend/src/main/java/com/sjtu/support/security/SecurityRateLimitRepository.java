@@ -20,6 +20,10 @@ public interface SecurityRateLimitRepository extends JpaRepository<SecurityRateL
 
     void deleteByRateKey(String rateKey);
 
+    @Modifying
+    @Query("delete from SecurityRateLimit r where r.rateKey = :rateKey and r.lockedUntil > :now")
+    int deleteActiveLock(@Param("rateKey") String rateKey, @Param("now") Instant now);
+
     long deleteByUpdatedAtBeforeAndLockedUntilIsNull(Instant updatedAtCutoff);
 
     long deleteByUpdatedAtBeforeAndLockedUntilBefore(Instant updatedAtCutoff, Instant lockedUntilCutoff);

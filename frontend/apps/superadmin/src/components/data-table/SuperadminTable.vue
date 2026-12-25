@@ -5,14 +5,14 @@
     <table class="sa-table">
       <thead>
         <tr>
-          <th v-for="c in columns" :key="c.key" :class="`is-${c.align || 'left'}`">
+          <th v-for="c in columns" :key="c.key" scope="col" :class="`is-${c.align || 'left'}`">
             {{ c.label }}
           </th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(row, i) in rows" :key="row.id || i">
-          <td v-for="c in columns" :key="c.key" :class="`is-${c.align || 'left'}`">
+          <td v-for="c in columns" :key="c.key" :data-label="c.label" :class="`is-${c.align || 'left'}`">
             <slot :name="c.key" :row="row">{{ row[c.key] }}</slot>
           </td>
         </tr>
@@ -73,5 +73,37 @@ export default {
 }
 .sa-table tbody tr {
   transition: background-color 0.18s ease;
+}
+@media (max-width: 40rem) {
+  .sa-table, .sa-table tbody, .sa-table tr { display: block; }
+  .sa-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sa-table tbody tr { padding: 0.65rem 0.9rem; }
+  .sa-table tbody tr + tr { border-top: 1px solid var(--border); }
+  .sa-table td {
+    display: grid;
+    grid-template-columns: minmax(5rem, 30%) minmax(0, 1fr);
+    align-items: center;
+    justify-items: end;
+    gap: 0.65rem;
+    padding: 0.28rem 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+    border-bottom: 0;
+  }
+  .sa-table td::before {
+    content: attr(data-label);
+    justify-self: start;
+    text-align: left;
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+  }
+  .sa-table td:empty { display: none; }
 }
 </style>

@@ -24,7 +24,7 @@ function onUnauthorized() {
 
 // 会话认证走 HttpOnly cookie，故带 same-origin 凭证；非 2xx 时把后端 {error,message}
 // 包成 Error 抛出，error.message 取后端中文提示，供页面直接展示。
-export async function http(path, { redirectOnUnauthorized = true, ...options } = {}) {
+export async function http(path, { redirectOnUnauthorized = true, onHeaders, ...options } = {}) {
   const isMultipart = typeof FormData !== "undefined" && options.body instanceof FormData;
   const headers = isMultipart
     ? { ...(options.headers || {}) }
@@ -45,6 +45,7 @@ export async function http(path, { redirectOnUnauthorized = true, ...options } =
     error.body = body;
     throw error;
   }
+  if (onHeaders) onHeaders(res.headers);
   return res.json();
 }
 

@@ -160,8 +160,8 @@ backend/
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| GET / POST | `/api/superadmin/admins` | 管理员列表 / 新建 |
-| DELETE | `/api/superadmin/admins/{userId}` | 删除管理员 |
+| GET / POST | `/api/superadmin/admins` | 管理员列表 / 以 `{"userId":"123"}` 任命已验证且启用的学生为普通管理员 |
+| DELETE | `/api/superadmin/admins/{userId}` | 撤销普通管理员权限，保留账号并恢复学生角色 |
 
 ### 运维台 superadmin（角色 superadmin）
 
@@ -173,12 +173,23 @@ backend/
 | GET | `/api/superadmin/users/{userId}` | 用户详情 |
 | PUT | `/api/superadmin/users/{userId}/status` | 启用 / 禁用账号（禁用即终止会话） |
 | GET | `/api/superadmin/governance` | 行为异常检测（异常用户与内容） |
-| PUT | `/api/superadmin/governance/flags/{flagId}/dispose` | 处置异常标记 |
+| PUT | `/api/superadmin/governance/flags/{flagId}/dispose` | 将异常标记记为已处理，内容展示状态保持不变 |
+| PUT | `/api/superadmin/governance/flags/{flagId}/allowlist`、`…/remove-allowlist` | 将用户加入或移出白名单 |
+| PUT | `/api/superadmin/governance/flags/{flagId}/unlock-login`、`…/disable-user` | 解除登录锁定或禁用账号 |
 | GET | `/api/superadmin/monitoring` | 流量监控（24 小时趋势 + 接口指标） |
-| GET | `/api/superadmin/alerts` | 告警列表 |
+| GET | `/api/superadmin/alerts` | 按 `status` 筛选后分页，响应体为数组，响应头 `X-Total-Count` 为筛选后的总数 |
 | PUT | `/api/superadmin/alerts/{alertId}/status` | 告警确认 / 静默 |
-| GET | `/api/superadmin/audit-logs` | 操作日志（分页） |
+| PUT | `/api/superadmin/alerts/{alertId}/unlock-login` | 解除登录锁定，锁定已失效时返回 409 |
+| GET | `/api/superadmin/audit-logs` | 分页查询操作日志，可组合 `action`、`targetUserId` 和关键词 `query` 筛选 |
 | GET | `/api/superadmin/stats` | 运行统计（累计规模 + 近 6 个月趋势） |
+
+用户、告警和操作日志的分页参数 `page` 从 0 开始，`size` 范围为 1 至 100。账号禁用时撤销该用户的全部会话，重新启用后需要重新登录。
+
+### 运维统计口径
+
+- 日、月按上海时区划分。访问量按已落库的 API 请求次数统计，当前分钟写入后才计入。总览和运行统计使用同一口径。月新增用户、项目和成果均按首次创建时间统计，重复送审不会重复计数。
+- 在线用户按近 15 分钟活跃的有效会话去重。活跃告警只统计 `firing`。总览错误率为近 15 分钟的 HTTP 5xx 请求占比。
+- 流量监控按小时显示近 24 小时的请求数和 5xx 数。接口表取近 15 分钟请求量最高的 10 个接口，QPS 为请求量除以 900 秒，P95 取窗口内各分钟 P95 的最大值。
 
 ### 高德代理 amap（需登录）
 

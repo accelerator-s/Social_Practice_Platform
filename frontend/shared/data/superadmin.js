@@ -89,8 +89,14 @@ export async function fetchMonitoring() {
   return http(apiPath("/superadmin/monitoring"));
 }
 
-export async function fetchAlerts() {
-  return http(apiPath("/superadmin/alerts"));
+export async function fetchAlerts({ status, page = 0, size = 20 } = {}) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  if (status && status !== "all") params.set("status", status);
+  let totalElements;
+  const items = await http(apiPath(`/superadmin/alerts?${params}`), {
+    onHeaders(headers) { totalElements = Number(headers.get("X-Total-Count")); },
+  });
+  return { items, totalElements };
 }
 
 export async function updateAlertStatus(alertId, status) {
@@ -106,8 +112,11 @@ export async function unlockLoginFromAlert(alertId) {
   });
 }
 
-export async function fetchAuditLogs({ page = 0, size = 50 } = {}) {
+export async function fetchAuditLogs({ page = 0, size = 50, query, action, targetUserId } = {}) {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
+  if (query) params.set("query", query);
+  if (action) params.set("action", action);
+  if (targetUserId) params.set("targetUserId", targetUserId);
   return http(apiPath(`/superadmin/audit-logs?${params.toString()}`));
 }
 

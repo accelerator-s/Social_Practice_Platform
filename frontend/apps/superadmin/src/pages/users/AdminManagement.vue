@@ -6,14 +6,21 @@
 
     <section class="adm__section">
       <h2>{{ $t("superadmin.admins.appointTitle") }}</h2>
-      <form class="adm__search" @submit.prevent="searchCandidates">
-        <input v-model.trim="query" type="search" :placeholder="$t('superadmin.admins.searchPlaceholder')" required />
-        <BaseButton type="submit" size="sm">{{ $t("superadmin.admins.search") }}</BaseButton>
+      <form class="adm__search" @submit.prevent="searchCandidates()">
+        <input v-model.trim="query" type="search" maxlength="160" :aria-label="$t('superadmin.admins.searchPlaceholder')" :placeholder="$t('superadmin.admins.searchPlaceholder')" required />
+        <BaseButton type="submit" size="sm" :disabled="searching || saving || !query">{{ $t("superadmin.admins.search") }}</BaseButton>
       </form>
       <BaseLoading v-if="searching" :text="$t('superadmin.common.loading')" />
+      <OpsLoadError v-else-if="searchFailed" @retry="loadCandidates" />
+      <BaseEmpty v-else-if="searched && !candidates.length" :text="$t('superadmin.admins.noCandidates')" icon="users" />
       <ul v-else-if="candidates.length" class="adm__candidates">
         <li v-for="user in candidates" :key="user.id">
-          <div><strong>{{ user.name }}</strong><span>{{ user.email }}</span></div>
+          <div>
+            <strong>{{ user.name || "#" + user.id }}</strong>
+            <span>{{ user.email }}</span>
+            <span v-if="user.status !== 'active'">{{ $t("superadmin.users.statusDisabled") }}</span>
+            <span v-else-if="!user.emailVerified">{{ $t("superadmin.admins.unverified") }}</span>
+          </div>
           <BaseButton
             size="sm"
             :disabled="saving || user.status !== 'active' || !user.emailVerified"
@@ -21,20 +28,25 @@
           >{{ $t("superadmin.admins.appoint") }}</BaseButton>
         </li>
       </ul>
+      <BasePagination v-if="!searching && !searchFailed" :page="page" :total="total" :page-size="10" @change="searchCandidates" />
     </section>
 
     <section class="adm__section">
       <h2>{{ $t("superadmin.admins.currentTitle") }}</h2>
       <BaseLoading v-if="loading" :text="$t('superadmin.common.loading')" />
+      <OpsLoadError v-else-if="loadFailed" @retry="loadAdmins" />
       <BaseEmpty v-else-if="!admins.length" :text="$t('superadmin.admins.empty')" icon="users" />
       <SuperadminTable v-else :columns="columns" :rows="admins">
+        <template #name="{ row }">
+          <router-link :to="$loc({ name: $routes.superadmin.users.detail, params: { userId: row.id } })">{{ row.name || "#" + row.id }}</router-link>
+        </template>
         <template #status="{ row }">
           <BaseTag :variant="row.status === 'active' ? 'surface' : 'solid'">
             {{ row.status === "active" ? $t("superadmin.users.statusActive") : $t("superadmin.users.statusDisabled") }}
           </BaseTag>
         </template>
         <template #action="{ row }">
-          <BaseButton variant="outline" size="sm" :disabled="saving" @click="revoke(row)">
+          <BaseButton variant="outline" size="sm" :disabled="saving || searching" @click="revoke(row)">
             {{ $t("superadmin.admins.revoke") }}
           </BaseButton>
         </template>
@@ -50,12 +62,19 @@ import BaseButton from "@shared/components/ui/BaseButton.vue";
 import BaseEmpty from "@shared/components/ui/BaseEmpty.vue";
 import BaseLoading from "@shared/components/ui/BaseLoading.vue";
 import BaseTag from "@shared/components/ui/BaseTag.vue";
+import BasePagination from "@shared/components/ui/BasePagination.vue";
+import OpsLoadError from "../../components/feedback/OpsLoadError.vue";
 import SuperadminTable from "../../components/data-table/SuperadminTable.vue";
 
 export default {
   name: "AdminManagement",
-  components: { HeadingSeparator, BaseButton, BaseEmpty, BaseLoading, BaseTag, SuperadminTable },
-  data() { return { admins: [], candidates: [], query: "", loading: true, searching: false, saving: false, error: "" }; },
+  components: { HeadingSeparator, BaseButton, BaseEmpty, BaseLoading, BaseTag, BasePagination, OpsLoadError, SuperadminTable },
+  data() {
+    return {
+      admins: [], candidates: [], query: "", appliedQuery: "", page: 1, total: 0,
+      loading: true, searching: false, saving: false, searched: false, loadFailed: false, searchFailed: false,
+    };
+  },
   computed: {
     columns() {
       return [
@@ -71,36 +90,51 @@ export default {
   methods: {
     async loadAdmins() {
       this.loading = true;
-      this.error = "";
+      this.loadFailed = false;
       try { this.admins = await fetchAdmins(); }
-      catch (error) { this.error = this.$notify(this.$t("superadmin.common.loadFailed")); }
+      catch (error) { this.loadFailed = true; }
       finally { this.loading = false; }
     },
-    async searchCandidates() {
+    searchCandidates(page = null) {
+      if (this.searching || this.saving) return;
+      if (page === null) {
+        if (!this.query) return;
+        this.appliedQuery = this.query;
+      }
+      this.page = page || 1;
+      this.loadCandidates();
+    },
+    async loadCandidates() {
       this.searching = true;
-      this.error = "";
+      this.searchFailed = false;
       try {
-        const result = await fetchUsers({ query: this.query, role: "student", page: 0, size: 20 });
+        const result = await fetchUsers({ query: this.appliedQuery, role: "student", page: this.page - 1, size: 10 });
+        if (this.page > 1 && this.page > result.totalPages) {
+          this.page = Math.max(1, result.totalPages);
+          return await this.loadCandidates();
+        }
         this.candidates = result.items;
-      } catch (error) { this.error = this.$notify(this.$t("superadmin.common.loadFailed")); }
+        this.total = result.totalElements;
+        this.searched = true;
+      } catch (error) { this.searchFailed = true; }
       finally { this.searching = false; }
     },
-    async appoint(user) {
+    appoint(user) { return this.changeRole(user, true); },
+    revoke(user) { return this.changeRole(user, false); },
+    async changeRole(user, appoint) {
+      if (this.saving || this.searching) return;
+      const message = this.$t(appoint ? "superadmin.admins.confirmAppoint" : "superadmin.admins.confirmRevoke",
+        { name: user.name || "#" + user.id, email: user.email });
+      if (!await this.$confirm(message)) return;
       this.saving = true;
       try {
-        await promoteAdmin(user.id);
-        this.candidates = this.candidates.filter((item) => item.id !== user.id);
-        await this.loadAdmins();
-      } catch (error) { this.error = this.$notify(this.$t("superadmin.common.actionFailed")); }
-      finally { this.saving = false; }
-    },
-    async revoke(user) {
-      this.saving = true;
-      try {
-        await revokeAdmin(user.id);
-        this.admins = this.admins.filter((item) => item.id !== user.id);
-      } catch (error) { this.error = this.$notify(this.$t("superadmin.common.actionFailed")); }
-      finally { this.saving = false; }
+        await (appoint ? promoteAdmin(user.id) : revokeAdmin(user.id));
+        await Promise.all([this.loadAdmins(), this.searched && this.loadCandidates()]);
+      } catch (error) {
+        this.$notify(this.$t("superadmin.common.actionFailed"));
+      } finally {
+        this.saving = false;
+      }
     },
   },
 };
@@ -117,6 +151,8 @@ export default {
 .adm__candidates { list-style: none; margin-top: 0.8rem; max-width: 38rem; }
 .adm__candidates li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
 .adm__candidates span { display: block; margin-top: 0.2rem; font-size: 0.78rem; opacity: 0.65; }
-.adm__error { color: var(--danger); font-size: 0.84rem; margin-bottom: 0.7rem; }
+.adm__candidates li > div { min-width: 0; overflow-wrap: anywhere; }
+.adm__section a { color: var(--pencil); }
+.adm__search input:focus-visible { outline: 2px solid var(--pencil); outline-offset: 2px; }
 @media (max-width: 40rem) { .adm__main { padding: var(--page-heading-gap) 1rem 3rem; } }
 </style>
